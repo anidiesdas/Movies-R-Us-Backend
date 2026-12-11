@@ -1,0 +1,41 @@
+plugins {
+    id 'java'
+    id 'checkstyle'
+}
+
+group = 'de.moviesrus'
+version = '0.0.1-SNAPSHOT'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+checkstyle {
+    toolVersion = '14.5.0'
+    configFile = file('config/checkstyle/checkstyle.xml')
+    configProperties = [
+        'org.checkstyle.google.suppressionfilter.config': file('config/checkstyle/suppressions.xml').absolutePath
+    ]
+    maxWarnings = 0
+    ignoreFailures = false
+}
+
+tasks.withType(Checkstyle).configureEach {
+    reports {
+        xml.required = false
+        html.required = true
+    }
+}
+
+// Sammel-Task für CI und lokal: ./gradlew lint
+tasks.register('lint') {
+    group = 'verification'
+    description = 'Prüft Haupt- und Testcode mit Checkstyle.'
+    dependsOn tasks.withType(Checkstyle)
+}

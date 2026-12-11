@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<!DOCTYPE suppressions PUBLIC
+    "-//Checkstyle//DTD SuppressionFilter Configuration 1.2//EN"
+    "https://checkstyle.org/dtds/suppressions_1_2.dtd">
+
+<suppressions>
+    <!-- Testklassen brauchen keine Javadoc-Kommentare -->
+    <suppress checks="MissingJavadocType" files="[\\/]src[\\/]test[\\/]"/>
+    <!-- Generierter Code (z. B. OpenAPI-Generator) wird nicht geprüft -->
+    <suppress checks=".*" files="[\\/]build[\\/]generated"/>
+</suppressions>
