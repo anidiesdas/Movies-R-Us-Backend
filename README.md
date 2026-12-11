@@ -1,6 +1,6 @@
 # Movies "R" Us – Backend
 
-REST-API für den persönlichen Filmtracker mit Gruppen und Gruppenstatistiken. Das Backend ist in fachliche Module aufgeteilt, verwaltet Nutzer, Einträge und Gruppen, berechnet Statistiken und bindet externe Dienste (TMDB, optional Gemini) an.
+REST-API für den persönlichen Filmtracker mit Gruppen und Gruppenstatistiken, gebaut mit **Quarkus**. Das Backend ist in fachliche Module aufgeteilt, verwaltet Nutzer, Einträge und Gruppen, berechnet Statistiken und bindet externe Dienste (TMDB, optional Gemini) an.
 
 > Das Frontend liegt in einem eigenen Repository: **movies-r-us-frontend**. Die OpenAPI-Spezifikation dieses Backends ist der gemeinsame Vertrag zwischen beiden Repositories.
 
@@ -10,7 +10,7 @@ REST-API für den persönlichen Filmtracker mit Gruppen und Gruppenstatistiken. 
 |---|---|
 | `auth` | Registrierung, Login, JWT-Ausgabe, Passwort-Hashing mit BCrypt |
 | `user` | Profil und Einstellungen |
-| `movie` | Filmsuche und Filmdetails über die TMDB-API, mit Zwischenspeicher |
+| `movie` | Filmsuche und Filmdetails über die TMDB-API (REST Client), mit Zwischenspeicher |
 | `entry` | Persönlicher Tracker: Status, Bewertung, Datum, Tags |
 | `group` | Gruppen, Einladungen, Rollen, Gruppenfilme, Wertungsmodus |
 | `stats` | Persönliche Statistiken und Gruppenstatistiken |
@@ -22,94 +22,114 @@ REST-API für den persönlichen Filmtracker mit Gruppen und Gruppenstatistiken. 
 
 | Bereich | Technologie |
 |---|---|
-| Sprache und Framework | Java 21, Spring Boot 3 |
-| Persistenz | Spring Data JPA, PostgreSQL |
-| Migrationen | Flyway |
-| Sicherheit | Spring Security, JWT, BCrypt |
-| Validierung | Bean Validation |
-| API-Dokumentation | OpenAPI, Swagger UI (springdoc) |
+| Sprache und Framework | Java 21, Quarkus 3 |
+| REST | Quarkus REST mit Jackson |
+| Persistenz | Hibernate ORM mit Panache, PostgreSQL |
+| Migrationen | Flyway (`quarkus-flyway`) |
+| Sicherheit | SmallRye JWT, BCrypt |
+| Validierung | Hibernate Validator (Bean Validation) |
+| Externe APIs | Quarkus REST Client (TMDB, Gemini) |
+| API-Dokumentation | SmallRye OpenAPI, Swagger UI |
+| Betrieb | SmallRye Health |
 | Build | Gradle (Wrapper im Repository) |
-| Tests | JUnit 5, Mockito, Testcontainers, WireMock, JaCoCo |
+| Tests | JUnit 5, `@QuarkusTest`, REST Assured, Mockito, Testcontainers (Dev Services), WireMock, JaCoCo |
 | Code-Qualität | Checkstyle |
 | Auslieferung | Docker, Docker Compose, GitHub Actions |
 
 ## Voraussetzungen
 
 - JDK 21
-- Docker (für PostgreSQL und für Testcontainers)
+- Docker: Quarkus startet damit im Dev-Modus und in Tests automatisch eine PostgreSQL (Dev Services)
 - Ein TMDB-API-Schlüssel (kostenlos)
 - Optional: ein Gemini-API-Schlüssel aus Google AI Studio (kostenloses Kontingent)
+- Optional: die Quarkus CLI
 
 ## Schnellstart
 
 ```bash
 git clone https://github.com/<organisation>/movies-r-us-backend.git
 cd movies-r-us-backend
-cp .env.example .env          # Schlüssel und Passwörter eintragen
-docker compose up -d db       # PostgreSQL starten
-./gradlew bootRun
+cp .env.example .env          # Schlüssel eintragen
+./gradlew quarkusDev
 ```
 
-Die API läuft danach unter `http://localhost:8080`. Beim Start spielt Flyway alle Datenbank-Migrationen automatisch ein.
+Die API läuft danach unter `http://localhost:8080`. Im Dev-Modus gilt:
+
+- **Live Reload:** Codeänderungen sind beim nächsten Aufruf aktiv, ohne Neustart.
+- **Dev Services:** Ist keine Datenbank konfiguriert, startet Quarkus selbst eine PostgreSQL in Docker.
+- **Flyway** spielt beim Start alle Migrationen ein.
+- **Dev UI** unter `http://localhost:8080/q/dev-ui`.
+- Mit `r` in der Konsole laufen die Tests kontinuierlich mit (Continuous Testing).
 
 Alles zusammen im Container starten:
 
 ```bash
+./gradlew build
 docker compose up --build
 ```
 
 ## Konfiguration
 
-Die Werte werden über Umgebungsvariablen gesetzt (lokal über `.env`, in der CI über GitHub Secrets).
+Die Werte stehen in `src/main/resources/application.properties` und werden über Umgebungsvariablen überschrieben (lokal über `.env`, in der CI über GitHub Secrets). Für Dev und Test gibt es eigene Profile (`%dev.`, `%test.`).
 
 | Variable | Beispiel | Beschreibung |
 |---|---|---|
-| `DB_URL` | `jdbc:postgresql://localhost:5432/moviesrus` | JDBC-URL der Datenbank |
-| `DB_USER` | `moviesrus` | Datenbanknutzer |
-| `DB_PASSWORD` | – | Datenbankpasswort |
-| `JWT_SECRET` | – | Geheimer Schlüssel zum Signieren der Tokens (mindestens 256 Bit) |
-| `JWT_EXPIRATION` | `PT2H` | Gültigkeit eines Tokens |
+| `QUARKUS_DATASOURCE_JDBC_URL` | `jdbc:postgresql://db:5432/moviesrus` | JDBC-URL (im Dev-Modus nicht nötig) |
+| `QUARKUS_DATASOURCE_USERNAME` | `moviesrus` | Datenbanknutzer |
+| `QUARKUS_DATASOURCE_PASSWORD` | – | Datenbankpasswort |
+| `SMALLRYE_JWT_SIGN_KEY_LOCATION` | `keys/private.pem` | Privater Schlüssel zum Signieren der Tokens |
+| `MP_JWT_VERIFY_PUBLICKEY_LOCATION` | `keys/public.pem` | Öffentlicher Schlüssel zum Prüfen der Tokens |
+| `MP_JWT_VERIFY_ISSUER` | `movies-r-us` | Aussteller der Tokens |
 | `TMDB_API_KEY` | – | Schlüssel für die TMDB-API |
 | `GEMINI_API_KEY` | – | Optional; ohne Schlüssel ist das KI-Modul deaktiviert |
-| `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` | Erlaubte Herkunft des Frontends |
+| `QUARKUS_HTTP_CORS_ORIGINS` | `http://localhost:5173` | Erlaubte Herkunft des Frontends |
 
-`.env` steht in `.gitignore`. Schlüssel und Passwörter werden **nie** committet; `.env.example` enthält nur Platzhalter.
+Schlüsselpaar für JWT erzeugen:
+
+```bash
+mkdir -p keys
+openssl genrsa -out keys/private.pem 2048
+openssl rsa -in keys/private.pem -pubout -out keys/public.pem
+```
+
+`.env` und `keys/` stehen in `.gitignore`. Schlüssel und Passwörter werden **nie** committet; `.env.example` enthält nur Platzhalter.
 
 ## Gradle-Befehle
 
 | Befehl | Zweck |
 |---|---|
-| `./gradlew bootRun` | Anwendung starten |
+| `./gradlew quarkusDev` | Dev-Modus mit Live Reload und Dev Services |
 | `./gradlew test` | Alle Tests ausführen |
 | `./gradlew check` | Tests und Checkstyle |
-| `./gradlew jacocoTestReport` | Abdeckungsbericht unter `build/reports/jacoco` |
-| `./gradlew bootJar` | Ausführbare JAR-Datei unter `build/libs` |
+| `./gradlew build` | Anwendung bauen nach `build/quarkus-app` |
+| `./gradlew build -Dquarkus.native.enabled=true` | Optional: natives Image mit GraalVM |
 
 ## Projektstruktur
 
 ```text
 src/main/java/de/htw/moviesrus/
-├── auth/            Controller, Service, JWT-Filter
+├── auth/            Resource, Service, Token-Erzeugung
 ├── user/
-├── movie/           TMDB-Client und Caching
+├── movie/           TMDB-REST-Client und Caching
 ├── entry/
 ├── group/           Gruppen, Mitgliedschaften, Gruppenfilme, Wertungsmodus
 ├── stats/
-├── ai/              optional
+├── ai/              optional, Gemini-REST-Client
 ├── event/           optional
 ├── notification/    optional
-└── common/          Fehlerbehandlung, Konfiguration, Security
+└── common/          Fehlerbehandlung (ExceptionMapper), Konfiguration
 src/main/resources/
-├── application.yml
+├── application.properties
 └── db/migration/    Flyway-Skripte
+src/main/docker/     Dockerfiles (von Quarkus erzeugt)
 src/test/java/...    Tests je Modul
 ```
 
-Jedes Modul ist gleich aufgebaut: `Controller` (REST), `Service` (Fachlogik), `Repository` (JPA), `Entity` und DTOs. Module sprechen nur über ihre Services miteinander, nicht über fremde Repositories.
+Jedes Modul ist gleich aufgebaut: `Resource` (REST-Endpunkte), `Service` (Fachlogik, CDI-Bean), `Repository` (Panache), `Entity` und DTOs. Module sprechen nur über ihre Services miteinander, nicht über fremde Repositories.
 
 ## Datenbank und Flyway
 
-Das Schema wird ausschließlich über Flyway-Migrationen verwaltet (`spring.jpa.hibernate.ddl-auto=validate`).
+Das Schema wird ausschließlich über Flyway-Migrationen verwaltet. Hibernate erzeugt kein Schema selbst; `quarkus.flyway.migrate-at-start=true` spielt die Skripte beim Start ein.
 
 ```text
 src/main/resources/db/migration/
@@ -122,14 +142,15 @@ Regeln:
 
 - Eine Schemaänderung ist immer ein **neues** Skript mit der nächsten Versionsnummer.
 - Bereits eingespielte Skripte werden nie nachträglich geändert.
-- Migrationen laufen beim Start automatisch, auch in der CI und in den Testcontainers-Tests.
+- Migrationen laufen beim Start automatisch, auch in der CI und in den Tests mit Dev Services.
 
 ## REST-API
 
-Die vollständige Dokumentation erzeugt springdoc automatisch:
+Die Dokumentation erzeugt SmallRye OpenAPI automatisch aus den Resources:
 
-- Swagger UI: `http://localhost:8080/swagger-ui.html`
-- OpenAPI-JSON: `http://localhost:8080/v3/api-docs`
+- Swagger UI: `http://localhost:8080/q/swagger-ui`
+- OpenAPI-Spezifikation: `http://localhost:8080/q/openapi`
+- Health-Check: `http://localhost:8080/q/health`
 
 Wichtige Endpunkte (geplant):
 
@@ -149,13 +170,13 @@ Wichtige Endpunkte (geplant):
 | `POST` | `/api/groups/{id}/movies` | Gruppenfilm hinzufügen |
 | `GET` | `/api/groups/{id}/stats` | Gruppenstatistiken |
 
-Fehler werden einheitlich als JSON nach RFC 9457 (Problem Details) zurückgegeben.
+Fehler werden über `ExceptionMapper` einheitlich als JSON zurückgegeben (Status, Meldung, betroffene Felder).
 
 ## Rechtekonzept
 
-- Alle Endpunkte außer Registrierung und Login verlangen ein gültiges JWT.
+- Alle Endpunkte außer Registrierung und Login verlangen ein gültiges JWT (`@Authenticated` bzw. `@RolesAllowed`).
 - Nutzer sehen und ändern nur ihre eigenen Einträge.
-- In Gruppen gibt es die Rollen **Admin** und **Mitglied**. Nur Admins verwalten Mitglieder und setzen den Wertungsmodus.
+- In Gruppen gibt es die Rollen **Admin** und **Mitglied**. Nur Admins verwalten Mitglieder und setzen den Wertungsmodus; das prüft der Group-Service.
 
 ## Gruppenstatistiken und Wertungsmodus
 
@@ -166,10 +187,11 @@ Die Einträge jeder Person fließen automatisch in alle Gruppen ein, in denen si
 
 ## Tests
 
-- **JUnit 5 und Mockito:** Services und Fachlogik isoliert.
-- **Testcontainers:** Repository- und Integrationstests gegen eine echte PostgreSQL im Container.
+- **JUnit 5 mit `@QuarkusTest`:** startet die Anwendung für Integrationstests; REST Assured ruft die Endpunkte auf.
+- **Mockito:** Services isoliert testen, in Quarkus-Tests Beans mit `@InjectMock` ersetzen.
+- **Testcontainers über Dev Services:** Tests laufen automatisch gegen eine echte PostgreSQL im Container.
 - **WireMock:** simuliert TMDB und Gemini, damit Tests ohne Internet und ohne Schlüssel laufen.
-- **JaCoCo:** misst die Testabdeckung.
+- **JaCoCo:** misst die Testabdeckung (`quarkus-jacoco`).
 
 ## Code-Qualität
 
@@ -180,15 +202,16 @@ Checkstyle prüft den Code bei `./gradlew check` und in jeder Pull-Request-Pipel
 Die GitHub-Actions-Pipeline (`.github/workflows/ci.yml`) läuft bei jedem Push und Pull Request:
 
 1. JDK 21 einrichten, Gradle-Cache laden
-2. `./gradlew check` (Checkstyle und Tests, inklusive Testcontainers)
-3. `./gradlew jacocoTestReport`
-4. `./gradlew bootJar`
+2. `./gradlew check` (Checkstyle und Tests mit Dev Services)
+3. Abdeckungsbericht mit JaCoCo
+4. `./gradlew build`
 5. Docker-Image bauen
 
 ## Docker
 
 ```bash
-docker build -t movies-r-us-backend .
+./gradlew build
+docker build -f src/main/docker/Dockerfile.jvm -t movies-r-us-backend .
 docker run --env-file .env -p 8080:8080 movies-r-us-backend
 ```
 
