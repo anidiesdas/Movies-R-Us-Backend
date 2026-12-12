@@ -1,91 +1,232 @@
-# moviesrus-backend
+# Movies "R" Us – Backend
 
-This project uses Quarkus, the Supersonic Subatomic Java Framework.
+REST-API für den persönlichen Filmtracker mit Gruppen und Gruppenstatistiken, gebaut mit **Quarkus**. Das Backend ist in fachliche Module aufgeteilt, verwaltet Nutzer, Einträge und Gruppen, berechnet Statistiken und bindet externe Dienste (TMDB, optional Gemini) an.
 
-If you want to learn more about Quarkus, please visit its website: <https://quarkus.io/>.
+> Das Frontend liegt in einem eigenen Repository: **movies-r-us-frontend**. Die OpenAPI-Spezifikation dieses Backends ist der gemeinsame Vertrag zwischen beiden Repositories.
 
-## Running the application in dev mode
+## Module
 
-You can run your application in dev mode that enables live coding using:
+| Modul | Aufgabe |
+|---|---|
+| `auth` | Registrierung, Login, JWT-Ausgabe, Passwort-Hashing mit BCrypt |
+| `user` | Profil und Einstellungen |
+| `movie` | Filmsuche und Filmdetails über die TMDB-API (REST Client), mit Zwischenspeicher |
+| `entry` | Persönlicher Tracker: Status, Bewertung, Datum, Tags |
+| `group` | Gruppen, Einladungen, Rollen, Gruppenfilme, Wertungsmodus |
+| `stats` | Persönliche Statistiken und Gruppenstatistiken |
+| `ai` (optional) | Geschmacksprofil und Filmvorschläge über die Gemini API |
+| `event` (optional) | Filmabende |
+| `notification` (optional) | Server-Sent Events und Web Push |
 
-```shell script
-./mvnw quarkus:dev
+## Technologien
+
+| Bereich | Technologie |
+|---|---|
+| Sprache und Framework | Java 21, Quarkus 3 |
+| REST | Quarkus REST mit Jackson |
+| Persistenz | Hibernate ORM mit Panache, PostgreSQL |
+| Migrationen | Flyway (`quarkus-flyway`) |
+| Sicherheit | SmallRye JWT, BCrypt |
+| Validierung | Hibernate Validator (Bean Validation) |
+| Externe APIs | Quarkus REST Client (TMDB, Gemini) |
+| API-Dokumentation | SmallRye OpenAPI, Swagger UI |
+| Betrieb | SmallRye Health |
+| Build | Gradle (Wrapper im Repository) |
+| Tests | JUnit 5, `@QuarkusTest`, REST Assured, Mockito, Testcontainers (Dev Services), WireMock, JaCoCo |
+| Code-Qualität | Checkstyle |
+| Auslieferung | Docker, Docker Compose, GitHub Actions |
+
+## Voraussetzungen
+
+- JDK 21
+- Docker: Quarkus startet damit im Dev-Modus und in Tests automatisch eine PostgreSQL (Dev Services)
+- Ein TMDB-API-Schlüssel (kostenlos)
+- Optional: ein Gemini-API-Schlüssel aus Google AI Studio (kostenloses Kontingent)
+- Optional: die Quarkus CLI
+
+## Schnellstart
+
+```bash
+git clone https://github.com/<organisation>/movies-r-us-backend.git
+cd movies-r-us-backend
+cp .env.example .env          # Schlüssel eintragen
+./gradlew quarkusDev
 ```
 
-> **_NOTE:_**  Quarkus now ships with a Dev UI, which is available in dev mode only at <http://localhost:8080/q/dev/>.
+Die API läuft danach unter `http://localhost:8080`. Im Dev-Modus gilt:
 
-## Packaging and running the application
+- **Live Reload:** Codeänderungen sind beim nächsten Aufruf aktiv, ohne Neustart.
+- **Dev Services:** Ist keine Datenbank konfiguriert, startet Quarkus selbst eine PostgreSQL in Docker.
+- **Flyway** spielt beim Start alle Migrationen ein.
+- **Dev UI** unter `http://localhost:8080/q/dev-ui`.
+- Mit `r` in der Konsole laufen die Tests kontinuierlich mit (Continuous Testing).
 
-The application can be packaged using:
+Alles zusammen im Container starten:
 
-```shell script
-./mvnw package
+```bash
+./gradlew build
+docker compose up --build
 ```
 
-It produces the `quarkus-run.jar` file in the `target/quarkus-app/` directory.
-Be aware that it’s not an _über-jar_ as the dependencies are copied into the `target/quarkus-app/lib/` directory.
+## Konfiguration
 
-The application is now runnable using `java -jar target/quarkus-app/quarkus-run.jar`.
+Die Werte stehen in `src/main/resources/application.properties` und werden über Umgebungsvariablen überschrieben (lokal über `.env`, in der CI über GitHub Secrets). Für Dev und Test gibt es eigene Profile (`%dev.`, `%test.`).
 
-If you want to build an _über-jar_, execute the following command:
+| Variable | Beispiel | Beschreibung |
+|---|---|---|
+| `QUARKUS_DATASOURCE_JDBC_URL` | `jdbc:postgresql://db:5432/moviesrus` | JDBC-URL (im Dev-Modus nicht nötig) |
+| `QUARKUS_DATASOURCE_USERNAME` | `moviesrus` | Datenbanknutzer |
+| `QUARKUS_DATASOURCE_PASSWORD` | – | Datenbankpasswort |
+| `SMALLRYE_JWT_SIGN_KEY_LOCATION` | `keys/private.pem` | Privater Schlüssel zum Signieren der Tokens |
+| `MP_JWT_VERIFY_PUBLICKEY_LOCATION` | `keys/public.pem` | Öffentlicher Schlüssel zum Prüfen der Tokens |
+| `MP_JWT_VERIFY_ISSUER` | `movies-r-us` | Aussteller der Tokens |
+| `TMDB_API_KEY` | – | Schlüssel für die TMDB-API |
+| `GEMINI_API_KEY` | – | Optional; ohne Schlüssel ist das KI-Modul deaktiviert |
+| `QUARKUS_HTTP_CORS_ORIGINS` | `http://localhost:5173` | Erlaubte Herkunft des Frontends |
 
-```shell script
-./mvnw package -Dquarkus.package.jar.type=uber-jar
+Schlüsselpaar für JWT erzeugen:
+
+```bash
+mkdir -p keys
+openssl genrsa -out keys/private.pem 2048
+openssl rsa -in keys/private.pem -pubout -out keys/public.pem
 ```
 
-The application, packaged as an _über-jar_, is now runnable using `java -jar target/*-runner.jar`.
+`.env` und `keys/` stehen in `.gitignore`. Schlüssel und Passwörter werden **nie** committet; `.env.example` enthält nur Platzhalter.
 
-## Creating a native executable
+## Gradle-Befehle
 
-You can create a native executable using:
+| Befehl | Zweck |
+|---|---|
+| `./gradlew quarkusDev` | Dev-Modus mit Live Reload und Dev Services |
+| `./gradlew test` | Alle Tests ausführen |
+| `./gradlew check` | Tests und Checkstyle |
+| `./gradlew build` | Anwendung bauen nach `build/quarkus-app` |
+| `./gradlew build -Dquarkus.native.enabled=true` | Optional: natives Image mit GraalVM |
 
-```shell script
-./mvnw package -Dnative
+## Projektstruktur
+
+```text
+src/main/java/de/htw/moviesrus/
+├── auth/            Resource, Service, Token-Erzeugung
+├── user/
+├── movie/           TMDB-REST-Client und Caching
+├── entry/
+├── group/           Gruppen, Mitgliedschaften, Gruppenfilme, Wertungsmodus
+├── stats/
+├── ai/              optional, Gemini-REST-Client
+├── event/           optional
+├── notification/    optional
+└── common/          Fehlerbehandlung (ExceptionMapper), Konfiguration
+src/main/resources/
+├── application.properties
+└── db/migration/    Flyway-Skripte
+src/main/docker/     Dockerfiles (von Quarkus erzeugt)
+src/test/java/...    Tests je Modul
 ```
 
-Or, if you don't have GraalVM installed, you can run the native executable build in a container using:
+Jedes Modul ist gleich aufgebaut: `Resource` (REST-Endpunkte), `Service` (Fachlogik, CDI-Bean), `Repository` (Panache), `Entity` und DTOs. Module sprechen nur über ihre Services miteinander, nicht über fremde Repositories.
 
-```shell script
-./mvnw package -Dnative -Dquarkus.native.container-build=true
+## Datenbank und Flyway
+
+Das Schema wird ausschließlich über Flyway-Migrationen verwaltet. Hibernate erzeugt kein Schema selbst; `quarkus.flyway.migrate-at-start=true` spielt die Skripte beim Start ein.
+
+```text
+src/main/resources/db/migration/
+├── V1__nutzer.sql
+├── V2__filmeintraege.sql
+└── V3__gruppen_und_wertungsmodus.sql
 ```
 
-You can then execute your native executable with: `./target/moviesrus-backend-1.0.0-SNAPSHOT-runner`
+Regeln:
 
-If you want to learn more about building native executables, please consult <https://quarkus.io/guides/maven-tooling>.
+- Eine Schemaänderung ist immer ein **neues** Skript mit der nächsten Versionsnummer.
+- Bereits eingespielte Skripte werden nie nachträglich geändert.
+- Migrationen laufen beim Start automatisch, auch in der CI und in den Tests mit Dev Services.
 
-## Related Guides
+## REST-API
 
-- REST ([guide](https://quarkus.io/guides/rest)): A Jakarta REST implementation utilizing build time processing and Vert.x. This extension is not compatible with the quarkus-resteasy extension, or any of the extensions that depend on it.
-- Flyway ([guide](https://quarkus.io/guides/flyway)): Handle your database schema migrations
-- Hibernate Validator ([guide](https://quarkus.io/guides/validation)): Validate object properties (field, getter) and method parameters for your beans (REST, CDI, Jakarta Persistence)
-- SmallRye OpenAPI ([guide](https://quarkus.io/guides/openapi-swaggerui)): Document your REST APIs with OpenAPI - comes with Swagger UI
-- REST Jackson ([guide](https://quarkus.io/guides/rest#json-serialisation)): Jackson serialization support for Quarkus REST. This extension is not compatible with the quarkus-resteasy extension, or any of the extensions that depend on it
-- Hibernate ORM with Panache ([guide](https://quarkus.io/guides/hibernate-orm-panache)): Simplify your persistence code for Hibernate ORM via the active record or the repository pattern
-- SmallRye JWT ([guide](https://quarkus.io/guides/security-jwt)): Secure your applications with JSON Web Token
-- SmallRye Health ([guide](https://quarkus.io/guides/smallrye-health)): Monitor service health
-- SmallRye JWT Build ([guide](https://quarkus.io/guides/security-jwt-build)): Create JSON Web Token with SmallRye JWT Build API
-- JDBC Driver - PostgreSQL ([guide](https://quarkus.io/guides/datasource)): Connect to the PostgreSQL database via JDBC
+Die Dokumentation erzeugt SmallRye OpenAPI automatisch aus den Resources:
 
-## Provided Code
+- Swagger UI: `http://localhost:8080/q/swagger-ui`
+- OpenAPI-Spezifikation: `http://localhost:8080/q/openapi`
+- Health-Check: `http://localhost:8080/q/health`
 
-### Hibernate ORM
+Wichtige Endpunkte (geplant):
 
-Create your first JPA entity
+| Methode | Pfad | Zweck |
+|---|---|---|
+| `POST` | `/api/auth/register` | Konto anlegen |
+| `POST` | `/api/auth/login` | Anmelden, JWT erhalten |
+| `GET` | `/api/movies/search?q=` | Filme suchen (TMDB) |
+| `GET` | `/api/entries` | Eigene Einträge |
+| `POST` | `/api/entries` | Film eintragen |
+| `PUT` | `/api/entries/{id}` | Status, Bewertung, Datum oder Tags ändern |
+| `DELETE` | `/api/entries/{id}` | Eintrag löschen |
+| `GET` | `/api/stats/me` | Persönliche Statistiken |
+| `POST` | `/api/groups` | Gruppe anlegen |
+| `POST` | `/api/groups/{id}/invites` | Mitglied einladen |
+| `PUT` | `/api/groups/{id}/settings` | Wertungsmodus setzen (nur Admin) |
+| `POST` | `/api/groups/{id}/movies` | Gruppenfilm hinzufügen |
+| `GET` | `/api/groups/{id}/stats` | Gruppenstatistiken |
 
-[Related guide section...](https://quarkus.io/guides/hibernate-orm)
+Fehler werden über `ExceptionMapper` einheitlich als JSON zurückgegeben (Status, Meldung, betroffene Felder).
 
+## Rechtekonzept
 
-[Related Hibernate with Panache section...](https://quarkus.io/guides/hibernate-orm-panache)
+- Alle Endpunkte außer Registrierung und Login verlangen ein gültiges JWT (`@Authenticated` bzw. `@RolesAllowed`).
+- Nutzer sehen und ändern nur ihre eigenen Einträge.
+- In Gruppen gibt es die Rollen **Admin** und **Mitglied**. Nur Admins verwalten Mitglieder und setzen den Wertungsmodus; das prüft der Group-Service.
 
+## Gruppenstatistiken und Wertungsmodus
 
-### REST
+Die Einträge jeder Person fließen automatisch in alle Gruppen ein, in denen sie Mitglied ist. Der Admin einer Gruppe legt fest, was gewertet wird:
 
-Easily start your REST Web Services
+- **Alle Filme:** alle Einträge aller Mitglieder
+- **Nur Gruppenfilme:** nur Einträge zu Filmen, die der Gruppe hinzugefügt wurden
 
-[Related guide section...](https://quarkus.io/guides/getting-started-reactive#reactive-jax-rs-resources)
+## Tests
 
-### SmallRye Health
+- **JUnit 5 mit `@QuarkusTest`:** startet die Anwendung für Integrationstests; REST Assured ruft die Endpunkte auf.
+- **Mockito:** Services isoliert testen, in Quarkus-Tests Beans mit `@InjectMock` ersetzen.
+- **Testcontainers über Dev Services:** Tests laufen automatisch gegen eine echte PostgreSQL im Container.
+- **WireMock:** simuliert TMDB und Gemini, damit Tests ohne Internet und ohne Schlüssel laufen.
+- **JaCoCo:** misst die Testabdeckung (`quarkus-jacoco`).
 
-Monitor your application's health using SmallRye Health
+## Code-Qualität
 
-[Related guide section...](https://quarkus.io/guides/smallrye-health)
+Checkstyle prüft den Code bei `./gradlew check` und in jeder Pull-Request-Pipeline.
+
+## CI/CD
+
+Die GitHub-Actions-Pipeline (`.github/workflows/ci.yml`) läuft bei jedem Push und Pull Request:
+
+1. JDK 21 einrichten, Gradle-Cache laden
+2. `./gradlew check` (Checkstyle und Tests mit Dev Services)
+3. Abdeckungsbericht mit JaCoCo
+4. `./gradlew build`
+5. Docker-Image bauen
+
+## Docker
+
+```bash
+./gradlew build
+docker build -f src/main/docker/Dockerfile.jvm -t movies-r-us-backend .
+docker run --env-file .env -p 8080:8080 movies-r-us-backend
+```
+
+`docker-compose.yml` startet PostgreSQL und das Backend gemeinsam. Für die komplette Anwendung kann das Frontend-Image als weiterer Dienst ergänzt werden.
+
+## Mitarbeit
+
+- Branches: `feature/<kurzname>`, `fix/<kurzname>`
+- Commits im Format Conventional Commits, z. B. `feat(group): Wertungsmodus`
+- Änderungen nur per Pull Request mit mindestens einem Review
+- Änderungen an der API zuerst in der OpenAPI-Spezifikation sichtbar machen und mit dem Frontend abstimmen
+
+## Team
+
+Gruppe 8 · Komponentenbasierte Entwicklung, HTW Berlin, Wintersemester 2026/27
+
+- Hoang An Nguyen
+- Walter Mtanda
