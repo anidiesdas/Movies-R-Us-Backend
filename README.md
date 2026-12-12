@@ -31,7 +31,7 @@ REST-API für den persönlichen Filmtracker mit Gruppen und Gruppenstatistiken, 
 | Externe APIs | Quarkus REST Client (TMDB, Gemini) |
 | API-Dokumentation | SmallRye OpenAPI, Swagger UI |
 | Betrieb | SmallRye Health |
-| Build | Gradle (Wrapper im Repository) |
+| Build | Maven (Wrapper im Repository) |
 | Tests | JUnit 5, `@QuarkusTest`, REST Assured, Mockito, Testcontainers (Dev Services), WireMock, JaCoCo |
 | Code-Qualität | Checkstyle |
 | Auslieferung | Docker, Docker Compose, GitHub Actions |
@@ -50,7 +50,7 @@ REST-API für den persönlichen Filmtracker mit Gruppen und Gruppenstatistiken, 
 git clone https://github.com/<organisation>/movies-r-us-backend.git
 cd movies-r-us-backend
 cp .env.example .env          # Schlüssel eintragen
-./gradlew quarkusDev
+./mvnw quarkus:dev
 ```
 
 Die API läuft danach unter `http://localhost:8080`. Im Dev-Modus gilt:
@@ -64,7 +64,7 @@ Die API läuft danach unter `http://localhost:8080`. Im Dev-Modus gilt:
 Alles zusammen im Container starten:
 
 ```bash
-./gradlew build
+./mvnw package
 docker compose up --build
 ```
 
@@ -94,15 +94,15 @@ openssl rsa -in keys/private.pem -pubout -out keys/public.pem
 
 `.env` und `keys/` stehen in `.gitignore`. Schlüssel und Passwörter werden **nie** committet; `.env.example` enthält nur Platzhalter.
 
-## Gradle-Befehle
+## Maven-Befehle
 
 | Befehl | Zweck |
 |---|---|
-| `./gradlew quarkusDev` | Dev-Modus mit Live Reload und Dev Services |
-| `./gradlew test` | Alle Tests ausführen |
-| `./gradlew check` | Tests und Checkstyle |
-| `./gradlew build` | Anwendung bauen nach `build/quarkus-app` |
-| `./gradlew build -Dquarkus.native.enabled=true` | Optional: natives Image mit GraalVM |
+| `./mvnw quarkus:dev` | Dev-Modus mit Live Reload und Dev Services |
+| `./mvnw test` | Alle Tests ausführen |
+| `./mvnw verify` | Tests und Checkstyle |
+| `./mvnw package` | Anwendung bauen nach `target/quarkus-app` |
+| `./mvnw package -Dquarkus.native.enabled=true` | Optional: natives Image mit GraalVM |
 
 ## Projektstruktur
 
@@ -195,22 +195,22 @@ Die Einträge jeder Person fließen automatisch in alle Gruppen ein, in denen si
 
 ## Code-Qualität
 
-Checkstyle prüft den Code bei `./gradlew check` und in jeder Pull-Request-Pipeline.
+Checkstyle prüft den Code bei `./mvnw verify` und in jeder Pull-Request-Pipeline.
 
 ## CI/CD
 
 Die GitHub-Actions-Pipeline (`.github/workflows/ci.yml`) läuft bei jedem Push und Pull Request:
 
-1. JDK 21 einrichten, Gradle-Cache laden
-2. `./gradlew check` (Checkstyle und Tests mit Dev Services)
+1. JDK 21 einrichten, Maven-Cache laden
+2. `./mvnw verify` (Checkstyle und Tests mit Dev Services)
 3. Abdeckungsbericht mit JaCoCo
-4. `./gradlew build`
+4. `./mvnw package`
 5. Docker-Image bauen
 
 ## Docker
 
 ```bash
-./gradlew build
+./mvnw package
 docker build -f src/main/docker/Dockerfile.jvm -t movies-r-us-backend .
 docker run --env-file .env -p 8080:8080 movies-r-us-backend
 ```
