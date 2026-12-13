@@ -1,4 +1,4 @@
-package de.htw.kbe.entity;
+package de.htw.kbe.catalog.entity;
 
 import java.util.Date;
 
@@ -10,7 +10,7 @@ public class MovieEntity {
 
     private String originalTitle;
 
-    private Date releaseDate;
+    private String releaseDate;
 
     private Integer runTime;
 
@@ -22,7 +22,7 @@ public class MovieEntity {
 
     private Date lastFetchedAt;
 
-    public MovieEntity(String tmdbId, String title, String originalTitle, Date releaseDate, Integer runTime, String posterPath, float voteAverage, float fskRating, Date lastFetchedAt) {
+    public MovieEntity(String tmdbId, String title, String originalTitle, String releaseDate, Integer runTime, String posterPath, float voteAverage, float fskRating, Date lastFetchedAt) {
         this.tmdbId = tmdbId;
         this.title = title;
         this.originalTitle = originalTitle;
@@ -58,11 +58,11 @@ public class MovieEntity {
         this.originalTitle = originalTitle;
     }
 
-    public Date getReleaseDate() {
+    public String getReleaseDate() {
         return releaseDate;
     }
 
-    public void setReleaseDate(Date releaseDate) {
+    public void setReleaseDate(String releaseDate) {
         this.releaseDate = releaseDate;
     }
 
