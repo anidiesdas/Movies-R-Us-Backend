@@ -1,7 +1,14 @@
 package de.htw.kbe.catalog.entity;
 
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = "GENRE")
 public class GenreEntity {
 
+    @Id
     private Integer id;
 
     private String name;
@@ -9,6 +16,10 @@ public class GenreEntity {
     public GenreEntity(String name, int id) {
         this.name = name;
         this.id = id;
+    }
+
+    public GenreEntity() {
+
     }
 
     public int getId() {

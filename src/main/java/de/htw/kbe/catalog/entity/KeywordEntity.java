@@ -1,7 +1,14 @@
 package de.htw.kbe.catalog.entity;
 
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = "KEYWORD")
 public class KeywordEntity {
 
+    @Id
     private Integer id;
 
     private String name;
@@ -9,6 +16,10 @@ public class KeywordEntity {
     public KeywordEntity(Integer id, String name) {
         this.id = id;
         this.name = name;
+    }
+
+    public KeywordEntity() {
+
     }
 
     public Integer getId() {

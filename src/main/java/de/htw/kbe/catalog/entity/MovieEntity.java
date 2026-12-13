@@ -1,28 +1,44 @@
 package de.htw.kbe.catalog.entity;
 
-import java.util.Date;
+import jakarta.persistence.*;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.Date;
+import java.util.List;
+import java.util.Set;
+
+@Entity
+@Table(name = "MOVIE")
 public class MovieEntity {
 
-    private String tmdbId;
+    @Id
+    @Column(name = "tmdb_id")
+    private Long tmdbId;
 
+    @Column(nullable = false)
     private String title;
-
     private String originalTitle;
 
-    private String releaseDate;
-
+    private LocalDate releaseDate;
     private Integer runTime;
-
     private String posterPath;
+    private Double voteAverage;
+    private String fskRating;
+    private LocalDateTime lastFetchedAt;
 
-    private float voteAverage;
+    @Column(columnDefinition = "TEXT")
+    private String overview;
 
-    private float fskRating;
+    @ManyToMany
+    @JoinTable(name = "movie_genre",
+            joinColumns = @JoinColumn(name = "movie_id"),
+            inverseJoinColumns = @JoinColumn(name = "genre_id"))
+    private Set<GenreEntity> genres;
+    private Set<KeywordEntity> keyword;
 
-    private Date lastFetchedAt;
-
-    public MovieEntity(String tmdbId, String title, String originalTitle, String releaseDate, Integer runTime, String posterPath, float voteAverage, float fskRating, Date lastFetchedAt) {
+    public MovieEntity(Set<KeywordEntity> keyword, Long tmdbId, String title, String originalTitle, LocalDate releaseDate, Integer runTime, String posterPath, Double voteAverage, String fskRating, LocalDateTime lastFetchedAt, String overview, Set<GenreEntity> genres) {
+        this.keyword = keyword;
         this.tmdbId = tmdbId;
         this.title = title;
         this.originalTitle = originalTitle;
@@ -32,46 +48,60 @@ public class MovieEntity {
         this.voteAverage = voteAverage;
         this.fskRating = fskRating;
         this.lastFetchedAt = lastFetchedAt;
+        this.overview = overview;
+        this.genres = genres;
     }
 
-    public String getTmdbId() {
-        return tmdbId;
+    public MovieEntity() {
+
     }
 
-    public void setTmdbId(String tmdbId) {
-        this.tmdbId = tmdbId;
+    public Set<KeywordEntity> getKeyword() {
+        return keyword;
     }
 
-    public String getTitle() {
-        return title;
+    public void setKeyword(Set<KeywordEntity> keyword) {
+        this.keyword = keyword;
     }
 
-    public void setTitle(String title) {
-        this.title = title;
+    public Set<GenreEntity> getGenres() {
+        return genres;
     }
 
-    public String getOriginalTitle() {
-        return originalTitle;
+    public void setGenres(Set<GenreEntity> genres) {
+        this.genres = genres;
     }
 
-    public void setOriginalTitle(String originalTitle) {
-        this.originalTitle = originalTitle;
+    public String getOverview() {
+        return overview;
     }
 
-    public String getReleaseDate() {
-        return releaseDate;
+    public void setOverview(String overview) {
+        this.overview = overview;
     }
 
-    public void setReleaseDate(String releaseDate) {
-        this.releaseDate = releaseDate;
+    public LocalDateTime getLastFetchedAt() {
+        return lastFetchedAt;
     }
 
-    public Integer getRunTime() {
-        return runTime;
+    public void setLastFetchedAt(LocalDateTime lastFetchedAt) {
+        this.lastFetchedAt = lastFetchedAt;
     }
 
-    public void setRunTime(Integer runTime) {
-        this.runTime = runTime;
+    public String getFskRating() {
+        return fskRating;
+    }
+
+    public void setFskRating(String fskRating) {
+        this.fskRating = fskRating;
+    }
+
+    public Double getVoteAverage() {
+        return voteAverage;
+    }
+
+    public void setVoteAverage(Double voteAverage) {
+        this.voteAverage = voteAverage;
     }
 
     public String getPosterPath() {
@@ -82,27 +112,43 @@ public class MovieEntity {
         this.posterPath = posterPath;
     }
 
-    public float getVoteAverage() {
-        return voteAverage;
+    public Integer getRunTime() {
+        return runTime;
     }
 
-    public void setVoteAverage(float voteAverage) {
-        this.voteAverage = voteAverage;
+    public void setRunTime(Integer runTime) {
+        this.runTime = runTime;
     }
 
-    public float getFskRating() {
-        return fskRating;
+    public LocalDate getReleaseDate() {
+        return releaseDate;
     }
 
-    public void setFskRating(float fskRating) {
-        this.fskRating = fskRating;
+    public void setReleaseDate(LocalDate releaseDate) {
+        this.releaseDate = releaseDate;
     }
 
-    public Date getLastFetchedAt() {
-        return lastFetchedAt;
+    public String getOriginalTitle() {
+        return originalTitle;
     }
 
-    public void setLastFetchedAt(Date lastFetchedAt) {
-        this.lastFetchedAt = lastFetchedAt;
+    public void setOriginalTitle(String originalTitle) {
+        this.originalTitle = originalTitle;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public void setTitle(String title) {
+        this.title = title;
+    }
+
+    public Long getTmdbId() {
+        return tmdbId;
+    }
+
+    public void setTmdbId(Long tmdbId) {
+        this.tmdbId = tmdbId;
     }
 }
