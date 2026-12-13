@@ -9,7 +9,7 @@ import jakarta.persistence.Table;
 public class GenreEntity {
 
     @Id
-    private Integer id;
+    private int id;
 
     private String name;
 
@@ -22,7 +22,7 @@ public class GenreEntity {
 
     }
 
-    public int getId() {
+    public long getId() {
         return id;
     }
 

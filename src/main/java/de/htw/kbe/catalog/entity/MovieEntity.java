@@ -35,6 +35,11 @@ public class MovieEntity {
             joinColumns = @JoinColumn(name = "movie_id"),
             inverseJoinColumns = @JoinColumn(name = "genre_id"))
     private Set<GenreEntity> genres;
+
+    @ManyToMany
+    @JoinTable(name = "movie_keyword",
+            joinColumns = @JoinColumn(name = "movie_id"),
+            inverseJoinColumns = @JoinColumn(name = "keyword_id"))
     private Set<KeywordEntity> keyword;
 
     public MovieEntity(Set<KeywordEntity> keyword, Long tmdbId, String title, String originalTitle, LocalDate releaseDate, Integer runTime, String posterPath, Double voteAverage, String fskRating, LocalDateTime lastFetchedAt, String overview, Set<GenreEntity> genres) {
