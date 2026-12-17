@@ -261,3 +261,4 @@ Nach jedem abgeschlossenen Meilenstein hier abhaken.
 - **Gelöschtes Konto mit noch gültigem JWT:** `GET /api/me` antwortet `404`, `POST /api/auth/refresh` `401`; das Frontend meldet in beiden Fällen ab.
 - **Gruppen:** Einladungscode 8 Zeichen ohne `I`, `O`, `0`, `1`, beim Beitritt sind Leerzeichen, Bindestriche und Kleinschreibung erlaubt. Verlässt der letzte Admin die Gruppe, wird das am längsten dabei gewesene Mitglied Admin; verlässt das letzte Mitglied sie, wird sie gelöscht. Nur Admins fügen Gruppenfilme hinzu oder entfernen sie; fremde Gruppen antworten mit `404`.
 - **JWT-Schlüssel im Dev- und Testmodus:** SmallRye JWT erzeugt sie beim Start im Speicher; nur `prod` braucht `keys/`.
+- **`.env.example` für den Dev-Start:** JDBC-URL und JWT-Schlüsselpfade sind auskommentiert. Umgebungsvariablen gelten für alle Profile; gesetzt würden sie Dev Services und die Schlüssel im Speicher abschalten. `docker-compose.yml` setzt beide selbst.
