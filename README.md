@@ -94,7 +94,7 @@ cp .env.example .env          # TMDB_API_TOKEN eintragen
 ./mvnw quarkus:dev
 ```
 
-Docker muss laufen, sonst kann Quarkus keine Datenbank starten. Im Dev-Modus erzeugt SmallRye JWT beim Start ein Schlüsselpaar im Speicher; nach einem Neustart sind alte Tokens ungültig und man meldet sich neu an. Die Schlüssel aus `keys/` braucht nur der Produktivbetrieb.
+Docker muss laufen, sonst kann Quarkus keine Datenbank starten. Im Dev-Modus erzeugt SmallRye JWT beim Start ein Schlüsselpaar im Speicher; nach einem Neustart sind alte Tokens ungültig und man meldet sich neu an. Die Schlüssel aus `keys/` braucht nur der Produktivbetrieb. In der `.env.example` sind JDBC-URL und Schlüsselpfade deshalb auskommentiert; im Dev-Modus genügt `TMDB_API_TOKEN`.
 
 Zusammen mit dem Frontend (zweites Terminal, Repository `movies-r-us-frontend`):
 
@@ -126,11 +126,11 @@ Die Werte stehen in `src/main/resources/application.properties` und werden über
 
 | Variable | Beispiel | Beschreibung |
 |---|---|---|
-| `QUARKUS_DATASOURCE_JDBC_URL` | `jdbc:postgresql://db:5432/moviesrus` | JDBC-URL (im Dev-Modus nicht nötig) |
+| `QUARKUS_DATASOURCE_JDBC_URL` | `jdbc:postgresql://db:5432/moviesrus` | JDBC-URL, nur im Produktivbetrieb; gesetzt schaltet sie auch im Dev-Modus die Dev Services ab |
 | `QUARKUS_DATASOURCE_USERNAME` | `moviesrus` | Datenbanknutzer |
 | `QUARKUS_DATASOURCE_PASSWORD` | – | Datenbankpasswort |
-| `SMALLRYE_JWT_SIGN_KEY_LOCATION` | `keys/private.pem` | Privater Schlüssel zum Signieren der Tokens |
-| `MP_JWT_VERIFY_PUBLICKEY_LOCATION` | `keys/public.pem` | Öffentlicher Schlüssel zum Prüfen der Tokens |
+| `SMALLRYE_JWT_SIGN_KEY_LOCATION` | `keys/private.pem` | Privater Schlüssel zum Signieren der Tokens, nur im Produktivbetrieb |
+| `MP_JWT_VERIFY_PUBLICKEY_LOCATION` | `keys/public.pem` | Öffentlicher Schlüssel zum Prüfen der Tokens, nur im Produktivbetrieb |
 | `MP_JWT_VERIFY_ISSUER` | `movies-r-us` | Aussteller der Tokens |
 | `TMDB_API_TOKEN` | – | Lesezugriffs-Token (v4, wird als Bearer-Header gesendet) oder API-Schlüssel (v3, wird als `api_key` angehängt); die Art wird automatisch erkannt |
 | `TMDB_DEFAULT_REGION` | `DE` | Land für Streaming-Anbieter, wenn das Profil keins angibt |
