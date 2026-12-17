@@ -1,22 +1,56 @@
 # Movies "R" Us – Backend
 
-REST-API für den persönlichen Filmtracker mit Gruppen und Gruppenstatistiken, gebaut mit **Quarkus**. Das Backend ist in fachliche Module aufgeteilt, verwaltet Nutzer, Einträge und Gruppen, berechnet Statistiken und bindet externe Dienste (TMDB, optional Gemini) an.
+REST-API für den sozialen Film-Tracker mit Gruppen, gebaut mit **Quarkus**. Das Backend ist in fachliche Module aufgeteilt. Es verwaltet Nutzer, Filmlisten und Gruppen, lernt den Filmgeschmack jeder Person, berechnet Statistiken und Vorschläge, steuert Live-Sitzungen wie Gruppen-Match und Poster-Quiz und bindet externe Dienste an (TMDB, Kalender, optional Gemini).
 
 > Das Frontend liegt in einem eigenen Repository: **movies-r-us-frontend**. Die OpenAPI-Spezifikation dieses Backends ist der gemeinsame Vertrag zwischen beiden Repositories.
+
+## Funktionen im Überblick
+
+Alle Funktionen sind Pflicht, außer **KI-Funktionen** und **Benachrichtigungen** (optional). Die Tabelle zeigt, welches Modul eine Funktion im Backend umsetzt. Details stehen weiter unten unter [Funktionen im Detail](#funktionen-im-detail).
+
+| Funktion | Modul | Kurz erklärt |
+|---|---|---|
+| Registrierung und Login | `auth`, `user` | Konto anlegen, JWT erhalten, Profil und eigene Streamingdienste pflegen |
+| Onboarding-Swipe | `discovery` | Filmgeschmack in wenigen Minuten per Swipe erfassen, auch ganze Filmreihen |
+| Mitlernendes Geschmacksprofil | `discovery` | Swipes, Bewertungen, Duelle und Trailer-Feed schärfen das Profil laufend, ohne KI |
+| Duell-Bewertung | `discovery` | Extra-Modus: zwei Filme vergleichen, daraus entsteht eine persönliche Rangliste |
+| Filmsuche | `movie` | Filme, Filmreihen und Details über TMDB |
+| Streaming-Anbieter | `movie` | Wo ein Film läuft, in Deutschland und weltweit; Filter auf eigene Dienste |
+| Persönlicher Tracker | `entry` | Filme mit Status, Bewertung, Datum und Tags |
+| Import und Export | `entry` | Letterboxd, IMDb, Netflix (CSV) übernehmen; Export als CSV |
+| Regal- und Plakat-Scan | `entry` | Erkannte Titel aus einem Foto den richtigen Filmen zuordnen |
+| Eigene Statistiken und Gruppenstatistiken | `stats` | Genres, Bewertungen, Laufzeit, Verlauf; Wertungsmodus pro Gruppe |
+| Geschmackslandkarte | `stats` | Daten für die animierte Karte, pro Person und pro Gruppe |
+| Geschmacks-Match | `stats` | Übereinstimmung zwischen Mitgliedern in Prozent, Geschmackszwilling |
+| Rückblicke | `stats` | Monats- und Jahresrückblick pro Person und Gruppe |
+| Was schauen wir als Nächstes? | `discovery` | Vorschläge allein, Gruppen-Match live, Glücksrad, Stimmungs-Picker |
+| Trailer-Feed | `discovery` | Senkrechter Trailer-Feed; Wischen und Ansehdauer fließen ins Profil |
+| Gruppenvorschläge für alle | `discovery` | Nur Filme, die jedes Mitglied wirklich schauen würde |
+| Großbild-Modus | `discovery`, `gamification` | Räume mit Code und QR-Code, Handys als Fernbedienung, Live-Updates per SSE |
+| Gruppen | `group` | Gründen, per Code beitreten, Rollen, Gruppenfilme, Filme vorschlagen |
+| Gruppen-Challenges | `gamification` | Gemeinsame Ziele mit Fortschritt |
+| Poster-Quiz | `gamification` | Film am unscharfen Poster erraten, live in der Gruppe |
+| Abzeichen | `gamification` | Für Meilensteine, z. B. Filme aus sechs Jahrzehnten |
+| Filmabende planen | `event` | Termin, Ort und Film; Zu- und Absagen |
+| Gemeinsame Termine finden | `event` | Kalender verbinden (nur frei/belegt), besten Abend vorschlagen, `.ics`-Export |
+| KI-Funktionen (optional) | `ai` | Wünsche als Freitext, Begründungen zu Vorschlägen |
+| Benachrichtigungen (optional) | `notification` | In-App per Server-Sent Events und Web Push |
 
 ## Module
 
 | Modul | Aufgabe |
 |---|---|
 | `auth` | Registrierung, Login, JWT-Ausgabe, Passwort-Hashing mit BCrypt |
-| `user` | Profil und Einstellungen |
-| `movie` | Filmsuche und Filmdetails über die TMDB-API (REST Client), mit Zwischenspeicher |
-| `entry` | Persönlicher Tracker: Status, Bewertung, Datum, Tags |
-| `group` | Gruppen, Einladungen, Rollen, Gruppenfilme, Wertungsmodus |
-| `stats` | Persönliche Statistiken und Gruppenstatistiken |
-| `ai` (optional) | Geschmacksprofil und Filmvorschläge über die Gemini API |
-| `event` (optional) | Filmabende |
-| `notification` (optional) | Server-Sent Events und Web Push |
+| `user` | Profil, Einstellungen, eigene Streamingdienste, Land |
+| `movie` | Filmsuche, Filmdetails, Filmreihen, Trailer und Streaming-Anbieter weltweit über die TMDB-API (REST Client), mit Zwischenspeicher |
+| `entry` | Persönlicher Tracker (Status, Bewertung, Datum, Tags), Import und Export, Scan-Zuordnung |
+| `group` | Gruppen, Einladungscodes, Rollen, Gruppenfilme, Filmvorschläge der Mitglieder, Wertungsmodus |
+| `stats` | Statistiken pro Person und Gruppe, Geschmackslandkarte, Geschmacks-Match, Rückblicke |
+| `discovery` | Onboarding-Swipe, Geschmacksprofil, Duelle, Trailer-Feed, Vorschläge, Gruppenvorschläge, Gruppen-Match, Räume für den Großbild-Modus |
+| `gamification` | Abzeichen, Gruppen-Challenges, Poster-Quiz |
+| `event` | Filmabende, Zu- und Absagen, Verfügbarkeiten, Kalender-Anbindung, `.ics`-Export |
+| `ai` (optional) | Freitext-Wünsche und Begründungen über die Gemini API |
+| `notification` (optional) | In-App-Nachrichten per Server-Sent Events und Web Push |
 
 ## Technologien
 
@@ -24,11 +58,16 @@ REST-API für den persönlichen Filmtracker mit Gruppen und Gruppenstatistiken, 
 |---|---|
 | Sprache und Framework | Java 21, Quarkus 3 |
 | REST | Quarkus REST mit Jackson |
+| Live-Updates | Server-Sent Events (Quarkus REST, Mutiny `Multi`) |
 | Persistenz | Hibernate ORM mit Panache, PostgreSQL |
 | Migrationen | Flyway (`quarkus-flyway`) |
 | Sicherheit | SmallRye JWT, BCrypt |
 | Validierung | Hibernate Validator (Bean Validation) |
-| Externe APIs | Quarkus REST Client (TMDB, Gemini) |
+| Externe APIs | Quarkus REST Client (TMDB, Google Calendar API, Microsoft Graph, Gemini) |
+| Kalender-Login | Quarkus OIDC Client bzw. OAuth 2.0 (Google, Microsoft) |
+| CSV | Apache Commons CSV (Import und Export) |
+| Zwischenspeicher | Quarkus Cache (`quarkus-cache`) |
+| Geplante Aufgaben | Quarkus Scheduler (Rückblicke, Challenge-Fortschritt) |
 | API-Dokumentation | SmallRye OpenAPI, Swagger UI |
 | Betrieb | SmallRye Health |
 | Build | Maven (Wrapper im Repository) |
@@ -41,13 +80,14 @@ REST-API für den persönlichen Filmtracker mit Gruppen und Gruppenstatistiken, 
 - JDK 21
 - Docker: Quarkus startet damit im Dev-Modus und in Tests automatisch eine PostgreSQL (Dev Services)
 - Ein TMDB-API-Schlüssel (kostenlos)
+- Für die Kalender-Anbindung: je eine OAuth-App bei Google Cloud und Microsoft Entra (kostenlos); ohne sie funktioniert nur die manuelle Eingabe freier Abende
 - Optional: ein Gemini-API-Schlüssel aus Google AI Studio (kostenloses Kontingent)
 - Optional: die Quarkus CLI
 
 ## Schnellstart
 
 ```bash
-git clone https://github.com/<organisation>/movies-r-us-backend.git
+git clone https://github.com/anidiesdas/movies-r-us-backend.git
 cd movies-r-us-backend
 cp .env.example .env          # Schlüssel eintragen
 ./mvnw quarkus:dev
@@ -81,6 +121,13 @@ Die Werte stehen in `src/main/resources/application.properties` und werden über
 | `MP_JWT_VERIFY_PUBLICKEY_LOCATION` | `keys/public.pem` | Öffentlicher Schlüssel zum Prüfen der Tokens |
 | `MP_JWT_VERIFY_ISSUER` | `movies-r-us` | Aussteller der Tokens |
 | `TMDB_API_KEY` | – | Schlüssel für die TMDB-API |
+| `TMDB_DEFAULT_REGION` | `DE` | Land für Streaming-Anbieter, wenn das Profil keins angibt |
+| `GOOGLE_CALENDAR_CLIENT_ID` | – | OAuth-Client für Google Calendar (Free/Busy) |
+| `GOOGLE_CALENDAR_CLIENT_SECRET` | – | Geheimnis des Google-OAuth-Clients |
+| `MS_GRAPH_CLIENT_ID` | – | OAuth-Client für Microsoft Graph (Outlook-Kalender) |
+| `MS_GRAPH_CLIENT_SECRET` | – | Geheimnis des Microsoft-OAuth-Clients |
+| `CALENDAR_TOKEN_ENCRYPTION_KEY` | – | Schlüssel, mit dem Kalender-Tokens verschlüsselt gespeichert werden |
+| `APP_PUBLIC_URL` | `http://localhost:5173` | Öffentliche Adresse des Frontends, z. B. für QR-Codes und OAuth-Rückleitung |
 | `GEMINI_API_KEY` | – | Optional; ohne Schlüssel ist das KI-Modul deaktiviert |
 | `QUARKUS_HTTP_CORS_ORIGINS` | `http://localhost:5173` | Erlaubte Herkunft des Frontends |
 
@@ -109,15 +156,17 @@ openssl rsa -in keys/private.pem -pubout -out keys/public.pem
 ```text
 src/main/java/de/htw/moviesrus/
 ├── auth/            Resource, Service, Token-Erzeugung
-├── user/
-├── movie/           TMDB-REST-Client und Caching
-├── entry/
-├── group/           Gruppen, Mitgliedschaften, Gruppenfilme, Wertungsmodus
-├── stats/
+├── user/            Profil, eigene Streamingdienste, Land
+├── movie/           TMDB-REST-Client, Filmreihen, Trailer, Anbieter, Caching
+├── entry/           Tracker, CSV-Import und -Export, Scan-Zuordnung
+├── group/           Gruppen, Mitgliedschaften, Gruppenfilme, Vorschläge, Wertungsmodus
+├── stats/           Statistiken, Geschmackslandkarte, Geschmacks-Match, Rückblicke
+├── discovery/       Swipes, Geschmacksprofil, Duelle, Trailer-Feed, Vorschläge, Match, Räume
+├── gamification/    Abzeichen, Challenges, Poster-Quiz
+├── event/           Filmabende, Verfügbarkeiten, Kalender-Clients, ICS
 ├── ai/              optional, Gemini-REST-Client
-├── event/           optional
 ├── notification/    optional
-└── common/          Fehlerbehandlung (ExceptionMapper), Konfiguration
+└── common/          Fehlerbehandlung (ExceptionMapper), Konfiguration, SSE-Hilfen
 src/main/resources/
 ├── application.properties
 └── db/migration/    Flyway-Skripte
@@ -125,7 +174,7 @@ src/main/docker/     Dockerfiles (von Quarkus erzeugt)
 src/test/java/...    Tests je Modul
 ```
 
-Jedes Modul ist gleich aufgebaut: `Resource` (REST-Endpunkte), `Service` (Fachlogik, CDI-Bean), `Repository` (Panache), `Entity` und DTOs. Module sprechen nur über ihre Services miteinander, nicht über fremde Repositories.
+Jedes Modul ist gleich aufgebaut: `Resource` (REST-Endpunkte), `Service` (Fachlogik, CDI-Bean), `Repository` (Panache), `Entity` und DTOs. Module sprechen nur über ihre Services oder über CDI-Events miteinander, nicht über fremde Repositories. Beispiel: Speichert `entry` einen neuen Eintrag, feuert es ein `EntryChangedEvent`; `discovery` aktualisiert daraufhin das Geschmacksprofil, `gamification` prüft Abzeichen und Challenges.
 
 ## Datenbank und Flyway
 
@@ -135,7 +184,12 @@ Das Schema wird ausschließlich über Flyway-Migrationen verwaltet. Hibernate er
 src/main/resources/db/migration/
 ├── V1__nutzer.sql
 ├── V2__filmeintraege.sql
-└── V3__gruppen_und_wertungsmodus.sql
+├── V3__gruppen_und_wertungsmodus.sql
+├── V4__swipes_und_geschmacksprofil.sql
+├── V5__duelle_und_trailer_signale.sql
+├── V6__abzeichen_challenges_quiz.sql
+├── V7__filmabende_und_verfuegbarkeiten.sql
+└── V8__kalender_verbindungen.sql
 ```
 
 Regeln:
@@ -152,31 +206,155 @@ Die Dokumentation erzeugt SmallRye OpenAPI automatisch aus den Resources:
 - OpenAPI-Spezifikation: `http://localhost:8080/q/openapi`
 - Health-Check: `http://localhost:8080/q/health`
 
-Wichtige Endpunkte (geplant):
+Geplante Endpunkte je Modul:
 
-| Methode | Pfad | Zweck |
-|---|---|---|
-| `POST` | `/api/auth/register` | Konto anlegen |
-| `POST` | `/api/auth/login` | Anmelden, JWT erhalten |
-| `GET` | `/api/movies/search?q=` | Filme suchen (TMDB) |
-| `GET` | `/api/entries` | Eigene Einträge |
-| `POST` | `/api/entries` | Film eintragen |
-| `PUT` | `/api/entries/{id}` | Status, Bewertung, Datum oder Tags ändern |
-| `DELETE` | `/api/entries/{id}` | Eintrag löschen |
-| `GET` | `/api/stats/me` | Persönliche Statistiken |
-| `POST` | `/api/groups` | Gruppe anlegen |
-| `POST` | `/api/groups/{id}/invites` | Mitglied einladen |
-| `PUT` | `/api/groups/{id}/settings` | Wertungsmodus setzen (nur Admin) |
-| `POST` | `/api/groups/{id}/movies` | Gruppenfilm hinzufügen |
-| `GET` | `/api/groups/{id}/stats` | Gruppenstatistiken |
+| Modul | Methode | Pfad | Zweck |
+|---|---|---|---|
+| auth | `POST` | `/api/auth/register` | Konto anlegen |
+| auth | `POST` | `/api/auth/login` | Anmelden, JWT erhalten |
+| user | `GET`, `PUT` | `/api/me` | Profil, Land und eigene Streamingdienste |
+| movie | `GET` | `/api/movies/search?q=` | Filme suchen (TMDB) |
+| movie | `GET` | `/api/movies/{tmdbId}` | Filmdetails inkl. Posterfarben-Hinweis und Filmreihe |
+| movie | `GET` | `/api/movies/{tmdbId}/providers?country=` | Streaming-Anbieter, ohne `country` für alle Länder |
+| movie | `GET` | `/api/movies/{tmdbId}/videos` | Trailer (YouTube-Schlüssel) |
+| movie | `GET` | `/api/collections/{id}` | Filmreihe mit allen Teilen |
+| entry | `GET`, `POST` | `/api/me/entries` | Eigene Einträge lesen, Film eintragen |
+| entry | `PUT`, `DELETE` | `/api/me/entries/{id}` | Eintrag ändern oder löschen |
+| entry | `POST` | `/api/me/import?source=letterboxd\|imdb\|netflix` | CSV-Datei importieren |
+| entry | `GET` | `/api/me/export` | Eigene Daten als CSV |
+| entry | `POST` | `/api/me/scan` | Erkannte Texte aus einem Foto Filmen zuordnen |
+| group | `POST` | `/api/groups` | Gruppe anlegen |
+| group | `POST` | `/api/groups/join` | Per Einladungscode beitreten |
+| group | `DELETE` | `/api/groups/{id}/members/{userId}` | Mitglied entfernen oder selbst austreten |
+| group | `PUT` | `/api/groups/{id}/settings` | Wertungsmodus setzen (nur Admin) |
+| group | `GET`, `POST` | `/api/groups/{id}/movies` | Gruppenfilme lesen, hinzufügen (Admin) |
+| group | `POST` | `/api/groups/{id}/proposals` | Film vorschlagen (Mitglied) |
+| group | `PUT` | `/api/groups/{id}/proposals/{proposalId}` | Vorschlag annehmen oder ablehnen (Admin) |
+| stats | `GET` | `/api/me/stats` | Eigene Statistiken |
+| stats | `GET` | `/api/me/taste-map` | Daten der eigenen Geschmackslandkarte |
+| stats | `GET` | `/api/me/recap?period=2026-11` | Monats- oder Jahresrückblick |
+| stats | `GET` | `/api/groups/{id}/stats` | Gruppenstatistiken |
+| stats | `GET` | `/api/groups/{id}/taste-map` | Geschmackslandkarte der Gruppe |
+| stats | `GET` | `/api/groups/{id}/taste-match` | Geschmacks-Match zwischen Mitgliedern |
+| discovery | `GET` | `/api/discovery/cards` | Nächste Swipe-Karten (Film oder Filmreihe) |
+| discovery | `POST` | `/api/discovery/swipes` | Swipe speichern |
+| discovery | `GET`, `POST` | `/api/me/duels` | Nächstes Duell holen, Ergebnis speichern |
+| discovery | `GET` | `/api/me/ranking` | Persönliche Rangliste aus den Duellen |
+| discovery | `GET` | `/api/discovery/suggestions?mood=` | Vorschläge, optional nach Stimmung |
+| discovery | `GET` | `/api/discovery/trailer-feed` | Nächste Trailer für den Feed |
+| discovery | `POST` | `/api/discovery/trailer-feed/signals` | Ansehdauer, Überspringen, Merken |
+| discovery | `GET` | `/api/groups/{id}/suggestions` | Gruppenvorschläge für alle |
+| discovery | `POST` | `/api/groups/{id}/match-sessions` | Gruppen-Match starten |
+| discovery | `POST` | `/api/rooms` | Raum für den Großbild-Modus öffnen (Code und QR-Link) |
+| discovery | `POST` | `/api/rooms/{code}/join` | Raum per Code, QR-Code oder Knopf beitreten |
+| discovery | `POST` | `/api/rooms/{code}/actions` | Eingabe vom Handy (Swipe, Antwort) |
+| discovery | `GET` | `/api/rooms/{code}/stream` | Live-Zustand des Raums (SSE) |
+| gamification | `GET` | `/api/me/badges` | Eigene Abzeichen |
+| gamification | `GET`, `POST` | `/api/groups/{id}/challenges` | Challenges lesen und anlegen |
+| gamification | `POST` | `/api/groups/{id}/quiz` | Poster-Quiz starten (läuft in einem Raum) |
+| event | `GET`, `POST` | `/api/groups/{id}/events` | Filmabende lesen und ankündigen |
+| event | `PUT` | `/api/events/{id}/rsvp` | Zu- oder Absage für sich selbst |
+| event | `GET` | `/api/events/{id}/ics` | Filmabend als Kalenderdatei |
+| event | `PUT` | `/api/me/availability` | Freie Abende manuell eintragen |
+| event | `POST` | `/api/me/calendar/connect/{provider}` | Google oder Microsoft verbinden (OAuth) |
+| event | `DELETE` | `/api/me/calendar/{provider}` | Kalender-Verbindung trennen |
+| event | `GET` | `/api/me/calendar.ics?token=` | Abonnierbarer Kalender mit allen zugesagten Filmabenden |
+| event | `GET` | `/api/groups/{id}/free-slots` | Abende, an denen alle oder die meisten frei sind |
+| ai (optional) | `POST` | `/api/ai/wish` | Wunsch als Freitext, z. B. „was Leichtes unter 2 Stunden“ |
+| ai (optional) | `GET` | `/api/ai/explain/{tmdbId}` | Begründung zu einem Vorschlag |
+| notification (optional) | `GET` | `/api/me/notifications/stream` | In-App-Nachrichten (SSE) |
+| notification (optional) | `POST` | `/api/me/push-subscriptions` | Web-Push-Abo speichern |
 
 Fehler werden über `ExceptionMapper` einheitlich als JSON zurückgegeben (Status, Meldung, betroffene Felder).
+
+## Funktionen im Detail
+
+### Onboarding-Swipe und Geschmacksprofil
+
+Neue Nutzer bekommen Karten mit bekannten Filmen aus vielen Genres und Jahrzehnten. Eine Karte kann auch eine ganze **Filmreihe** sein (TMDB-Collection, im Frontend mit drei Postern); ein Swipe gilt dann für alle Teile.
+
+| Geste | Bedeutung | Wirkung auf das Profil |
+|---|---|---|
+| rechts | gefällt | positiv, Film gilt als gesehen |
+| links | gefällt nicht | negativ, Film gilt als gesehen |
+| hoch | auf die Watchlist | stark positiv, Film ungesehen |
+| runter | kein Interesse | leicht negativ, Film wird nicht mehr vorgeschlagen |
+
+Das **Geschmacksprofil** besteht aus Gewichten für Genres, Jahrzehnte, Stichwörter, Regie und Besetzung. Jede Aktion verändert diese Gewichte: Swipes, Bewertungen im Tracker, Duelle, die Watchlist und Signale aus dem Trailer-Feed. Neuere Aktionen zählen stärker als alte. Das Profil wird ohne KI berechnet und ist privat.
+
+Damit das Onboarding kurz bleibt, wählt `discovery` die nächsten Karten so, dass sie möglichst viel Neues über die Person verraten (Genres und Jahrzehnte, zu denen noch wenig bekannt ist).
+
+### Duell-Bewertung
+
+Ein Extra-Modus, kein Standard: Die App zeigt zwei gesehene Filme, die Person wählt den besseren. Aus den Ergebnissen entsteht mit einem Elo-ähnlichen Verfahren eine persönliche Rangliste (`/api/me/ranking`). Duelle fließen zusätzlich ins Geschmacksprofil.
+
+### Streaming-Anbieter weltweit
+
+TMDB liefert mit einem Aufruf die Anbieter (Flatrate, Leihen, Kaufen) für alle Länder. `movie` speichert die Antwort zwischen und filtert nach Land. So sieht man auch auf Reisen, wo ein Film läuft. Vorschläge lassen sich auf die eigenen Dienste aus dem Profil beschränken. Die Anbieterdaten stammen von **JustWatch** und müssen im Frontend mit Quellenangabe angezeigt werden.
+
+### Import und Export
+
+`POST /api/me/import` nimmt CSV-Exporte aus **Letterboxd**, **IMDb** (Bewertungen, Watchlist) und **Netflix** (Verlauf) an. Jede Zeile wird per Titel und Jahr über TMDB einem Film zugeordnet; unsichere Treffer kommen als Liste zurück, damit die Person sie bestätigt. `GET /api/me/export` liefert alle eigenen Einträge als CSV.
+
+### Regal- und Plakat-Scan
+
+Die Texterkennung läuft im Browser (Tesseract.js). Das Frontend schickt nur die erkannten Textzeilen an `POST /api/me/scan`. Das Backend sucht dazu passende Filme bei TMDB und gibt Kandidaten mit Trefferwahrscheinlichkeit zurück; eingetragen wird erst nach einem Tipp der Person. Mit Gemini-Schlüssel kann die Zuordnung optional verbessert werden.
+
+### Statistiken, Geschmackslandkarte und Rückblicke
+
+- **Statistiken:** Genres, Bewertungen, Laufzeit und Verlauf pro Person und pro Gruppe. Für Gruppen gilt der Wertungsmodus (siehe unten).
+- **Geschmackslandkarte:** `taste-map` liefert pro Genre die Anzahl gesehener Filme, die Durchschnittsbewertung und die Filme selbst mit einem Typ für die Darstellung (z. B. Horror → Spukhaus). Das Frontend zeichnet daraus die animierte Karte mit Klängen.
+- **Geschmacks-Match:** Ähnlichkeit der Profile zweier Mitglieder in Prozent (Kosinus-Ähnlichkeit der Gewichte plus Übereinstimmung bei gemeinsam bewerteten Filmen). Das Mitglied mit dem höchsten Wert ist der **Geschmackszwilling**.
+- **Rückblicke:** Der Scheduler erstellt am Monats- und Jahresende Rückblicke (meistgesehenes Genre, Lieblingsfilm, Stunden, neue Abzeichen). Das Frontend macht daraus teilbare Karten.
+
+### Was schauen wir als Nächstes?
+
+- **Allein:** Vorschläge passend zum Profil, optional nach Stimmung (`mood=leicht|spannend|gruselig|...`, abgebildet auf Genres und Laufzeit) und gefiltert auf eigene Dienste.
+- **Glücksrad:** Das Frontend dreht über eine Kandidatenliste aus Watchlist oder Gruppenfilmen.
+- **Gruppen-Match:** Alle Mitglieder swipen live denselben Stapel. Sobald alle einen Film nach rechts gewischt haben, meldet der Server per SSE einen **Match**.
+
+### Gruppenvorschläge für alle
+
+Keine Durchschnittswerte, sondern nur Filme, die **jedes** Mitglied laut Profil wirklich schauen würde:
+
+1. Kandidaten sammeln, die noch niemand in der Gruppe gesehen hat (optional nur auf gemeinsamen Diensten verfügbar).
+2. Für jedes Mitglied eine erwartete Wertung berechnen.
+3. Einen Film nur behalten, wenn **alle** über einer Schwelle liegen.
+4. Nach dem **niedrigsten** Einzelwert sortieren, nicht nach dem Durchschnitt.
+5. Wer bei den letzten Filmabenden zurückstecken musste, bekommt beim nächsten Mal mehr Gewicht.
+
+### Großbild-Modus
+
+Ein Laptop oder Fernseher zeigt Gruppen-Match oder Poster-Quiz groß an; alle steuern mit dem eigenen Handy (Prinzip wie bei Kahoot).
+
+1. Der große Bildschirm öffnet einen **Raum** (`POST /api/rooms`) und erhält einen kurzen Code und einen Link für den QR-Code.
+2. Handys treten per Code oder QR-Code bei. Gruppenmitglieder sehen den offenen Raum in der App und treten direkt **per Knopf** bei.
+3. Eingaben schicken die Handys per REST (`/actions`), den aktuellen Zustand bekommen Bildschirm und Handys per **SSE** (`/stream`).
+4. Räume leben nur im Speicher und laufen nach Inaktivität ab.
+
+### Gamification
+
+- **Abzeichen:** Regeln wie „Filme aus sechs Jahrzehnten“ oder „100 Filme“ werden bei jedem neuen Eintrag geprüft.
+- **Gruppen-Challenges:** Gemeinsame Ziele, z. B. „ein Film je Jahrzehnt“. Der Fortschritt wird aus den Einträgen der Mitglieder berechnet.
+- **Poster-Quiz:** Der Server wählt Filme, die die Gruppe kennt, und gibt das Poster schrittweise schärfer frei. Wer zuerst richtig rät, bekommt die meisten Punkte. Läuft in einem Raum, also auch im Großbild-Modus.
+
+### Filmabende und gemeinsame Termine
+
+- **Filmabende:** Termin, Ort und Film ankündigen; jede Person sagt nur für sich selbst zu oder ab.
+- **Kalender verbinden:** Per OAuth mit Google Calendar oder Microsoft Graph (Outlook). Abgefragt wird nur, **wann** jemand belegt ist (Google `freeBusy`, Microsoft `getSchedule`); Titel, Orte und Teilnehmende von Terminen werden nicht gelesen oder gespeichert. Tokens liegen verschlüsselt in der Datenbank und lassen sich jederzeit trennen.
+- **Ohne Kalender:** Freie Abende werden manuell eingetragen (`/api/me/availability`).
+- **Besten Abend finden:** `free-slots` legt die Verfügbarkeiten aller Mitglieder übereinander und schlägt die Abende vor, an denen alle oder die meisten frei sind.
+- **Zurück in den Kalender:** Jeden Filmabend gibt es als `.ics`-Datei; zusätzlich gibt es einen abonnierbaren Kalender-Link mit allen zugesagten Filmabenden.
 
 ## Rechtekonzept
 
 - Alle Endpunkte außer Registrierung und Login verlangen ein gültiges JWT (`@Authenticated` bzw. `@RolesAllowed`).
 - Nutzer sehen und ändern nur ihre eigenen Einträge.
-- In Gruppen gibt es die Rollen **Admin** und **Mitglied**. Nur Admins verwalten Mitglieder und setzen den Wertungsmodus; das prüft der Group-Service.
+- In Gruppen gibt es die Rollen **Admin** und **Mitglied**. Nur Admins verwalten Mitglieder, nehmen Filmvorschläge an und setzen den Wertungsmodus; das prüft der Group-Service.
+- Swipes, Duelle und das Geschmacksprofil sind privat. Gruppen sehen nur den Geschmacks-Match in Prozent.
+- Aus verbundenen Kalendern sehen andere Mitglieder nur „frei“ oder „belegt“, nie die Termine selbst.
+- Zusagen zu Filmabenden gibt jede Person nur für sich selbst ab.
+- Gruppenstatistiken, Challenges, Quiz und Räume sind nur für Mitglieder sichtbar; Gäste können einem Raum per Code beitreten, sehen aber keine Gruppendaten.
 
 ## Gruppenstatistiken und Wertungsmodus
 
@@ -190,7 +368,9 @@ Die Einträge jeder Person fließen automatisch in alle Gruppen ein, in denen si
 - **JUnit 5 mit `@QuarkusTest`:** startet die Anwendung für Integrationstests; REST Assured ruft die Endpunkte auf.
 - **Mockito:** Services isoliert testen, in Quarkus-Tests Beans mit `@InjectMock` ersetzen.
 - **Testcontainers über Dev Services:** Tests laufen automatisch gegen eine echte PostgreSQL im Container.
-- **WireMock:** simuliert TMDB und Gemini, damit Tests ohne Internet und ohne Schlüssel laufen.
+- **WireMock:** simuliert TMDB, Google Calendar, Microsoft Graph und Gemini, damit Tests ohne Internet und ohne Schlüssel laufen.
+- **Fachlogik:** eigene Unit-Tests für Geschmacksprofil, Gruppenvorschläge, Geschmacks-Match, Elo-Rangliste, freie Termine und CSV-Import mit Beispieldateien.
+- **SSE:** Tests für Räume prüfen, dass alle Teilnehmenden denselben Zustand erhalten.
 - **JaCoCo:** misst die Testabdeckung (`quarkus-jacoco`).
 
 ## Code-Qualität
@@ -215,7 +395,7 @@ docker build -f src/main/docker/Dockerfile.jvm -t movies-r-us-backend .
 docker run --env-file .env -p 8080:8080 movies-r-us-backend
 ```
 
-`docker-compose.yml` startet PostgreSQL und das Backend gemeinsam. Für die komplette Anwendung kann das Frontend-Image als weiterer Dienst ergänzt werden.
+`docker-compose.yml` startet PostgreSQL und das Backend gemeinsam. Für die komplette Anwendung kann das Frontend-Image als weiterer Dienst ergänzt werden. Hinter nginx muss für die SSE-Endpunkte das Puffern ausgeschaltet sein (`proxy_buffering off;`).
 
 ## Mitarbeit
 
