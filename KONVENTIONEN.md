@@ -94,6 +94,7 @@ Dazu kommen unsere Regeln:
 - Keine `System.out`; Logging über `org.jboss.logging.Logger`. Nie Passwörter, Tokens, API-Schlüssel oder E-Mail-Adressen loggen.
 - Zeit immer als `Instant` (Zeitpunkt) bzw. `LocalDate` (Datum), Zeitzone `Europe/Berlin` nur bei der Anzeige und bei Planungen.
 - Magische Zahlen gehören in Konstanten oder in `application.properties` (`@ConfigMapping`).
+- Einstellungen unter `moviesrus.*` nur über die injizierte `MoviesRusConfig` lesen, nie mit `@ConfigProperty` in einzelnen Klassen und nie als feste URL im Code. Neue Werte bekommen eine Methode in `MoviesRusConfig` und einen Eintrag in `application.properties` und `.env.example`.
 - Javadoc für jede öffentliche Methode eines `Service` und für jede `Resource`-Klasse; die OpenAPI-Beschreibung kommt aus `@Operation` und `@Tag`.
 
 ## 5. REST-API

@@ -132,7 +132,7 @@ Die Werte stehen in `src/main/resources/application.properties` und werden über
 | `JWT_ACCESS_TOKEN_MINUTES` | `60` | Gültigkeit des JWT |
 | `JWT_REFRESH_TOKEN_DAYS` | `14` | Gültigkeit des Refresh-Tokens |
 | `GEMINI_API_KEY` | – | Optional; ohne Schlüssel ist das KI-Modul deaktiviert |
-| `QUARKUS_HTTP_CORS_ORIGINS` | `http://localhost:5173` | Erlaubte Herkunft des Frontends |
+| `QUARKUS_HTTP_CORS_ORIGINS` | `http://localhost:5173` | Erlaubte Herkunft des Frontends; ohne Angabe gilt `APP_PUBLIC_URL` |
 
 Schlüsselpaar für JWT erzeugen:
 
@@ -202,6 +202,22 @@ Regeln:
 - Bereits eingespielte Skripte werden nie nachträglich geändert.
 - Migrationen laufen beim Start automatisch, auch in der CI und in den Tests mit Dev Services.
 
+**Im Code nie Hosts, Schlüssel oder Grenzwerte selbst lesen.** Alle eigenen Werte unter `moviesrus.*` stehen in der Schnittstelle `de.htw.kbe.common.config.MoviesRusConfig` (`@ConfigMapping`). Eine Klasse lässt sie sich per Konstruktor übergeben:
+
+```java
+public InviteService(MoviesRusConfig config) {
+    this.inviteBaseUrl = config.publicUrl() + "/invite/";
+}
+```
+
+Hosts externer Dienste stehen nur als `quarkus.rest-client.<name>.url` in `application.properties`; der REST-Client nennt nur den `configKey` (z. B. `@RegisterRestClient(configKey = "tmdb")`).
+
+### Verbindung zum Frontend
+
+- Das Frontend ruft immer `/api/...` auf. Der Vite-Dev-Server (`npm run dev`) und nginx im Container leiten das an `http://localhost:8080` bzw. `BACKEND_URL` weiter. Für den Browser ist es dieselbe Adresse, CORS ist dafür nicht nötig.
+- Ruft das Frontend das Backend direkt auf (andere Adresse), muss sie in `APP_PUBLIC_URL` bzw. `QUARKUS_HTTP_CORS_ORIGINS` stehen; alle anderen Herkünfte bekommen `403`.
+- `GET /api/status` (ohne Anmeldung) zeigt, ob die Verbindung steht. Das Frontend zeigt das Ergebnis in der Fußzeile.
+
 ## REST-API
 
 Die Dokumentation erzeugt SmallRye OpenAPI automatisch aus den Resources:
@@ -209,6 +225,7 @@ Die Dokumentation erzeugt SmallRye OpenAPI automatisch aus den Resources:
 - Swagger UI: `http://localhost:8080/q/swagger-ui`
 - OpenAPI-Spezifikation: `http://localhost:8080/q/openapi`
 - Health-Check: `http://localhost:8080/q/health`
+- Status für das Frontend: `http://localhost:8080/api/status`
 
 Geplante Endpunkte je Modul:
 
