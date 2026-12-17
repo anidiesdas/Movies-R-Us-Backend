@@ -121,7 +121,8 @@ Checkstyle prüft das meiste davon:
 ## 8. Git und Zusammenarbeit
 
 - `main` ist geschützt und immer lauffähig. Direkte Pushes auf `main` sind nicht erlaubt.
-- Branches: `feature/<meilenstein>-<kurzname>`, `fix/<kurzname>`, `docs/<kurzname>`, z. B. `feature/m2-login`.
+- **Pull Requests kommen immer als Paket.** Ein Pull Request bündelt genau ein zusammenhängendes Thema, z. B. einen Meilenstein oder ein Feature, mit Code, Tests und Doku. Keine Sammel-PRs mit fremden Themen und keine halben Features.
+- **Der Branch heißt genau nach dem, was das Paket umsetzt:** `<art>/<inhalt>` in kebab-case. Art ist `feature`, `fix`, `docs`, `build`, `ci` oder `refactor`; bei Meilensteinen steht die Nummer vorne, z. B. `feature/m3-watchlist-und-gesehen`, `fix/doppelter-eintrag-409`, `docs/readme-und-claude-md`. Ändert sich der Inhalt während der Arbeit, wird der Branch vor dem Pull Request umbenannt (`git branch -m <neu>`, neu pushen, alten Remote-Branch löschen). Allgemeine oder automatisch erzeugte Namen wie `dev`, `update` oder `claude/…` sind nicht erlaubt.
 - Commits nach [Conventional Commits](https://www.conventionalcommits.org/de/): `<typ>(<modul>): <Beschreibung auf Deutsch>`; Typen `feat`, `fix`, `refactor`, `test`, `docs`, `build`, `ci`, `chore`. Beispiel: `feat(entry): Film zur Watchlist hinzufügen`.
 - Ein Commit macht genau eine Sache und baut für sich.
 - Jeder Pull Request nutzt die Vorlage (`.github/pull_request_template.md`), braucht mindestens ein Review und eine grüne CI.
