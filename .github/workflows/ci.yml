@@ -40,7 +40,7 @@ jobs:
         uses: DavidAnson/markdownlint-cli2-action@v20
 
       - name: Dockerfile prüfen (hadolint)
-        uses: hadolint/hadolint-action@v3.1.0
+        uses: hadolint/hadolint-action@v3.5.0
         with:
           dockerfile: src/main/docker/Dockerfile.jvm
 
