@@ -46,3 +46,7 @@ quarkus.log*
 .env.*
 !.env.example
 *.pem
+
+# Lokale Geheimnisse
+.env
+keys/

@@ -1,0 +1,140 @@
+# Konventionen – Movies "R" Us Backend
+
+Diese Regeln gelten für jeden Commit. Was ein Werkzeug prüfen kann, prüft es auch: **Checkstyle** (`checkstyle.xml`) und **EditorConfig** (`.editorconfig`) laufen bei `./mvnw verify` und in der CI. Ein Pull Request mit Verstößen wird nicht gemergt.
+
+## 1. Sprache
+
+| Was | Sprache |
+|---|---|
+| Klassen, Methoden, Variablen, Pakete, Tabellen, Spalten, JSON-Felder | Englisch |
+| Kommentare und Javadoc | Deutsch |
+| Fehlermeldungen an Nutzer (`message` im Fehler-JSON) | Deutsch |
+| Log-Meldungen | Englisch |
+| Commit-Beschreibungen, Pull Requests, Dokumentation | Deutsch |
+
+Fachbegriffe werden einheitlich übersetzt:
+
+| Deutsch | Englisch im Code |
+|---|---|
+| Eintrag (Film in der eigenen Liste) | `Entry` |
+| Gruppe, Mitglied, Admin | `Group`, `Member`, `ADMIN` |
+| Gruppenfilm | `GroupMovie` |
+| Wertungsmodus | `ScoringMode` |
+| Filmabend, Zusage | `Event`, `Rsvp` |
+| Verfügbarkeit | `Availability` |
+| Geschmacksprofil | `TasteProfile` |
+| Geschmackslandkarte | `TasteMap` |
+| Geschmacks-Match | `TasteMatch` |
+| Gruppenvorschläge für alle | `GroupSuggestion` |
+| Raum (Großbild-Modus) | `Room` |
+| Erfahrungspunkte, Level | `Xp`, `Level` |
+| Spielfeld, Welt, Feld | `Board`, `World`, `Tile` |
+| Highlight der Timeline | `TimelineHighlight` |
+| Abzeichen | `Badge` |
+| Rückblick | `Recap` |
+
+## 2. Pakete und Schichten
+
+- Basis-Paket `de.htw.kbe`, je Fachmodul ein Unterpaket: `auth`, `user`, `movie`, `entry`, `group`, `stats`, `discovery`, `gamification`, `event`, `ai`, `notification`, dazu `common`.
+- Innerhalb eines Moduls liegen alle Klassen flach im Modulpaket; erst ab etwa 15 Klassen gibt es Unterpakete `api` (Resource, DTOs), `domain` (Entity, Service) und `persistence` (Repository).
+- Abhängigkeiten nur in diese Richtung: `Resource` → `Service` → `Repository` → `Entity`.
+- Eine `Resource` enthält keine Fachlogik und greift nie auf ein `Repository` zu.
+- Ein Modul ruft ein anderes nur über dessen `Service` auf oder reagiert auf dessen CDI-Events. Nie fremde Repositories, Entities oder Tabellen verwenden.
+- `common` darf von allen Modulen benutzt werden, benutzt selbst aber kein Fachmodul.
+
+## 3. Benennung
+
+| Element | Regel | Beispiel |
+|---|---|---|
+| Klassen | `UpperCamelCase`, Substantiv | `EntryService` |
+| REST-Endpunkte | `<Thema>Resource` | `EntryResource` |
+| Fachlogik | `<Thema>Service` | `EntryService` |
+| Datenzugriff | `<Entity>Repository` | `EntryRepository` |
+| Entities | Einzahl ohne Zusatz | `Entry` |
+| DTOs | `<Thema><Zweck>Request` / `<Thema>Response` | `EntryCreateRequest`, `EntryResponse` |
+| CDI-Events | Vergangenheitsform + `Event` | `EntryCreatedEvent` |
+| Ausnahmen | `<Grund>Exception` | `EntryNotFoundException` |
+| Methoden | `lowerCamelCase`, Verb zuerst | `findByUser`, `addToWatchlist` |
+| Konstanten | `UPPER_SNAKE_CASE` | `MAX_SWIPES_PER_DAY` |
+| Enums | Typ `UpperCamelCase`, Werte `UPPER_SNAKE_CASE` | `EntryStatus.WATCHLIST` |
+| Booleans | `is`, `has`, `can` | `isLocked` |
+| Tabellen | `snake_case`, Mehrzahl | `group_members` |
+| Spalten | `snake_case`, Fremdschlüssel `<tabelle_einzahl>_id` | `user_id`, `created_at` |
+| Konfiguration | `moviesrus.<modul>.<name>` in kebab-case | `moviesrus.discovery.onboarding-cards` |
+
+## 4. Code-Stil
+
+Checkstyle prüft das meiste davon:
+
+- 4 Leerzeichen Einrückung, keine Tabs, höchstens 120 Zeichen pro Zeile, Zeilenende LF, Datei endet mit Zeilenumbruch.
+- Keine Wildcard-Importe, keine ungenutzten Importe.
+- Geschweifte Klammern immer, auch bei einzeiligen `if`.
+- Felder `private`; Abhängigkeiten per Konstruktor-Injektion in `final`-Feldern, nicht per Feld-Injektion. Ausnahme: Panache-Entities mit öffentlichen Feldern.
+- DTOs sind `record`s und haben Bean-Validation-Annotationen (`@NotBlank`, `@Size`, `@Min` …).
+- Entities verlassen nie das Modul über REST: Resources geben immer DTOs zurück.
+- `Optional` nur als Rückgabewert, nie als Parameter oder Feld.
+- Keine `System.out`; Logging über `org.jboss.logging.Logger`. Nie Passwörter, Tokens, API-Schlüssel oder E-Mail-Adressen loggen.
+- Zeit immer als `Instant` (Zeitpunkt) bzw. `LocalDate` (Datum), Zeitzone `Europe/Berlin` nur bei der Anzeige und bei Planungen.
+- Magische Zahlen gehören in Konstanten oder in `application.properties` (`@ConfigMapping`).
+- Javadoc für jede öffentliche Methode eines `Service` und für jede `Resource`-Klasse; die OpenAPI-Beschreibung kommt aus `@Operation` und `@Tag`.
+
+## 5. REST-API
+
+- Präfix `/api`. Pfade in `kebab-case` und im Plural: `/api/groups/{id}/match-sessions`.
+- Eigene Daten unter `/api/me/...`, Gruppendaten unter `/api/groups/{id}/...`.
+- JSON-Felder in `camelCase`, Datumswerte als ISO 8601 (`2026-12-17`, `2026-12-17T19:30:00Z`).
+- Listen mit Paging: `?page=0&size=20`, Antwort `{ "items": [...], "page": 0, "size": 20, "total": 134 }`.
+- Statuscodes: `200` lesen und ändern, `201` angelegt (mit `Location`-Header), `204` gelöscht, `400` ungültige Eingabe, `401` nicht angemeldet, `403` keine Berechtigung, `404` nicht gefunden, `409` Konflikt (z. B. Film schon in der Liste), `429` zu viele Anfragen, `501` noch nicht umgesetzt.
+- Jeder Fehler hat dasselbe Format (`common.ErrorResponse`):
+
+```json
+{
+  "status": 409,
+  "error": "CONFLICT",
+  "message": "Dieser Film ist bereits in deiner Liste.",
+  "path": "/api/me/entries",
+  "fields": []
+}
+```
+
+- Jede Resource hat `@Tag` (Modulname) und jede Methode `@Operation(summary = ...)`, damit Swagger UI vollständig ist.
+- Die README-Tabelle „REST-API“ und die OpenAPI-Spezifikation stimmen immer überein.
+
+## 6. Datenbank und Flyway
+
+- Skripte heißen `V<n>__<beschreibung_in_snake_case>.sql`, fortlaufend nummeriert, nie nachträglich ändern.
+- Jede Tabelle hat `id bigint generated always as identity primary key` und `created_at timestamptz not null default now()`; veränderliche Tabellen zusätzlich `updated_at`.
+- Fremdschlüssel immer mit `references` und passender `on delete`-Regel; Indizes auf allen Fremdschlüsseln.
+- Eindeutigkeit über `unique`-Constraints in der Datenbank, nicht nur im Code.
+- Aufzählungen als `text` mit `check`-Constraint, z. B. `check (status in ('WATCHED','WATCHLIST','DROPPED'))`.
+- JSON-Daten als `jsonb`.
+
+## 7. Tests
+
+- Jede `Service`-Methode mit Fachlogik hat Unit-Tests; jeder Endpunkt hat mindestens einen `@QuarkusTest` für den Erfolgsfall, `401` und den wichtigsten Fehlerfall.
+- Testklassen heißen wie die getestete Klasse plus `Test` (`EntryServiceTest`), Integrationstests im Paket-Build plus `IT`.
+- Testmethoden beschreiben Fall und Erwartung: `addToWatchlist_whenAlreadyWatched_returnsConflict`.
+- Aufbau jeder Testmethode: Vorbereitung, Ausführung, Prüfung, durch Leerzeilen getrennt.
+- Externe Dienste nur über WireMock; Tests brauchen weder Internet noch echte Schlüssel.
+- Testdaten in `src/test/resources/<modul>/`.
+
+## 8. Git und Zusammenarbeit
+
+- `main` ist geschützt und immer lauffähig. Direkte Pushes auf `main` sind nicht erlaubt.
+- Branches: `feature/<meilenstein>-<kurzname>`, `fix/<kurzname>`, `docs/<kurzname>`, z. B. `feature/m2-login`.
+- Commits nach [Conventional Commits](https://www.conventionalcommits.org/de/): `<typ>(<modul>): <Beschreibung auf Deutsch>`; Typen `feat`, `fix`, `refactor`, `test`, `docs`, `build`, `ci`, `chore`. Beispiel: `feat(entry): Film zur Watchlist hinzufügen`.
+- Ein Commit macht genau eine Sache und baut für sich.
+- Jeder Pull Request nutzt die Vorlage (`.github/pull_request_template.md`), braucht mindestens ein Review und eine grüne CI.
+- Gemergt wird per „Squash and merge“; der Titel des Pull Requests wird zur Commit-Nachricht und folgt daher auch Conventional Commits.
+- Versionen nach Semantic Versioning; Releases als Git-Tag `v<major>.<minor>.<patch>`.
+
+## 9. Definition of Done
+
+Eine Aufgabe ist fertig, wenn:
+
+1. der Code diese Konventionen einhält und `./mvnw verify` lokal und in der CI grün ist,
+2. Tests für Erfolgsfall und wichtige Fehlerfälle existieren,
+3. neue Endpunkte in Swagger UI mit Beschreibung erscheinen und in der README-Tabelle stehen,
+4. Schemaänderungen als neues Flyway-Skript vorliegen,
+5. die Checkliste „Stand“ in der `CLAUDE.md` aktualisiert ist,
+6. ein Review erfolgt ist.
