@@ -1,0 +1,16 @@
+{
+  "results": [
+    {
+      "provider_id": 8,
+      "provider_name": "Netflix",
+      "logo_path": "/n.jpg",
+      "display_priority": 1
+    },
+    {
+      "provider_id": 337,
+      "provider_name": "Disney Plus",
+      "logo_path": "/d.jpg",
+      "display_priority": 2
+    }
+  ]
+}

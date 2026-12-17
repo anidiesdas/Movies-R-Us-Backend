@@ -1,0 +1,142 @@
+# Datenbank
+
+PostgreSQL 17, Schema nur über Flyway (`src/main/resources/db/migration`). Hibernate prüft und erzeugt nichts (`quarkus.hibernate-orm.schema-management.strategy=none`).
+
+## Datenbank starten
+
+| Umgebung | Wie |
+|---|---|
+| Dev-Modus (`./mvnw quarkus:dev`) | Quarkus Dev Services startet `postgres:17-alpine` in Docker; Flyway spielt alle Skripte ein |
+| Tests (`./mvnw verify`) | wie im Dev-Modus, eine frische Datenbank je Testlauf |
+| Container (`docker compose up`) | Dienst `db` aus `docker-compose.yml`, Zugangsdaten aus `.env` |
+
+Die Datenbank im Dev-Modus lässt sich in der Dev UI unter `http://localhost:8080/q/dev-ui` ansehen (Kachel „Datasources“). Die Verbindungsdaten zeigt Quarkus beim Start in der Konsole.
+
+## Regeln
+
+- Tabellen im Plural und in `snake_case`, Schlüssel `id bigint generated always as identity`, jede Tabelle hat `created_at`, änderbare Tabellen zusätzlich `updated_at`.
+- Aufzählungen als `text` mit `check`-Bedingung, damit sie in SQL lesbar bleiben.
+- JSON als `jsonb`.
+- Fremdschlüssel auf `users` mit `on delete cascade`, damit „Konto löschen“ alle personenbezogenen Daten entfernt. Ausnahme: Wer einen Gruppenfilm hinzugefügt oder vorgeschlagen hat (`added_by`, `proposed_by`), wird beim Löschen auf `null` gesetzt; der Film bleibt der Gruppe erhalten.
+- Filme werden über die `tmdb_id` referenziert, nicht über einen Fremdschlüssel auf `movies`. `movies` ist nur ein Zwischenspeicher und darf jederzeit geleert werden.
+- Ein eingespieltes Skript wird nie geändert; jede Änderung ist ein neues Skript.
+
+## Tabellen
+
+### V1 – Konten
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `users` | Konto, Anzeigename, Land, eigene Streamingdienste (`integer[]` mit TMDB-Provider-IDs), Fehlversuche, Sperre | `email` eindeutig und klein geschrieben; `password_hash` nur BCrypt (Kosten 12); `display_name` 2–30 Zeichen; `country` zwei Großbuchstaben |
+| `refresh_tokens` | Refresh-Tokens je Gerät | nur SHA-256-Hash gespeichert; `replaced_by_id` zeigt auf den Nachfolger nach einer Erneuerung |
+
+### V2 – Katalog und Einträge
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `movies` | Zwischenspeicher der Filmdetails von TMDB, 7 Tage gültig | `tmdb_id` eindeutig; `payload` ist die Roh-Antwort, damit bei einem Ausfall von TMDB der letzte Stand gezeigt werden kann |
+| `genres`, `keywords` | Genres und Stichwörter von TMDB | `tmdb_id` eindeutig; Grundlage für Geschmacksprofil und Statistiken |
+| `movie_genres`, `movie_keywords` | Zuordnung Film ↔ Genre bzw. Stichwort | Paar eindeutig |
+| `entries` | Filmliste einer Person (gesehen, Watchlist, abgebrochen) | eindeutig je `user_id` + `tmdb_id`; Bewertung 0,5–5 in 0,5er-Schritten und nur bei `WATCHED`; höchstens 10 Tags; `version` für Optimistic Locking. Die Endpunkte folgen in Meilenstein 3 |
+
+### V3 – Gruppen
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `groups` | Gruppe mit Einladungscode und Wertungsmodus | `invite_code` eindeutig (8 Zeichen ohne `I`, `O`, `0`, `1`); Name 2–40 Zeichen |
+| `group_members` | Mitgliedschaft mit Rolle `ADMIN` oder `MEMBER` | Paar eindeutig; verlässt der letzte Admin die Gruppe, wird das älteste Mitglied Admin; verlässt das letzte Mitglied die Gruppe, wird sie gelöscht |
+| `group_movies` | Filme, die die Gruppe zusammen gesehen hat | eindeutig je Gruppe und Film |
+| `group_movie_proposals` | Vorschläge der Mitglieder | Zustand `OPEN`, `ACCEPTED`, `REJECTED`; Endpunkte folgen in Meilenstein 5 |
+
+## ER-Diagramm
+
+```mermaid
+erDiagram
+    users ||--o{ refresh_tokens : "hat"
+    users ||--o{ entries : "führt"
+    users ||--o{ group_members : "ist"
+    groups ||--o{ group_members : "hat"
+    groups ||--o{ group_movies : "hat"
+    groups ||--o{ group_movie_proposals : "hat"
+    users |o--o{ group_movies : "added_by"
+    users |o--o{ group_movie_proposals : "proposed_by"
+    refresh_tokens |o--o| refresh_tokens : "replaced_by_id"
+    movies ||--o{ movie_genres : ""
+    genres ||--o{ movie_genres : ""
+    movies ||--o{ movie_keywords : ""
+    keywords ||--o{ movie_keywords : ""
+
+    users {
+        bigint id PK
+        text email UK
+        text password_hash
+        text display_name
+        text country
+        integer_array streaming_services
+        integer failed_logins
+        timestamptz locked_until
+    }
+    refresh_tokens {
+        bigint id PK
+        bigint user_id FK
+        text token_hash UK
+        timestamptz expires_at
+        timestamptz revoked_at
+        bigint replaced_by_id FK
+    }
+    movies {
+        bigint id PK
+        bigint tmdb_id UK
+        text title
+        date release_date
+        jsonb payload
+        timestamptz fetched_at
+    }
+    entries {
+        bigint id PK
+        bigint user_id FK
+        bigint tmdb_id
+        text status
+        numeric rating
+        date watched_on
+        bigint version
+    }
+    groups {
+        bigint id PK
+        text name
+        text invite_code UK
+        text scoring_mode
+    }
+    group_members {
+        bigint id PK
+        bigint group_id FK
+        bigint user_id FK
+        text role
+        timestamptz joined_at
+    }
+    group_movies {
+        bigint id PK
+        bigint group_id FK
+        bigint tmdb_id
+        bigint added_by FK
+    }
+```
+
+## Klassen im Code
+
+| Tabelle | Entity | Repository |
+|---|---|---|
+| `users` | `de.htw.kbe.user.entity.User` | `UserRepository` |
+| `refresh_tokens` | `de.htw.kbe.auth.entity.RefreshToken` | `RefreshTokenRepository` |
+| `movies` | `de.htw.kbe.catalog.entity.Movie` | `MovieRepository` |
+| `genres` | `de.htw.kbe.catalog.entity.Genre` | `GenreRepository` |
+| `keywords` | `de.htw.kbe.catalog.entity.Keyword` | `KeywordRepository` |
+| `groups` | `de.htw.kbe.group.entity.Group` | `GroupRepository` |
+| `group_members` | `de.htw.kbe.group.entity.GroupMember` | `GroupMemberRepository` |
+| `group_movies` | `de.htw.kbe.group.entity.GroupMovie` | `GroupMovieRepository` |
+
+`entries` und `group_movie_proposals` bekommen ihre Entity mit dem Meilenstein, der sie benutzt. Entities verlassen nie ihr Modul: Services geben nur DTOs zurück, das prüft `ArchitectureTest`.
+
+## Konto löschen
+
+`DELETE /api/me` prüft das Passwort und feuert dann `UserDeletionRequestedEvent`. Das Gruppenmodul tritt daraufhin aus allen Gruppen aus (mit Übergabe der Admin-Rolle). Anschließend wird die Zeile in `users` gelöscht; `refresh_tokens`, `entries` und `group_members` verschwinden per `on delete cascade`. Ein Test (`UserResourceTest.delete_withPassword_removesAllPersonalData`) prüft das direkt in der Datenbank.

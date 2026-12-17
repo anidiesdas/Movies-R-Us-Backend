@@ -1,5 +1,8 @@
 package de.htw.kbe.common;
 
+import io.quarkus.security.AuthenticationFailedException;
+import io.quarkus.security.ForbiddenException;
+import io.quarkus.security.UnauthorizedException;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.ws.rs.WebApplicationException;
@@ -28,8 +31,35 @@ public class ExceptionMappers {
     @ServerExceptionMapper
     public Response mapApiException(ApiException exception, UriInfo uriInfo) {
         Response.Status status = exception.getStatus();
+        if (exception.getCause() != null) {
+            LOG.warnf(exception.getCause(), "%s on %s", status.name(), uriInfo.getPath());
+        }
         return build(status.getStatusCode(), ErrorResponse.of(status.getStatusCode(), status.name(),
                 exception.getMessage(), uriInfo.getPath()));
+    }
+
+    /**
+     * Fehlendes oder ungültiges JWT bei geschützten Endpunkten.
+     *
+     * @param exception der Fehler
+     * @param uriInfo   Informationen zur Anfrage
+     * @return Antwort {@code 401}
+     */
+    @ServerExceptionMapper({UnauthorizedException.class, AuthenticationFailedException.class})
+    public Response mapUnauthorized(RuntimeException exception, UriInfo uriInfo) {
+        return mapStatus(Response.Status.UNAUTHORIZED, uriInfo);
+    }
+
+    /**
+     * Angemeldet, aber ohne die nötige Rolle.
+     *
+     * @param exception der Fehler
+     * @param uriInfo   Informationen zur Anfrage
+     * @return Antwort {@code 403}
+     */
+    @ServerExceptionMapper
+    public Response mapForbidden(ForbiddenException exception, UriInfo uriInfo) {
+        return mapStatus(Response.Status.FORBIDDEN, uriInfo);
     }
 
     /**
@@ -78,6 +108,11 @@ public class ExceptionMappers {
         int code = Response.Status.INTERNAL_SERVER_ERROR.getStatusCode();
         return build(code, ErrorResponse.of(code, Response.Status.INTERNAL_SERVER_ERROR.name(),
                 "Ein unerwarteter Fehler ist aufgetreten.", uriInfo.getPath()));
+    }
+
+    private static Response mapStatus(Response.Status status, UriInfo uriInfo) {
+        int code = status.getStatusCode();
+        return build(code, ErrorResponse.of(code, status.name(), messageFor(code), uriInfo.getPath()));
     }
 
     static String messageFor(int code) {
