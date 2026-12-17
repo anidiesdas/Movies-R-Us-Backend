@@ -36,6 +36,13 @@ public interface MoviesRusConfig {
     Tmdb tmdb();
 
     /**
+     * Einstellungen für Gruppen.
+     *
+     * @return Gruppeneinstellungen
+     */
+    Group group();
+
+    /**
      * Einstellungen für den Kalenderabgleich.
      *
      * @return Kalendereinstellungen
@@ -98,6 +105,15 @@ public interface MoviesRusConfig {
          */
         @WithDefault("15")
         int lockMinutes();
+
+        /**
+         * Kulanzzeit, in der ein gerade ersetztes Refresh-Token noch einmal ankommen darf (z. B. aus einem
+         * zweiten Tab), ohne als gestohlen zu gelten.
+         *
+         * @return Sekunden
+         */
+        @WithDefault("30")
+        int refreshReuseGraceSeconds();
     }
 
     /** Zugang zu TMDB; die Basis-URL steht unter {@code quarkus.rest-client.tmdb.url}. */
@@ -117,6 +133,34 @@ public interface MoviesRusConfig {
          */
         @WithDefault("DE")
         String defaultRegion();
+
+        /**
+         * Basis-URL für Poster und Hintergrundbilder, ohne Größe.
+         *
+         * @return URL ohne Schrägstrich am Ende, z. B. {@code https://image.tmdb.org/t/p}
+         */
+        @WithDefault("https://image.tmdb.org/t/p")
+        String imageBaseUrl();
+
+        /**
+         * Wie lange gespeicherte Filmdetails gelten, bevor sie neu geladen werden.
+         *
+         * @return Tage
+         */
+        @WithDefault("7")
+        int detailsMaxAgeDays();
+    }
+
+    /** Gruppen und Einladungen. */
+    interface Group {
+
+        /**
+         * Länge des Einladungscodes.
+         *
+         * @return Anzahl Zeichen
+         */
+        @WithDefault("8")
+        int inviteCodeLength();
     }
 
     /** Zugangsdaten für Google Calendar und Microsoft Graph. */

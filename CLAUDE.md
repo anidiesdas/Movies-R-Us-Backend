@@ -250,5 +250,14 @@ Nach jedem abgeschlossenen Meilenstein hier abhaken.
 
 - **Modul `catalog` statt `movie`:** Der TMDB-Client und der Filmzwischenspeicher wurden als `de.htw.kbe.catalog` angelegt. Die Doku folgt dem Code; die REST-Pfade bleiben `/api/movies/...`.
 - **Unterpakete je Schicht** (`client`, `dto`, `entity`, `repository`, `service`, `resource`) statt flacher Module, wie im vorhandenen Code.
-- **TMDB per Lesezugriffs-Token (v4)** als Bearer-Header: Variable `TMDB_API_TOKEN`, Eigenschaft `moviesrus.tmdb.api-token`.
-- **Offen für M1:** Die Entities `MOVIE`, `GENRE`, `KEYWORD` und die Tabellen `movie_genre`, `movie_keyword` haben noch kein Flyway-Skript. Sie ersetzen `movie_cache` aus dem Datenmodell oben und kommen in `V2__katalog_und_eintraege.sql`.
+- **Filmzwischenspeicher als Tabellen:** `movies` (mit Roh-Antwort in `payload`), `genres`, `keywords`, `movie_genres`, `movie_keywords` ersetzen `movie_cache` aus dem Datenmodell oben; sie stehen in `V2__katalog_und_eintraege.sql`. Verknüpfungstabellen haben wie alle Tabellen eine eigene `id` und `created_at`.
+- **Paket „Konten, Katalog, Gruppen und Datenbank“ vor den Meilensteinen:** Auf Wunsch des Teams wurden `V1`–`V3`, Konto und Anmeldung, der TMDB-Katalog (ohne Einträge) und die Gruppen (ohne Vorschläge) als ein Paket gebaut. Die Meilensteine 1, 2, 3 und 5 sind damit teilweise erledigt und werden erst abgehakt, wenn ihr ganzer Umfang steht. `V4`–`V7` folgen mit ihren Modulen.
+- **TMDB-Zugang v3 oder v4:** `TMDB_API_TOKEN` darf ein Lesezugriffs-Token (v4, JWT mit zwei Punkten, als Bearer-Header) oder ein API-Schlüssel (v3, als Parameter `api_key`) sein; `TmdbAuthFilter` erkennt die Art.
+- **Namen der TMDB-Records:** Records, die Antworten von TMDB abbilden, heißen `Tmdb…` (`TmdbMovieDetails`, `TmdbMoviePage`) statt `…Response`; so sind sie klar von den eigenen DTOs getrennt.
+- **Wenige, wiederverwendbare DTOs:** `MovieSummaryResponse` dient Suche, Listen, Filmreihen und Gruppenfilmen; `PageResponse<T>` jeder Seitenabfrage; `UserResponse` steckt auch in `AuthTokenResponse`.
+- **CDI-Events in `<modul>.event`:** z. B. `de.htw.kbe.user.event.UserDeletionRequestedEvent`, damit andere Module sie benutzen dürfen, ohne von `service` abzuhängen.
+- **Login-Sperre:** Auch ein gesperrtes Konto bekommt „E-Mail oder Passwort falsch.“, damit niemand erfährt, ob ein Konto existiert.
+- **Refresh-Token-Wiederverwendung:** Ein bereits ersetztes Token wird 30 Sekunden lang still abgelehnt (zwei Tabs erneuern gleichzeitig); danach gilt es als gestohlen und alle Sitzungen der Person enden (`moviesrus.auth.refresh-reuse-grace-seconds`).
+- **Gelöschtes Konto mit noch gültigem JWT:** `GET /api/me` antwortet `404`, `POST /api/auth/refresh` `401`; das Frontend meldet in beiden Fällen ab.
+- **Gruppen:** Einladungscode 8 Zeichen ohne `I`, `O`, `0`, `1`, beim Beitritt sind Leerzeichen, Bindestriche und Kleinschreibung erlaubt. Verlässt der letzte Admin die Gruppe, wird das am längsten dabei gewesene Mitglied Admin; verlässt das letzte Mitglied sie, wird sie gelöscht. Nur Admins fügen Gruppenfilme hinzu oder entfernen sie; fremde Gruppen antworten mit `404`.
+- **JWT-Schlüssel im Dev- und Testmodus:** SmallRye JWT erzeugt sie beim Start im Speicher; nur `prod` braucht `keys/`.

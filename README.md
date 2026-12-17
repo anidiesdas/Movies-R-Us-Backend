@@ -80,7 +80,7 @@ Alle Funktionen sind Pflicht, außer **KI-Funktionen** und **Benachrichtigungen*
 
 - JDK 21
 - Docker: Quarkus startet damit im Dev-Modus und in Tests automatisch eine PostgreSQL (Dev Services)
-- Ein TMDB-API-Schlüssel (kostenlos)
+- Ein TMDB-Zugang (kostenlos): Lesezugriffs-Token (v4) oder API-Schlüssel (v3), beides unter <https://www.themoviedb.org/settings/api>
 - Für die Kalender-Anbindung: je eine OAuth-App bei Google Cloud und Microsoft Entra (kostenlos); ohne sie funktioniert nur die manuelle Eingabe freier Abende
 - Optional: ein Gemini-API-Schlüssel aus Google AI Studio (kostenloses Kontingent)
 - Optional: die Quarkus CLI
@@ -90,9 +90,20 @@ Alle Funktionen sind Pflicht, außer **KI-Funktionen** und **Benachrichtigungen*
 ```bash
 git clone https://github.com/anidiesdas/movies-r-us-backend.git
 cd movies-r-us-backend
-cp .env.example .env          # Schlüssel eintragen
+cp .env.example .env          # TMDB_API_TOKEN eintragen
 ./mvnw quarkus:dev
 ```
+
+Docker muss laufen, sonst kann Quarkus keine Datenbank starten. Im Dev-Modus erzeugt SmallRye JWT beim Start ein Schlüsselpaar im Speicher; nach einem Neustart sind alte Tokens ungültig und man meldet sich neu an. Die Schlüssel aus `keys/` braucht nur der Produktivbetrieb.
+
+Zusammen mit dem Frontend (zweites Terminal, Repository `movies-r-us-frontend`):
+
+```bash
+npm ci
+npm run dev
+```
+
+Danach `http://localhost:5173` öffnen, ein Konto anlegen und loslegen. Der Vite-Dev-Server leitet `/api` an `http://localhost:8080` weiter.
 
 Die API läuft danach unter `http://localhost:8080`. Im Dev-Modus gilt:
 
@@ -121,7 +132,7 @@ Die Werte stehen in `src/main/resources/application.properties` und werden über
 | `SMALLRYE_JWT_SIGN_KEY_LOCATION` | `keys/private.pem` | Privater Schlüssel zum Signieren der Tokens |
 | `MP_JWT_VERIFY_PUBLICKEY_LOCATION` | `keys/public.pem` | Öffentlicher Schlüssel zum Prüfen der Tokens |
 | `MP_JWT_VERIFY_ISSUER` | `movies-r-us` | Aussteller der Tokens |
-| `TMDB_API_TOKEN` | – | Lesezugriffs-Token (v4) für die TMDB-API, wird als Bearer-Header gesendet |
+| `TMDB_API_TOKEN` | – | Lesezugriffs-Token (v4, wird als Bearer-Header gesendet) oder API-Schlüssel (v3, wird als `api_key` angehängt); die Art wird automatisch erkannt |
 | `TMDB_DEFAULT_REGION` | `DE` | Land für Streaming-Anbieter, wenn das Profil keins angibt |
 | `GOOGLE_CALENDAR_CLIENT_ID` | – | OAuth-Client für Google Calendar (Free/Busy) |
 | `GOOGLE_CALENDAR_CLIENT_SECRET` | – | Geheimnis des Google-OAuth-Clients |
@@ -150,7 +161,7 @@ openssl rsa -in keys/private.pem -pubout -out keys/public.pem
 |---|---|
 | `./mvnw quarkus:dev` | Dev-Modus mit Live Reload und Dev Services |
 | `./mvnw test` | Alle Tests ausführen |
-| `./mvnw verify` | Tests und Checkstyle |
+| `./mvnw verify` | Tests, Checkstyle, EditorConfig, PMD, SpotBugs, ArchUnit und Abdeckung (JaCoCo, mindestens 70 %) |
 | `./mvnw package` | Anwendung bauen nach `target/quarkus-app` |
 | `./mvnw package -Dquarkus.native.enabled=true` | Optional: natives Image mit GraalVM |
 
@@ -185,16 +196,18 @@ Das Schema wird ausschließlich über Flyway-Migrationen verwaltet. Hibernate er
 
 ```text
 src/main/resources/db/migration/
-├── V1__konten.sql                   users, refresh_tokens
-├── V2__katalog_und_eintraege.sql    movie_cache, entries
-├── V3__gruppen.sql                  groups, group_members, group_movies, group_movie_proposals
+├── V1__konten.sql                   users, refresh_tokens                                  (umgesetzt)
+├── V2__katalog_und_eintraege.sql    movies, genres, keywords, movie_genres, movie_keywords,
+│                                    entries                                                (umgesetzt)
+├── V3__gruppen.sql                  groups, group_members, group_movies,
+│                                    group_movie_proposals                                  (umgesetzt)
 ├── V4__discovery.sql                swipes, taste_profiles, duels, duel_ratings, trailer_signals, match_sessions
 ├── V5__gamification.sql             xp_events, avatars, cosmetics, user_cosmetics, timeline_highlights, badges, challenges, quiz_results
 ├── V6__statistiken.sql              recaps
 └── V7__events_und_kalender.sql      events, event_rsvps, availabilities, calendar_connections, calendar_feed_tokens
 ```
 
-Alle Tabellen entstehen in Meilenstein 1 (siehe `CLAUDE.md`). Spätere Änderungen kommen als neue Skripte ab `V8`.
+`V1` bis `V3` gibt es bereits; `V4` bis `V7` folgen mit den jeweiligen Modulen. Tabellen, Spalten, Schlüssel und Regeln beschreibt [`docs/datenbank.md`](docs/datenbank.md) mit einem ER-Diagramm.
 
 Regeln:
 
@@ -227,33 +240,37 @@ Die Dokumentation erzeugt SmallRye OpenAPI automatisch aus den Resources:
 - Health-Check: `http://localhost:8080/q/health`
 - Status für das Frontend: `http://localhost:8080/api/status`
 
-Geplante Endpunkte je Modul:
+Endpunkte je Modul. Umgesetzt sind bisher `auth`, `user`, `catalog` und `group` (ohne Vorschläge); alle Endpunkte außer Registrieren, Anmelden, Erneuern, Abmelden und `/api/status` brauchen ein JWT im Header `Authorization: Bearer …`.
 
 | Modul | Methode | Pfad | Zweck |
 |---|---|---|---|
 | auth | `POST` | `/api/auth/register` | Konto anlegen |
 | auth | `POST` | `/api/auth/login` | Anmelden, JWT und Refresh-Token erhalten |
 | auth | `POST` | `/api/auth/refresh` | Neues JWT mit dem Refresh-Token |
-| auth | `POST` | `/api/auth/logout` | Refresh-Token ungültig machen |
+| auth | `POST` | `/api/auth/logout?all=` | Refresh-Token ungültig machen; mit `all=true` auf allen Geräten |
 | user | `GET`, `PUT` | `/api/me` | Profil, Land und eigene Streamingdienste |
 | user | `PUT` | `/api/me/password` | Passwort ändern |
 | user | `DELETE` | `/api/me` | Konto und alle eigenen Daten löschen |
-| catalog | `GET` | `/api/movies/search?q=` | Filme suchen (TMDB) |
-| catalog | `GET` | `/api/movies/{tmdbId}` | Filmdetails inkl. Posterfarben-Hinweis und Filmreihe |
-| catalog | `GET` | `/api/movies/{tmdbId}/providers?country=` | Streaming-Anbieter, ohne `country` für alle Länder |
+| catalog | `GET` | `/api/movies/search?q=&page=` | Filme suchen (TMDB); unter 2 Zeichen leere Seite ohne TMDB-Aufruf |
+| catalog | `GET` | `/api/movies/lists/{list}` | Startseiten-Listen: `trending`, `popular`, `top-rated`, `upcoming`, `now-playing` |
+| catalog | `GET` | `/api/movies/{tmdbId}` | Filmdetails mit Genres, Regie, Besetzung, Trailern, Altersfreigabe und Filmreihe |
+| catalog | `GET` | `/api/movies/{tmdbId}/providers?country=` | Streaming-Anbieter eines Landes (ohne `country` das Standardland) und Liste aller Länder mit Angebot |
 | catalog | `GET` | `/api/movies/{tmdbId}/videos` | Trailer (YouTube-Schlüssel) |
 | catalog | `GET` | `/api/collections/{id}` | Filmreihe mit allen Teilen |
+| catalog | `GET` | `/api/providers?country=` | Alle Streamingdienste eines Landes, z. B. für die Auswahl im Profil |
 | entry | `GET`, `POST` | `/api/me/entries` | Eigene Einträge lesen, Film eintragen |
 | entry | `PUT`, `DELETE` | `/api/me/entries/{id}` | Eintrag ändern oder löschen |
 | entry | `POST` | `/api/me/import?source=letterboxd\|imdb\|netflix` | CSV-Datei importieren |
 | entry | `GET` | `/api/me/export` | Eigene Daten als CSV |
 | entry | `POST` | `/api/me/scan` | Erkannte Texte aus einem Foto Filmen zuordnen |
-| group | `POST` | `/api/groups` | Gruppe anlegen |
+| group | `GET`, `POST` | `/api/groups` | Eigene Gruppen lesen, Gruppe anlegen |
+| group | `GET` | `/api/groups/{id}` | Gruppe mit Mitgliedern (nur für Mitglieder, sonst `404`) |
 | group | `POST` | `/api/groups/join` | Per Einladungscode beitreten |
 | group | `DELETE` | `/api/groups/{id}/members/{userId}` | Mitglied entfernen oder selbst austreten |
 | group | `PUT` | `/api/groups/{id}/settings` | Wertungsmodus setzen (nur Admin) |
 | group | `GET`, `POST` | `/api/groups/{id}/movies` | Gruppenfilme lesen, hinzufügen (Admin) |
-| group | `POST` | `/api/groups/{id}/proposals` | Film vorschlagen (Mitglied) |
+| group | `DELETE` | `/api/groups/{id}/movies/{tmdbId}` | Gruppenfilm entfernen (Admin) |
+| group | `POST` | `/api/groups/{id}/proposals` | Film vorschlagen (Mitglied); bis Meilenstein 5 `501` |
 | group | `PUT` | `/api/groups/{id}/proposals/{proposalId}` | Vorschlag annehmen oder ablehnen (Admin) |
 | stats | `GET` | `/api/me/stats` | Eigene Statistiken |
 | stats | `GET` | `/api/me/taste-map` | Daten der eigenen Geschmackslandkarte |
