@@ -4,14 +4,14 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
 
 /**
- * Antwort von TMDB auf {@code /search/movie}.
+ * Eine Seite mit Filmen von TMDB, z. B. aus {@code /search/movie} oder {@code /movie/popular}.
  *
  * @param page         aktuelle Seite, beginnt bei 1
- * @param results      gefundene Filme
+ * @param results      Filme dieser Seite
  * @param totalPages   Anzahl der Seiten
  * @param totalResults Anzahl aller Treffer
  */
-public record TmdbSearchResponse(
+public record TmdbMoviePage(
         int page,
         List<TmdbMovieSummary> results,
         @JsonProperty("total_pages") int totalPages,

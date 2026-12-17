@@ -1,12 +1,16 @@
 package de.htw.kbe.architecture;
 
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noMethods;
 
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
+import com.tngtech.archunit.lang.CompositeArchRule;
+import java.util.List;
 
 /**
  * Prüft die Schichten aus KONVENTIONEN.md, Abschnitt 2, bei jedem Build.
@@ -15,6 +19,10 @@ import com.tngtech.archunit.lang.ArchRule;
 class ArchitectureTest {
 
     private static final String RESOURCE = "..resource..";
+    private static final String SERVICE = "..service..";
+    private static final String BASE = "de.htw.kbe.";
+    private static final List<String> MODULES = List.of("auth", "user", "catalog", "entry", "group", "stats",
+            "discovery", "gamification", "event", "ai", "notification");
 
     @ArchTest
     static final ArchRule resourcesDoNotUseRepositories = noClasses()
@@ -33,7 +41,7 @@ class ArchitectureTest {
     @ArchTest
     static final ArchRule repositoriesDoNotUseServices = noClasses()
             .that().resideInAPackage("..repository..")
-            .should().dependOnClassesThat().resideInAnyPackage("..service..", RESOURCE)
+            .should().dependOnClassesThat().resideInAnyPackage(SERVICE, RESOURCE)
             .allowEmptyShould(true)
             .because("Abhängigkeiten zeigen nur nach unten: Resource → Service → Repository");
 
@@ -50,9 +58,27 @@ class ArchitectureTest {
     @ArchTest
     static final ArchRule clientsAreOnlyUsedByServices = classes()
             .that().resideInAPackage("..client..")
-            .should().onlyBeAccessed().byClassesThat().resideInAnyPackage("..service..", "..client..")
+            .should().onlyBeAccessed().byClassesThat().resideInAnyPackage(SERVICE, "..client..")
             .allowEmptyShould(true)
             .because("externe Dienste werden nur aus Services aufgerufen");
+
+    @ArchTest
+    static final ArchRule modulesDoNotUseForeignEntitiesOrRepositories = CompositeArchRule.of(MODULES.stream()
+            .map(module -> (ArchRule) noClasses()
+                    .that().resideOutsideOfPackage(BASE + module + "..")
+                    .should().dependOnClassesThat().resideInAnyPackage(
+                            BASE + module + ".entity..", BASE + module + ".repository..")
+                    .allowEmptyShould(true)
+                    .because("Module sprechen nur über Services und Events miteinander"))
+            .toList());
+
+    @ArchTest
+    static final ArchRule servicesDoNotReturnEntities = noMethods()
+            .that().areDeclaredInClassesThat().resideInAPackage(SERVICE)
+            .and().arePublic()
+            .should().haveRawReturnType(resideInAPackage("..entity.."))
+            .allowEmptyShould(true)
+            .because("Entities verlassen nie das Modul; Services geben DTOs zurück");
 
     @ArchTest
     static final ArchRule allClassesInBasePackage = classes()
