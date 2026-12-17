@@ -1,0 +1,114 @@
+{
+  "page": 1,
+  "results": [
+    {
+      "adult": false,
+      "backdrop_path": "/tXNt66khUBZcusc22INKCeGRr4l.jpg",
+      "genre_ids": [
+        878,
+        28,
+        12
+      ],
+      "id": 1003596,
+      "title": "Avengers: Doomsday",
+      "original_language": "en",
+      "original_title": "Avengers: Doomsday",
+      "overview": "Diesmal will der mächtige Schurke Doctor Doom sich für den Verlust seiner Familie rächen, indem er das Multiversum zerstört und eine neue Welt erschafft. Dies ruft verschiedene Superhelden-Teams auf den Plan, darunter die Avengers, die Fantastic Four und die X-Men.",
+      "popularity": 379.3385,
+      "poster_path": "/7cdCaKM4dSUkzMOlCinHPuoD4Rk.jpg",
+      "release_date": "2026-12-15",
+      "softcore": false,
+      "video": false,
+      "vote_average": 8.0,
+      "vote_count": 28,
+      "media_type": "movie"
+    },
+    {
+      "adult": false,
+      "backdrop_path": "/Ab0xvjvnZIbqKUItfX08jf1qH17.jpg",
+      "genre_ids": [
+        878,
+        12
+      ],
+      "id": 1170608,
+      "title": "Dune: Part Three",
+      "original_language": "en",
+      "original_title": "Dune: Part Three",
+      "overview": "Fast zwei Jahrzehnte, nachdem Paul Atreides als skrupelloser Imperator die Macht über das Universum übernommen hat, sieht er sich nun mit den Folgen seiner Herrschaft konfrontiert: Alte Verbündete kehren zurück, schreckliche neue Bedrohungen erheben sich – und in jedem Schatten lauert Verrat. Geplagt von Visionen vom Untergang des Imperiums und von der Rückkehr seiner längst verlorenen Liebe gerät Paul immer tiefer in eine weitreichende Verschwörung, in der Chani eine entscheidende Rolle zu spielen scheint. Während sich eine Rebellion anbahnt und die Feinde immer näher rücken, muss sich Paul mit dem wahren Preis der Macht und dem Schicksal derer auseinandersetzen, die er am meisten liebt.",
+      "popularity": 146.7359,
+      "poster_path": "/7JcLIa7aK0UOahsevVwW9bGRgiE.jpg",
+      "release_date": "2026-12-15",
+      "softcore": false,
+      "video": false,
+      "vote_average": 5.655,
+      "vote_count": 29,
+      "media_type": "movie"
+    },
+    {
+      "adult": false,
+      "backdrop_path": "/egKlexikp6Gty2xgd7TacPnS3oF.jpg",
+      "genre_ids": [
+        27,
+        53,
+        878
+      ],
+      "id": 1400940,
+      "title": "Clayface",
+      "original_language": "en",
+      "original_title": "Clayface",
+      "overview": "Für den Schauspieler Matt Hagen scheint sich in Gotham City endlich der große Durchbruch abzuzeichnen. Doch kurz bevor sich seine Träume erfüllen, wird er Opfer eines brutalen Angriffs: Ein Gangster entstellt sein Gesicht schwer und zerstört damit nicht nur sein Aussehen, sondern auch seine beruflichen Perspektiven. Auf der Suche nach einer letzten Hoffnung wendet sich Hagen an eine Wissenschaftlerin, die eine neuartige rekonstruktive Technologie entwickelt hat. Das experimentelle Verfahren stellt sein Gesicht tatsächlich wieder her, bringt jedoch unerwartete und folgenschwere Nebenwirkungen mit sich. Sein Körper verwandelt sich in eine lehmartige Substanz, die sich verformen und anpassen kann. Plötzlich muss Matt lernen, mit Fähigkeiten umzugehen, die sein Leben grundlegend verändern. Während er versucht, die Kontrolle über seinen neuen Körper zu gewinnen, sieht er sich mit den Konsequenzen des Experiments und den Herausforderungen seiner veränderten Existenz konfrontiert.",
+      "popularity": 228.0572,
+      "poster_path": "/gbqVKm1uN9nfJlZE4jbHapKIjqI.jpg",
+      "release_date": "2026-10-19",
+      "softcore": false,
+      "video": false,
+      "vote_average": 7.7,
+      "vote_count": 1010,
+      "media_type": "movie"
+    },
+    {
+      "adult": false,
+      "backdrop_path": "/sl5NJ1vtyhP9Vr88bB4blULsJYp.jpg",
+      "genre_ids": [
+        16,
+        12,
+        14
+      ],
+      "id": 791523,
+      "title": "Wildwood",
+      "original_language": "en",
+      "original_title": "Wildwood",
+      "overview": "Nachdem ihr kleiner Bruder von einem Schwarm Krähen entführt worden ist, begibt sich die 12-jährige Prue auf eine abenteuerliche Rettungsmission in die „Undurchdringliche Wildnis“ – einen verzauberten Wald, der sich am Rande von Portland, Oregon, verbirgt. Gemeinsam mit ihrem tollpatschigen Mitschüler Curtis betritt sie eine Welt voller sprechender Tiere, Magie und uralter Mächte. Als die beiden in einen Konflikt geraten, der das Gleichgewicht des Waldes bedroht, entdeckt Prue eine innere Stärke, von der sie niemals geahnt hätte, dass sie in ihr steckt. Wenn sie ihren Bruder retten und das Schicksal von Wildwood verändern will, muss sie alles aufs Spiel setzen.",
+      "popularity": 114.349,
+      "poster_path": "/n1lKMFR5iun2GUvS3kkLjRdPGAa.jpg",
+      "release_date": "2026-10-22",
+      "softcore": false,
+      "video": false,
+      "vote_average": 8.277,
+      "vote_count": 438,
+      "media_type": "movie"
+    },
+    {
+      "adult": false,
+      "backdrop_path": "/a1Vxv9ExM4LyyQukguWqlQrx8xe.jpg",
+      "genre_ids": [
+        35
+      ],
+      "id": 1515392,
+      "title": "Bad Day",
+      "original_language": "en",
+      "original_title": "Bad Day",
+      "overview": "Die alleinerziehende Mutter Joy hat ihrer Tochter Katie versprochen, rechtzeitig zu deren Fußballspiel zu erscheinen, doch ein abgeschlepptes Auto, ein chaotischer Arzttermin mit ihrem Vater und eine falsche Verdächtigung wegen eines Banküberfalls stürzen sie in den schlimmsten Tag ihres Lebens.",
+      "popularity": 162.1936,
+      "poster_path": "/3fyvYNmYKlMBscYnmlMJ5BaXyAQ.jpg",
+      "release_date": "2026-12-11",
+      "softcore": false,
+      "video": false,
+      "vote_average": 6.25,
+      "vote_count": 92,
+      "media_type": "movie"
+    }
+  ],
+  "total_pages": 500,
+  "total_results": 10000
+}

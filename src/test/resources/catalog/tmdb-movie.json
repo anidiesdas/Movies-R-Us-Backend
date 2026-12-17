@@ -1,0 +1,464 @@
+{
+  "adult": false,
+  "backdrop_path": "/8sNiAPPYU14PUepFNeSNGUTiHW.jpg",
+  "belongs_to_collection": null,
+  "budget": 165000000,
+  "genres": [
+    {
+      "id": 12,
+      "name": "Abenteuer"
+    },
+    {
+      "id": 18,
+      "name": "Drama"
+    },
+    {
+      "id": 878,
+      "name": "Science Fiction"
+    }
+  ],
+  "homepage": "https://www.warnerbros.co.uk/movies/interstellar",
+  "id": 157336,
+  "imdb_id": "tt0816692",
+  "origin_country": [
+    "US"
+  ],
+  "original_language": "en",
+  "original_title": "Interstellar",
+  "overview": "Was Wissenschaftler, Politiker und Aktivisten seit Jahrzehnten prophezeien, ist eingetreten: Die Menschheit steht kurz davor, an einer globalen Nahrungsknappheit zugrunde zu gehen. Die einzige Hoffnung der Weltbevölkerung besteht in einem geheimen Projekt der US-Regierung, das von dem findigen Wissenschaftler Professor Brand geleitet wird. Der Plan sieht vor, eine Expedition in ein anderes Sternensystem zu starten, wo bewohnbare Planeten, Rohstoffe und vor allem Leben vermutet werden. Der Ingenieur und ehemalige NASA-Pilot Cooper und Brands Tochter Amelia führen die Besatzung an, die sich auf eine Reise ins Ungewisse begibt: Wurmlöcher sind so gut wie unerforscht und niemand kann mit Sicherheit sagen, was die Crew auf der anderen Seite erwartet. Ebenso ist unsicher, ob und wann Cooper und Brand wieder auf die Erde zurückkehren. Coopers Kinder, Tochter Murph und Sohn Tom, müssen mit Schwiegervater Donald zurückbleiben und auf seine Wiederkehr hoffen...",
+  "popularity": 70.9416,
+  "poster_path": "/hHdhfkkzt0Mwec33Ux177Z7CO8w.jpg",
+  "release_date": "2014-11-04",
+  "revenue": 746606706,
+  "runtime": 169,
+  "softcore": false,
+  "status": "Released",
+  "tagline": "Die Menschheit wurde auf der Erde geboren. Es war nie gedacht, dass sie hier stirbt.",
+  "title": "Interstellar",
+  "video": false,
+  "vote_average": 8.495,
+  "vote_count": 42254,
+  "credits": {
+    "cast": [
+      {
+        "adult": false,
+        "gender": 2,
+        "id": 10297,
+        "known_for_department": "Acting",
+        "name": "Matthew McConaughey",
+        "original_name": "Matthew McConaughey",
+        "popularity": 7.1608,
+        "profile_path": "/lCySuYjhXix3FzQdS4oceDDrXKI.jpg",
+        "cast_id": 9,
+        "character": "Cooper",
+        "credit_id": "52fe4bbf9251416c910e47cb",
+        "order": 0
+      },
+      {
+        "adult": false,
+        "gender": 1,
+        "id": 1813,
+        "known_for_department": "Acting",
+        "name": "Anne Hathaway",
+        "original_name": "Anne Hathaway",
+        "popularity": 12.7412,
+        "profile_path": "/s6tflSD20MGz04ZR2R1lZvhmC4Y.jpg",
+        "cast_id": 169,
+        "character": "Brand",
+        "credit_id": "57fe146fc3a368504a00261e",
+        "order": 1
+      },
+      {
+        "adult": false,
+        "gender": 2,
+        "id": 3895,
+        "known_for_department": "Acting",
+        "name": "Michael Caine",
+        "original_name": "Michael Caine",
+        "popularity": 13.6369,
+        "profile_path": "/hFyjoAH6Lxcc0nZo3w1fZe1uf1X.jpg",
+        "cast_id": 18,
+        "character": "Professor Brand",
+        "credit_id": "52fe4bbf9251416c910e47f5",
+        "order": 2
+      },
+      {
+        "adult": false,
+        "gender": 1,
+        "id": 83002,
+        "known_for_department": "Acting",
+        "name": "Jessica Chastain",
+        "original_name": "Jessica Chastain",
+        "popularity": 5.6146,
+        "profile_path": "/lodMzLKSdrPcBry6TdoDsMN3Vge.jpg",
+        "cast_id": 17,
+        "character": "Murph",
+        "credit_id": "52fe4bbf9251416c910e47f1",
+        "order": 3
+      },
+      {
+        "adult": false,
+        "gender": 2,
+        "id": 1893,
+        "known_for_department": "Acting",
+        "name": "Casey Affleck",
+        "original_name": "Casey Affleck",
+        "popularity": 4.0319,
+        "profile_path": "/304ilSygaCRWykoBWAL67TOw8g9.jpg",
+        "cast_id": 21,
+        "character": "Tom",
+        "credit_id": "52fe4bbf9251416c910e4805",
+        "order": 4
+      },
+      {
+        "adult": false,
+        "gender": 2,
+        "id": 8210,
+        "known_for_department": "Acting",
+        "name": "Wes Bentley",
+        "original_name": "Wes Bentley",
+        "popularity": 3.6848,
+        "profile_path": "/voD93lzFZrr9xfAggwFcPRBi84i.jpg",
+        "cast_id": 28,
+        "character": "Doyle",
+        "credit_id": "52fe4bbf9251416c910e4821",
+        "order": 5
+      },
+      {
+        "adult": false,
+        "gender": 2,
+        "id": 17052,
+        "known_for_department": "Acting",
+        "name": "Topher Grace",
+        "original_name": "Topher Grace",
+        "popularity": 3.7065,
+        "profile_path": "/89sF57Br5lq8nrepS7HLzJ41QD1.jpg",
+        "cast_id": 27,
+        "character": "Getty",
+        "credit_id": "52fe4bbf9251416c910e481d",
+        "order": 6
+      },
+      {
+        "adult": false,
+        "gender": 1,
+        "id": 851784,
+        "known_for_department": "Acting",
+        "name": "Mackenzie Foy",
+        "original_name": "Mackenzie Foy",
+        "popularity": 3.6125,
+        "profile_path": "/gW9BdiA9eooBWa5bzHWkV7rbTa8.jpg",
+        "cast_id": 24,
+        "character": "Murph (10 Yrs.)",
+        "credit_id": "52fe4bbf9251416c910e4811",
+        "order": 7
+      },
+      {
+        "adult": false,
+        "gender": 1,
+        "id": 9560,
+        "known_for_department": "Acting",
+        "name": "Ellen Burstyn",
+        "original_name": "Ellen Burstyn",
+        "popularity": 2.5473,
+        "profile_path": "/zGihSIVRzwmCqilnA4PmNM4C2RT.jpg",
+        "cast_id": 22,
+        "character": "Murph (older)",
+        "credit_id": "52fe4bbf9251416c910e4809",
+        "order": 8
+      },
+      {
+        "adult": false,
+        "gender": 2,
+        "id": 12074,
+        "known_for_department": "Acting",
+        "name": "John Lithgow",
+        "original_name": "John Lithgow",
+        "popularity": 4.6218,
+        "profile_path": "/ajfuBSm1HuVqFJlbTmAlza62Xxr.jpg",
+        "cast_id": 25,
+        "character": "Donald",
+        "credit_id": "52fe4bbf9251416c910e4815",
+        "order": 9
+      },
+      {
+        "adult": false,
+        "gender": 2,
+        "id": 58549,
+        "known_for_department": "Acting",
+        "name": "Bill Irwin",
+        "original_name": "Bill Irwin",
+        "popularity": 1.8677,
+        "profile_path": "/bAV5qsljgiHQkn3QluB5clVYC13.jpg",
+        "cast_id": 26,
+        "character": "TARS (voice)",
+        "credit_id": "52fe4bbf9251416c910e4819",
+        "order": 10
+      },
+      {
+        "adult": false,
+        "gender": 2,
+        "id": 55411,
+        "known_for_department": "Acting",
+        "name": "David Gyasi",
+        "original_name": "David Gyasi",
+        "popularity": 2.1055,
+        "profile_path": "/1382u2e4jiGhuDKgeK9UZtXXqfh.jpg",
+        "cast_id": 30,
+        "character": "Romilly",
+        "credit_id": "52fe4bbf9251416c910e4829",
+        "order": 11
+      },
+      {
+        "adult": false,
+        "gender": 2,
+        "id": 1190668,
+        "known_for_department": "Acting",
+        "name": "Timothée Chalamet",
+        "original_name": "Timothée Chalamet",
+        "popularity": 11.0462,
+        "profile_path": "/dFxpwRpmzpVfP1zjluH68DeQhyj.jpg",
+        "cast_id": 23,
+        "character": "Tom (15 Yrs.)",
+        "credit_id": "52fe4bbf9251416c910e480d",
+        "order": 12
+      },
+      {
+        "adult": false,
+        "gender": 2,
+        "id": 1892,
+        "known_for_department": "Acting",
+        "name": "Matt Damon",
+        "original_name": "Matt Damon",
+        "popularity": 9.4365,
+        "profile_path": "/aCvBXTAR9B1qRjIRzMBYhhbm1fR.jpg",
+        "cast_id": 31,
+        "character": "Mann",
+        "credit_id": "52fe4bbf9251416c910e482d",
+        "order": 13
+      },
+      {
+        "adult": false,
+        "gender": 2,
+        "id": 40039,
+        "known_for_department": "Acting",
+        "name": "Josh Stewart",
+        "original_name": "Josh Stewart",
+        "popularity": 2.88,
+        "profile_path": "/prgoT9fq5Z2ZCGmC1rrSZkq4wH9.jpg",
+        "cast_id": 38,
+        "character": "CASE (voice)",
+        "credit_id": "545db7ab0e0a261fb6005d65",
+        "order": 14
+      }
+    ],
+    "crew": [
+      {
+        "adult": false,
+        "gender": 2,
+        "id": 525,
+        "known_for_department": "Directing",
+        "name": "Christopher Nolan",
+        "original_name": "Christopher Nolan",
+        "popularity": 10.5319,
+        "profile_path": "/xuAIuYSmsUzKlUMBFGVZaWsY3DZ.jpg",
+        "credit_id": "5e83abfad236e60017fd99ed",
+        "department": "Directing",
+        "job": "Director"
+      }
+    ]
+  },
+  "keywords": {
+    "keywords": [
+      {
+        "id": 1612,
+        "name": "spacecraft"
+      },
+      {
+        "id": 4776,
+        "name": "race against time"
+      },
+      {
+        "id": 310,
+        "name": "artificial intelligence (a.i.)"
+      },
+      {
+        "id": 1432,
+        "name": "nasa"
+      },
+      {
+        "id": 1521,
+        "name": "time warp"
+      }
+    ]
+  },
+  "release_dates": {
+    "results": [
+      {
+        "iso_3166_1": "DE",
+        "release_dates": [
+          {
+            "certification": "12",
+            "descriptors": [],
+            "iso_639_1": "",
+            "note": "IMAX 10th Anniversary Re-Release",
+            "release_date": "2024-09-26T00:00:00.000Z",
+            "type": 2
+          },
+          {
+            "certification": "12",
+            "descriptors": [],
+            "iso_639_1": "",
+            "note": "",
+            "release_date": "2014-11-06T00:00:00.000Z",
+            "type": 3
+          },
+          {
+            "certification": "12",
+            "descriptors": [],
+            "iso_639_1": "",
+            "note": "",
+            "release_date": "2015-03-31T00:00:00.000Z",
+            "type": 5
+          },
+          {
+            "certification": "",
+            "descriptors": [],
+            "iso_639_1": "de",
+            "note": "Arte",
+            "release_date": "2026-10-18T00:00:00.000Z",
+            "type": 6
+          }
+        ]
+      },
+      {
+        "iso_3166_1": "US",
+        "release_dates": [
+          {
+            "certification": "",
+            "descriptors": [],
+            "iso_639_1": "",
+            "note": "Los Angeles, California",
+            "release_date": "2014-10-26T00:00:00.000Z",
+            "type": 1
+          },
+          {
+            "certification": "",
+            "descriptors": [],
+            "iso_639_1": "",
+            "note": "TCL Chinese Theatre / California Science Center",
+            "release_date": "2014-10-22T00:00:00.000Z",
+            "type": 1
+          },
+          {
+            "certification": "",
+            "descriptors": [],
+            "iso_639_1": "",
+            "note": "Manhattan, New York",
+            "release_date": "2014-10-19T00:00:00.000Z",
+            "type": 1
+          },
+          {
+            "certification": "PG-13",
+            "descriptors": [],
+            "iso_639_1": "",
+            "note": "",
+            "release_date": "2014-11-04T00:00:00.000Z",
+            "type": 2
+          },
+          {
+            "certification": "PG-13",
+            "descriptors": [],
+            "iso_639_1": "",
+            "note": "IMAX 10th anniversary re-release",
+            "release_date": "2024-12-06T00:00:00.000Z",
+            "type": 2
+          },
+          {
+            "certification": "PG-13",
+            "descriptors": [],
+            "iso_639_1": "",
+            "note": "",
+            "release_date": "2014-11-05T00:00:00.000Z",
+            "type": 2
+          },
+          {
+            "certification": "PG-13",
+            "descriptors": [],
+            "iso_639_1": "",
+            "note": "",
+            "release_date": "2014-11-07T00:00:00.000Z",
+            "type": 3
+          },
+          {
+            "certification": "PG-13",
+            "descriptors": [],
+            "iso_639_1": "",
+            "note": "Prime Video",
+            "release_date": "2026-08-03T00:00:00.000Z",
+            "type": 4
+          },
+          {
+            "certification": "PG-13",
+            "descriptors": [],
+            "iso_639_1": "",
+            "note": "",
+            "release_date": "2015-03-31T00:00:00.000Z",
+            "type": 4
+          },
+          {
+            "certification": "PG-13",
+            "descriptors": [],
+            "iso_639_1": "",
+            "note": "Blu-ray / DVD",
+            "release_date": "2015-03-31T00:00:00.000Z",
+            "type": 5
+          },
+          {
+            "certification": "PG-13",
+            "descriptors": [],
+            "iso_639_1": "",
+            "note": "4K Ultra HD",
+            "release_date": "2017-12-29T00:00:00.000Z",
+            "type": 5
+          }
+        ]
+      }
+    ]
+  },
+  "videos": {
+    "results": [
+      {
+        "key": "teaserEN",
+        "name": "Teaser",
+        "site": "YouTube",
+        "type": "Teaser",
+        "iso_639_1": "en",
+        "official": true
+      },
+      {
+        "key": "trailerDE",
+        "name": "Offizieller Trailer",
+        "site": "YouTube",
+        "type": "Trailer",
+        "iso_639_1": "de",
+        "official": true
+      },
+      {
+        "key": "vimeo1",
+        "name": "Clip",
+        "site": "Vimeo",
+        "type": "Trailer",
+        "iso_639_1": "de",
+        "official": true
+      },
+      {
+        "key": "featurette",
+        "name": "Making-of",
+        "site": "YouTube",
+        "type": "Featurette",
+        "iso_639_1": "en",
+        "official": true
+      }
+    ]
+  }
+}
