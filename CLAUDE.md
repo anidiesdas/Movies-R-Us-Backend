@@ -131,14 +131,14 @@ Tabellennamen im Plural, Schlüssel `id` als `bigint` oder `uuid`, Zeitstempel `
 
 Für diese Detailfragen gibt es keine Vorgabe aus dem Team. **Nicht nachfragen, sondern diese Werte verwenden**; alle Zahlen stehen als Konfiguration in `application.properties` (`moviesrus.*`), damit sie später leicht änderbar sind.
 
-**Konto und Anmeldung**
+### Konto und Anmeldung
 
 - BCrypt mit Kostenfaktor 12 (`BcryptUtil` aus `quarkus-elytron-security-common`); Passwort mindestens 10 Zeichen, höchstens 128.
 - JWT RS256, 60 Minuten gültig; Refresh-Token 14 Tage, zufällig (32 Byte), nur als SHA-256-Hash gespeichert, wird bei jeder Erneuerung ersetzt.
 - Nach 5 Fehlversuchen 15 Minuten Sperre; Login-Fehler immer mit derselben Meldung „E-Mail oder Passwort falsch.“
 - Anzeigename 2–30 Zeichen, muss nicht eindeutig sein.
 
-**Erfahrungspunkte**
+### Erfahrungspunkte
 
 | Aktion | XP | Grenze |
 |---|---|---|
@@ -154,21 +154,21 @@ Für diese Detailfragen gibt es keine Vorgabe aus dem Team. **Nicht nachfragen, 
 | Poster-Quiz Platz 1, 2, 3 | 50, 30, 20 | je Quiz |
 | Abzeichen erhalten | 25 | je Abzeichen |
 
-**Level und Spielfeld**
+### Level und Spielfeld
 
 - Gesamt-XP für Level `n`: `50 × n × (n − 1)` (Level 2 ab 100 XP, Level 5 ab 1000, Level 10 ab 4500). Höchstes Level 100.
 - Jedes Level ist ein Feld; alle 10 Level eine neue Welt in dieser Reihenfolge: Kinosaal, Autokino, Filmstudio, Filmfestival, Walk of Fame, Sci-Fi-Station, Gruselschloss, Western-Stadt, Animationswelt, Oscar-Gala.
 - Jedes fünfte Feld ist ein Belohnungsfeld mit einem Cosmetic; jede neue Welt bringt einen neuen Hintergrund.
 - Timeline-Highlights: erster Film, 10., 50., 100., 250. und 500. Film, jedes Abzeichen, erster Filmabend, jeder Rückblick, Onboarding abgeschlossen, Level-Aufstieg in eine neue Welt.
 
-**Avatar und Cosmetics**
+### Avatar und Cosmetics
 
 - Kategorien: `BASE`, `SKIN_TONE`, `HAIR`, `OUTFIT`, `ACCESSORY`, `BACKGROUND`, `FRAME`.
 - Starter-Set: 3 Grundformen, 6 Hauttöne, 6 Frisuren, 4 Outfits, 2 Hintergründe, 1 Rahmen; alles andere wird freigeschaltet.
 - Seltenheit `COMMON`, `RARE`, `EPIC`, `LEGENDARY`; Belohnungen auf Feld 5, 15, 25 … sind `COMMON`, auf 10, 20, 30 … `RARE`, Weltwechsel ab Level 50 `EPIC`, Level 100 `LEGENDARY`.
 - Die Liste aller Cosmetics liegt als Seed in einer Flyway-Migration (Schlüssel wie `hair_popcorn_bun`, `frame_gold_reel`).
 
-**Geschmacksprofil**
+### Geschmacksprofil
 
 - Swipe rechts `+1,0`, links `−1,0`, hoch `+1,5`, runter `−0,3`; bei Filmreihen gilt der Wert für jeden Teil.
 - Bewertung im Tracker (0,5–5 Sterne): Beitrag `(Sterne − 3) / 2`.
@@ -177,12 +177,12 @@ Für diese Detailfragen gibt es keine Vorgabe aus dem Team. **Nicht nachfragen, 
 - Ältere Signale verlieren an Gewicht (Halbwertszeit 180 Tage).
 - Erwartete Wertung eines Films: Skalarprodukt aus Profilgewichten und Filmmerkmalen, auf 0–1 normiert.
 
-**Onboarding**
+### Onboarding
 
 - 30 Karten, davon etwa 5 Filmreihen; abbrechen ist jederzeit möglich.
 - Kandidaten aus TMDB `popular` und `top_rated`, verteilt über Genres und Jahrzehnte; als Nächstes kommt die Karte aus dem Genre oder Jahrzehnt mit den wenigsten Signalen.
 
-**Vorschläge**
+### Vorschläge
 
 - Stimmungen: `leicht` (Komödie, Animation, Familie, unter 110 Minuten), `spannend` (Thriller, Action, Krimi), `gruselig` (Horror, Mystery), `romantisch` (Liebesfilm, Drama), `nachdenklich` (Drama, Dokumentarfilm, Geschichte), `episch` (Abenteuer, Fantasy, Science-Fiction, ab 140 Minuten).
 - Gruppenvorschläge: Schwelle `0,6`. Fairness-Bonus `+0,1` je Filmabend, bei dem ein Mitglied zurückgesteckt hat (seine erwartete Wertung lag unter `0,7`), aus den letzten drei Abenden, höchstens `+0,3`.
@@ -190,7 +190,7 @@ Für diese Detailfragen gibt es keine Vorgabe aus dem Team. **Nicht nachfragen, 
 
 **Duelle:** Elo mit Startwert 1500 und K-Faktor 32.
 
-**Räume (Großbild-Modus)**
+### Räume (Großbild-Modus)
 
 - Code mit 6 Zeichen aus `A–Z` ohne `I` und `O` und `2–9`.
 - Ablauf nach 30 Minuten ohne Aktivität, höchstens 20 Teilnehmende.
@@ -208,7 +208,7 @@ Für diese Detailfragen gibt es keine Vorgabe aus dem Team. **Nicht nachfragen, 
 
 **Gemeinsame Termine:** Betrachtet werden die nächsten 21 Tage. Ein Abend ist frei, wenn zwischen 19 und 23 Uhr kein Termin liegt. Sortiert nach Anzahl freier Mitglieder, dann nach Datum.
 
-**CSV-Import**
+### CSV-Import
 
 - **Letterboxd** (`diary.csv`, `ratings.csv`, `watchlist.csv`): Spalten `Name`, `Year`, `Rating` (0,5–5), `Watched Date`; Zuordnung über TMDB-Suche mit Titel und Jahr.
 - **IMDb** (`ratings.csv`, Watchlist-Export): Spalten `Const` (IMDb-ID), `Your Rating` (1–10, geteilt durch 2), `Title`, `Year`; Zuordnung über TMDB `/find/{imdb_id}`.

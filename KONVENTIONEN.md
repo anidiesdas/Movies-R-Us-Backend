@@ -7,6 +7,13 @@ Diese Regeln gelten für jeden Commit. Was ein Werkzeug prüfen kann, prüft es 
 | `.editorconfig` | EditorConfig-Plugin | – | Einrückung, LF, UTF-8, Leerzeichen am Zeilenende, auch in XML, YAML und Properties |
 | `checkstyle.xml` | Checkstyle 10 | Standardpaket **Google Java Style** (`google_checks.xml`), angepasst auf 4 Leerzeichen und 120 Zeichen | Formatierung, Benennung, Importe, Javadoc, Projektregeln aus Abschnitt 2 bis 4 |
 | `pmd-ruleset.xml` | PMD 7 | Standardpaket **quickstart** | typische Fehler, unnötiger Code, leere `catch`-Blöcke, doppelter Code (CPD ab 100 Tokens) |
+| `spotbugs-exclude.xml` | SpotBugs | Standardregeln, Stufe Medium | mögliche Fehler im fertigen Bytecode, z. B. Nullzeiger, falscher Vergleich |
+| `ArchitectureTest.java` | ArchUnit | – | Schichten aus Abschnitt 2: Resource → Service → Repository, `common` ohne Fachmodule, Clients nur aus Services |
+| `pom.xml` (JaCoCo) | JaCoCo | – | mindestens 70 % Zeilenabdeckung; Entities und DTOs zählen nicht |
+| `.markdownlint-cli2.jsonc` | markdownlint (CI) | Standardpaket, ohne Zeilenlänge und Tabellenstil | Markdown-Dateien |
+| `src/main/docker/Dockerfile.jvm` | hadolint (CI) | Standardregeln | Best Practices für Docker-Images |
+| `.github/workflows/*.yml` | actionlint (CI) | Standardregeln | Fehler in GitHub-Workflows |
+| `.github/dependabot.yml` | Dependabot | – | wöchentliche Updates für Maven, monatlich für Actions und Docker |
 | `.github/workflows/pr-title.yml` | GitHub | Conventional Commits | Titel des Pull Requests, der beim Squash zur Commit-Nachricht wird |
 | `.github/pull_request_template.md` | GitHub | – | Checkliste der Definition of Done |
 
@@ -83,7 +90,6 @@ Checkstyle prüft das meiste davon. Grundlage ist der Google Java Style; die wic
 
 Dazu kommen unsere Regeln:
 
-
 - 4 Leerzeichen Einrückung, keine Tabs, höchstens 120 Zeichen pro Zeile, Zeilenende LF, Datei endet mit Zeilenumbruch.
 - Keine Wildcard-Importe, keine ungenutzten Importe.
 - Geschweifte Klammern immer, auch bei einzeiligen `if`.
@@ -136,6 +142,7 @@ Dazu kommen unsere Regeln:
 - Aufbau jeder Testmethode: Vorbereitung, Ausführung, Prüfung, durch Leerzeilen getrennt.
 - Externe Dienste nur über WireMock; Tests brauchen weder Internet noch echte Schlüssel.
 - Testdaten in `src/test/resources/<modul>/`.
+- Die Zeilenabdeckung liegt bei mindestens 70 % (ohne Entities und DTOs); darunter scheitert `./mvnw verify`. Einfache Unit-Tests ohne `@QuarkusTest` zählen mit.
 
 ## 8. Git und Zusammenarbeit
 

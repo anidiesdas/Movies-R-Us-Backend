@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Ausnahmen für SpotBugs. Jede Ausnahme braucht einen Grund.
+-->
+<FindBugsFilter>
+    <!-- Records, Entities und CDI-Beans geben Listen und Beans bewusst weiter;
+         Quarkus erzeugt dafür Proxys, Kopien wären hier nur Aufwand. -->
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+    </Match>
+</FindBugsFilter>
