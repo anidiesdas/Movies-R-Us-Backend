@@ -18,7 +18,7 @@ jobs:
           java-version: "21"
           cache: maven
 
-      - name: Konventionen, Tests und Build
+      - name: Konventionen, Tests und Build (Checkstyle, PMD, SpotBugs, ArchUnit, Abdeckung)
         run: ./mvnw --batch-mode verify
 
       - name: Abdeckungsbericht hochladen
@@ -30,3 +30,21 @@ jobs:
 
       - name: Docker-Image bauen
         run: docker build -f src/main/docker/Dockerfile.jvm -t movies-r-us-backend .
+
+  lint-extra:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Markdown prüfen (markdownlint)
+        uses: DavidAnson/markdownlint-cli2-action@v20
+
+      - name: Dockerfile prüfen (hadolint)
+        uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: src/main/docker/Dockerfile.jvm
+
+      - name: Workflows prüfen (actionlint)
+        run: |
+          bash <(curl -sSfL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash)
+          ./actionlint -color
