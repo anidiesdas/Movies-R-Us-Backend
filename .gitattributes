@@ -1,0 +1,5 @@
+# Zeilenenden einheitlich LF, auch unter Windows (core.autocrlf), siehe KONVENTIONEN.md
+* text=auto eol=lf
+# Windows-Skripte brauchen CRLF
+*.cmd text eol=crlf
+*.bat text eol=crlf

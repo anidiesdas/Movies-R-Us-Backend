@@ -96,6 +96,13 @@ cp .env.example .env          # TMDB_API_TOKEN eintragen
 
 Docker muss laufen, sonst kann Quarkus keine Datenbank starten. Im Dev-Modus erzeugt SmallRye JWT beim Start ein Schlüsselpaar im Speicher; nach einem Neustart sind alte Tokens ungültig und man meldet sich neu an. Die Schlüssel aus `keys/` braucht nur der Produktivbetrieb. In der `.env.example` sind JDBC-URL und Schlüsselpfade deshalb auskommentiert; im Dev-Modus genügt `TMDB_API_TOKEN`.
 
+**Unter Windows (PowerShell):** `Copy-Item .env.example .env` statt `cp`, danach `TMDB_API_TOKEN` im Editor eintragen. Die `.env` nicht mit `echo … > .env` anlegen, Windows PowerShell 5.1 schreibt sie sonst als UTF-16 und Quarkus liest sie nicht. `&&` gibt es erst ab PowerShell 7, Befehle also einzeln ausführen. Alle Dateien werden dank `.gitattributes` mit LF ausgecheckt, wie Checkstyle es verlangt. Wer vor dieser Datei geklont hat, holt die Zeilenenden einmal neu:
+
+```powershell
+git rm -r --cached -q .
+git reset --hard
+```
+
 Zusammen mit dem Frontend (zweites Terminal, Repository `movies-r-us-frontend`):
 
 ```bash
