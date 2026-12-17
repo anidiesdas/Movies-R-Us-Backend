@@ -31,7 +31,7 @@ public class CatalogService {
         MovieEntity cached = movieRepository.findById(tmdbId);
         if (cached != null) return cached;
 
-        TmdbMovieDetails d = tmdb.getMovie(tmdbId,"de-DB","keywords,release_dates");
+        TmdbMovieDetails d = tmdb.getMovie(tmdbId,"de-DE","keywords,release_dates");
         MovieEntity m = new MovieEntity();
         m.setTmdbId(d.id());
         m.setTitle(d.title());
