@@ -10,7 +10,7 @@ Alle Funktionen sind Pflicht, außer **KI-Funktionen** und **Benachrichtigungen*
 
 | Funktion | Modul | Kurz erklärt |
 |---|---|---|
-| Registrierung und Login | `auth`, `user` | Konto anlegen, JWT erhalten, Profil und eigene Streamingdienste pflegen |
+| Registrierung und Login | `auth`, `user` | Konto anlegen, Passwort sicher gespeichert (BCrypt), JWT mit Refresh-Token, Profil und eigene Streamingdienste |
 | Onboarding-Swipe | `discovery` | Filmgeschmack in wenigen Minuten per Swipe erfassen, auch ganze Filmreihen |
 | Mitlernendes Geschmacksprofil | `discovery` | Swipes, Bewertungen, Duelle und Trailer-Feed schärfen das Profil laufend, ohne KI |
 | Duell-Bewertung | `discovery` | Extra-Modus: zwei Filme vergleichen, daraus entsteht eine persönliche Rangliste |
@@ -31,6 +31,7 @@ Alle Funktionen sind Pflicht, außer **KI-Funktionen** und **Benachrichtigungen*
 | Gruppen-Challenges | `gamification` | Gemeinsame Ziele mit Fortschritt |
 | Poster-Quiz | `gamification` | Film am unscharfen Poster erraten, live in der Gruppe |
 | Abzeichen | `gamification` | Für Meilensteine, z. B. Filme aus sechs Jahrzehnten |
+| Level, Avatar und Spielfeld | `gamification` | Eigener Avatar; Erfahrungspunkte und Level schalten Cosmetics frei; der Fortschritt ist ein Spielfeld mit den Highlights der eigenen Film-Timeline |
 | Filmabende planen | `event` | Termin, Ort und Film; Zu- und Absagen |
 | Gemeinsame Termine finden | `event` | Kalender verbinden (nur frei/belegt), besten Abend vorschlagen, `.ics`-Export |
 | KI-Funktionen (optional) | `ai` | Wünsche als Freitext, Begründungen zu Vorschlägen |
@@ -40,14 +41,14 @@ Alle Funktionen sind Pflicht, außer **KI-Funktionen** und **Benachrichtigungen*
 
 | Modul | Aufgabe |
 |---|---|
-| `auth` | Registrierung, Login, JWT-Ausgabe, Passwort-Hashing mit BCrypt |
-| `user` | Profil, Einstellungen, eigene Streamingdienste, Land |
+| `auth` | Registrierung, Login, JWT und Refresh-Tokens, Passwort-Hashing mit BCrypt, Sperre nach Fehlversuchen |
+| `user` | Profil, Einstellungen, eigene Streamingdienste, Land, Passwort ändern, Konto löschen |
 | `movie` | Filmsuche, Filmdetails, Filmreihen, Trailer und Streaming-Anbieter weltweit über die TMDB-API (REST Client), mit Zwischenspeicher |
 | `entry` | Persönlicher Tracker (Status, Bewertung, Datum, Tags), Import und Export, Scan-Zuordnung |
 | `group` | Gruppen, Einladungscodes, Rollen, Gruppenfilme, Filmvorschläge der Mitglieder, Wertungsmodus |
 | `stats` | Statistiken pro Person und Gruppe, Geschmackslandkarte, Geschmacks-Match, Rückblicke |
 | `discovery` | Onboarding-Swipe, Geschmacksprofil, Duelle, Trailer-Feed, Vorschläge, Gruppenvorschläge, Gruppen-Match, Räume für den Großbild-Modus |
-| `gamification` | Abzeichen, Gruppen-Challenges, Poster-Quiz |
+| `gamification` | Erfahrungspunkte, Level, Spielfeld und Timeline, Avatar und Cosmetics, Abzeichen, Gruppen-Challenges, Poster-Quiz |
 | `event` | Filmabende, Zu- und Absagen, Verfügbarkeiten, Kalender-Anbindung, `.ics`-Export |
 | `ai` (optional) | Freitext-Wünsche und Begründungen über die Gemini API |
 | `notification` (optional) | In-App-Nachrichten per Server-Sent Events und Web Push |
@@ -72,7 +73,7 @@ Alle Funktionen sind Pflicht, außer **KI-Funktionen** und **Benachrichtigungen*
 | Betrieb | SmallRye Health |
 | Build | Maven (Wrapper im Repository) |
 | Tests | JUnit 5, `@QuarkusTest`, REST Assured, Mockito, Testcontainers (Dev Services), WireMock, JaCoCo |
-| Code-Qualität | Checkstyle |
+| Code-Qualität | Checkstyle (`checkstyle.xml`), EditorConfig (`.editorconfig`) |
 | Auslieferung | Docker, Docker Compose, GitHub Actions |
 
 ## Voraussetzungen
@@ -128,6 +129,8 @@ Die Werte stehen in `src/main/resources/application.properties` und werden über
 | `MS_GRAPH_CLIENT_SECRET` | – | Geheimnis des Microsoft-OAuth-Clients |
 | `CALENDAR_TOKEN_ENCRYPTION_KEY` | – | Schlüssel, mit dem Kalender-Tokens verschlüsselt gespeichert werden |
 | `APP_PUBLIC_URL` | `http://localhost:5173` | Öffentliche Adresse des Frontends, z. B. für QR-Codes und OAuth-Rückleitung |
+| `JWT_ACCESS_TOKEN_MINUTES` | `60` | Gültigkeit des JWT |
+| `JWT_REFRESH_TOKEN_DAYS` | `14` | Gültigkeit des Refresh-Tokens |
 | `GEMINI_API_KEY` | – | Optional; ohne Schlüssel ist das KI-Modul deaktiviert |
 | `QUARKUS_HTTP_CORS_ORIGINS` | `http://localhost:5173` | Erlaubte Herkunft des Frontends |
 
@@ -162,7 +165,7 @@ src/main/java/de/htw/kbe/
 ├── group/           Gruppen, Mitgliedschaften, Gruppenfilme, Vorschläge, Wertungsmodus
 ├── stats/           Statistiken, Geschmackslandkarte, Geschmacks-Match, Rückblicke
 ├── discovery/       Swipes, Geschmacksprofil, Duelle, Trailer-Feed, Vorschläge, Match, Räume
-├── gamification/    Abzeichen, Challenges, Poster-Quiz
+├── gamification/    Level, Spielfeld, Avatar, Cosmetics, Abzeichen, Challenges, Quiz
 ├── event/           Filmabende, Verfügbarkeiten, Kalender-Clients, ICS
 ├── ai/              optional, Gemini-REST-Client
 ├── notification/    optional
@@ -182,15 +185,16 @@ Das Schema wird ausschließlich über Flyway-Migrationen verwaltet. Hibernate er
 
 ```text
 src/main/resources/db/migration/
-├── V1__nutzer.sql
-├── V2__filmeintraege.sql
-├── V3__gruppen_und_wertungsmodus.sql
-├── V4__swipes_und_geschmacksprofil.sql
-├── V5__duelle_und_trailer_signale.sql
-├── V6__abzeichen_challenges_quiz.sql
-├── V7__filmabende_und_verfuegbarkeiten.sql
-└── V8__kalender_verbindungen.sql
+├── V1__konten.sql                   users, refresh_tokens
+├── V2__katalog_und_eintraege.sql    movie_cache, entries
+├── V3__gruppen.sql                  groups, group_members, group_movies, group_movie_proposals
+├── V4__discovery.sql                swipes, taste_profiles, duels, duel_ratings, trailer_signals, match_sessions
+├── V5__gamification.sql             xp_events, avatars, cosmetics, user_cosmetics, timeline_highlights, badges, challenges, quiz_results
+├── V6__statistiken.sql              recaps
+└── V7__events_und_kalender.sql      events, event_rsvps, availabilities, calendar_connections, calendar_feed_tokens
 ```
+
+Alle Tabellen entstehen in Meilenstein 1 (siehe `CLAUDE.md`). Spätere Änderungen kommen als neue Skripte ab `V8`.
 
 Regeln:
 
@@ -211,8 +215,12 @@ Geplante Endpunkte je Modul:
 | Modul | Methode | Pfad | Zweck |
 |---|---|---|---|
 | auth | `POST` | `/api/auth/register` | Konto anlegen |
-| auth | `POST` | `/api/auth/login` | Anmelden, JWT erhalten |
+| auth | `POST` | `/api/auth/login` | Anmelden, JWT und Refresh-Token erhalten |
+| auth | `POST` | `/api/auth/refresh` | Neues JWT mit dem Refresh-Token |
+| auth | `POST` | `/api/auth/logout` | Refresh-Token ungültig machen |
 | user | `GET`, `PUT` | `/api/me` | Profil, Land und eigene Streamingdienste |
+| user | `PUT` | `/api/me/password` | Passwort ändern |
+| user | `DELETE` | `/api/me` | Konto und alle eigenen Daten löschen |
 | movie | `GET` | `/api/movies/search?q=` | Filme suchen (TMDB) |
 | movie | `GET` | `/api/movies/{tmdbId}` | Filmdetails inkl. Posterfarben-Hinweis und Filmreihe |
 | movie | `GET` | `/api/movies/{tmdbId}/providers?country=` | Streaming-Anbieter, ohne `country` für alle Länder |
@@ -249,6 +257,10 @@ Geplante Endpunkte je Modul:
 | discovery | `POST` | `/api/rooms/{code}/join` | Raum per Code, QR-Code oder Knopf beitreten |
 | discovery | `POST` | `/api/rooms/{code}/actions` | Eingabe vom Handy (Swipe, Antwort) |
 | discovery | `GET` | `/api/rooms/{code}/stream` | Live-Zustand des Raums (SSE) |
+| gamification | `GET` | `/api/me/progress` | Erfahrungspunkte, Level, Welt und Feld auf dem Spielfeld |
+| gamification | `GET` | `/api/me/timeline` | Highlights der eigenen Film-Timeline mit Feld auf dem Spielfeld |
+| gamification | `GET`, `PUT` | `/api/me/avatar` | Eigenen Avatar lesen und zusammenstellen |
+| gamification | `GET` | `/api/cosmetics` | Alle Cosmetics mit Freischaltstatus für die angemeldete Person |
 | gamification | `GET` | `/api/me/badges` | Eigene Abzeichen |
 | gamification | `GET`, `POST` | `/api/groups/{id}/challenges` | Challenges lesen und anlegen |
 | gamification | `POST` | `/api/groups/{id}/quiz` | Poster-Quiz starten (läuft in einem Raum) |
@@ -268,6 +280,16 @@ Geplante Endpunkte je Modul:
 Fehler werden über `ExceptionMapper` einheitlich als JSON zurückgegeben (Status, Meldung, betroffene Felder).
 
 ## Funktionen im Detail
+
+### Konto und Sicherheit
+
+- **Passwörter** werden nie im Klartext gespeichert, sondern mit **BCrypt** (Kostenfaktor 12) gehasht. Mindestlänge 10 Zeichen.
+- **E-Mail-Adressen** werden klein geschrieben gespeichert und sind eindeutig.
+- **Anmeldung:** Login liefert ein kurzlebiges **JWT** (RS256, 60 Minuten) und ein **Refresh-Token** (14 Tage). Das Refresh-Token wird nur als Hash gespeichert und bei jeder Erneuerung ausgetauscht; Logout macht es ungültig.
+- **Schutz vor Raten:** Nach 5 Fehlversuchen ist das Konto 15 Minuten gesperrt. Fehlermeldungen verraten nicht, ob es eine E-Mail-Adresse gibt.
+- **Kalender-Tokens** werden mit AES-GCM verschlüsselt gespeichert (`CALENDAR_TOKEN_ENCRYPTION_KEY`).
+- **Transport:** außerhalb der Entwicklung nur über HTTPS (nginx).
+- **Konto löschen** entfernt alle personenbezogenen Daten: Einträge, Swipes, Profil, Avatar, Mitgliedschaften und Kalender-Verbindungen.
 
 ### Onboarding-Swipe und Geschmacksprofil
 
@@ -338,6 +360,18 @@ Ein Laptop oder Fernseher zeigt Gruppen-Match oder Poster-Quiz groß an; alle st
 - **Gruppen-Challenges:** Gemeinsame Ziele, z. B. „ein Film je Jahrzehnt“. Der Fortschritt wird aus den Einträgen der Mitglieder berechnet.
 - **Poster-Quiz:** Der Server wählt Filme, die die Gruppe kennt, und gibt das Poster schrittweise schärfer frei. Wer zuerst richtig rät, bekommt die meisten Punkte. Läuft in einem Raum, also auch im Großbild-Modus.
 
+### Level, Avatar und Spielfeld
+
+Fortschritt soll sich wie ein Spiel anfühlen, ohne Druck und ohne Käufe.
+
+- **Erfahrungspunkte (XP):** Fast jede Aktion bringt Punkte, z. B. Film eintragen, bewerten, Onboarding abschließen, Challenge schaffen, Quiz gewinnen, an einem Filmabend teilnehmen. Jede Gutschrift ist ein Eintrag in `xp_events` mit Quelle; dieselbe Quelle zählt nur einmal. Wer einen Eintrag löscht, verliert dessen Punkte wieder. Tageslimits verhindern Punktesammeln durch Massen-Swipes.
+- **Level:** Aus der XP-Summe ergibt sich das Level. Die Schwellen werden nach oben hin größer (siehe `CLAUDE.md`).
+- **Spielfeld:** Jedes Level ist ein Feld auf einem Spielbrett, das die Person entlangläuft. Alle 10 Level beginnt eine neue **Welt** (z. B. Kinosaal, Autokino, Filmstudio, Festival). Jedes fünfte Feld ist ein Belohnungsfeld.
+- **Timeline-Highlights:** Besondere Momente werden als Markierung an dem Feld gespeichert, auf dem die Person gerade stand, z. B. der erste Film, der 100. Film, ein neues Abzeichen, der erste Filmabend oder ein Rückblick. So zeigt das Spielfeld gleichzeitig die eigene Film-Geschichte.
+- **Avatar:** Jede Person stellt sich einen Avatar aus Teilen zusammen (Grundform, Hautton, Frisur, Outfit, Accessoire, Hintergrund, Rahmen). Gespeichert wird nur die Auswahl als JSON; gezeichnet wird im Frontend.
+- **Cosmetics:** Zusätzliche Teile werden durch Level, Abzeichen und Challenges freigeschaltet. Das Backend prüft beim Speichern, dass nur freigeschaltete Teile verwendet werden. Ein Starter-Set ist von Anfang an frei.
+- **Sichtbarkeit:** Avatar und Level sehen auch die Mitglieder der eigenen Gruppen, z. B. in der Mitgliederliste, im Gruppen-Match und im Großbild-Modus. XP-Details und Timeline bleiben privat.
+
 ### Filmabende und gemeinsame Termine
 
 - **Filmabende:** Termin, Ort und Film ankündigen; jede Person sagt nur für sich selbst zu oder ab.
@@ -352,6 +386,7 @@ Ein Laptop oder Fernseher zeigt Gruppen-Match oder Poster-Quiz groß an; alle st
 - Nutzer sehen und ändern nur ihre eigenen Einträge.
 - In Gruppen gibt es die Rollen **Admin** und **Mitglied**. Nur Admins verwalten Mitglieder, nehmen Filmvorschläge an und setzen den Wertungsmodus; das prüft der Group-Service.
 - Swipes, Duelle und das Geschmacksprofil sind privat. Gruppen sehen nur den Geschmacks-Match in Prozent.
+- Avatar und Level sind für Mitglieder der eigenen Gruppen sichtbar; Timeline und Erfahrungspunkte bleiben privat.
 - Aus verbundenen Kalendern sehen andere Mitglieder nur „frei“ oder „belegt“, nie die Termine selbst.
 - Zusagen zu Filmabenden gibt jede Person nur für sich selbst ab.
 - Gruppenstatistiken, Challenges, Quiz und Räume sind nur für Mitglieder sichtbar; Gäste können einem Raum per Code beitreten, sehen aber keine Gruppendaten.
@@ -369,13 +404,13 @@ Die Einträge jeder Person fließen automatisch in alle Gruppen ein, in denen si
 - **Mockito:** Services isoliert testen, in Quarkus-Tests Beans mit `@InjectMock` ersetzen.
 - **Testcontainers über Dev Services:** Tests laufen automatisch gegen eine echte PostgreSQL im Container.
 - **WireMock:** simuliert TMDB, Google Calendar, Microsoft Graph und Gemini, damit Tests ohne Internet und ohne Schlüssel laufen.
-- **Fachlogik:** eigene Unit-Tests für Geschmacksprofil, Gruppenvorschläge, Geschmacks-Match, Elo-Rangliste, freie Termine und CSV-Import mit Beispieldateien.
+- **Fachlogik:** eigene Unit-Tests für Erfahrungspunkte (keine doppelten Gutschriften), Level-Schwellen, Geschmacksprofil, Gruppenvorschläge, Geschmacks-Match, Elo-Rangliste, freie Termine und CSV-Import mit Beispieldateien.
 - **SSE:** Tests für Räume prüfen, dass alle Teilnehmenden denselben Zustand erhalten.
 - **JaCoCo:** misst die Testabdeckung (`quarkus-jacoco`).
 
 ## Code-Qualität
 
-Checkstyle prüft den Code bei `./mvnw verify` und in jeder Pull-Request-Pipeline.
+Checkstyle (`checkstyle.xml`) und EditorConfig (`.editorconfig`) prüfen den Code bei `./mvnw verify` und in jeder Pull-Request-Pipeline. Ein eigener Workflow prüft, dass Pull-Request-Titel Conventional Commits folgen. Die Regeln dahinter erklärt [KONVENTIONEN.md](KONVENTIONEN.md).
 
 ## CI/CD
 
@@ -399,10 +434,13 @@ docker run --env-file .env -p 8080:8080 movies-r-us-backend
 
 ## Mitarbeit
 
-- Branches: `feature/<kurzname>`, `fix/<kurzname>`
-- Commits im Format Conventional Commits, z. B. `feat(group): Wertungsmodus`
-- Änderungen nur per Pull Request mit mindestens einem Review
+Alle Regeln zu Benennung, Code-Stil, REST, Datenbank, Tests und Git stehen in **[KONVENTIONEN.md](KONVENTIONEN.md)**. Checkstyle und EditorConfig prüfen sie bei `./mvnw verify` und in der CI. Kurz:
+
+- Branches: `feature/m<nr>-<kurzname>`, `fix/<kurzname>`, `docs/<kurzname>`
+- Commits und Pull-Request-Titel im Format Conventional Commits, z. B. `feat(group): Wertungsmodus`
+- Änderungen nur per Pull Request mit mindestens einem Review und grüner CI
 - Änderungen an der API zuerst in der OpenAPI-Spezifikation sichtbar machen und mit dem Frontend abstimmen
+- Umsetzungsreihenfolge und Standardwerte: [CLAUDE.md](CLAUDE.md)
 
 ## Team
 

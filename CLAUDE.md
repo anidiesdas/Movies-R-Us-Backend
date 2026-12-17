@@ -11,8 +11,9 @@ Movies "R" Us ist ein sozialer Film-Tracker mit Gruppen (Studienprojekt „Kompo
 Bei Widersprüchen gilt die erste Quelle in dieser Liste:
 
 1. **Diese `CLAUDE.md`**: Entscheidungen, Reihenfolge, Standardwerte
-2. **`README.md`**: Funktionen, Module, Endpunkte, Konfiguration, Technik
-3. **Die Projektidee** (Google Doc, bereits abgegeben): nur Hintergrund, wird **nicht** mehr geändert
+2. **`KONVENTIONEN.md`**: Benennung, Code-Stil, REST, Datenbank, Tests, Git. **Wird streng bewertet; jede Änderung muss sie einhalten.**
+3. **`README.md`**: Funktionen, Module, Endpunkte, Konfiguration, Technik
+4. **Die Projektidee** (Google Doc, bereits abgegeben): nur Hintergrund, wird **nicht** mehr geändert
 
 Bekannte Abweichungen der Projektidee, die bewusst so aufgelöst sind:
 
@@ -28,7 +29,7 @@ Nicht neu diskutieren, sondern so umsetzen:
 
 - **Technik:** Java 21, Quarkus 3 (Version aus der `pom.xml`), Maven, PostgreSQL, Flyway, SmallRye JWT, Hibernate ORM mit Panache.
 - **Pakete:** Jedes Modul ist ein Unterpaket von `de.htw.kbe`, z. B. `de.htw.kbe.entry`. Aufbau je Modul: `Resource`, `Service`, `Repository`, `Entity`, DTOs.
-- **Beispielcode:** `GreetingResource`, `MyEntity`, `MyLivenessCheck`, ihre Tests und `import.sql` stammen vom Quarkus-Generator und werden in Meilenstein 0 entfernt.
+- **Beispielcode** des Quarkus-Generators ist entfernt. Jedes Modulpaket existiert bereits mit `package-info.java`, das seine Aufgabe beschreibt.
 - **Schema:** nur über Flyway (`quarkus.hibernate-orm.schema-management.strategy=none`), nie über Hibernate oder `import.sql`.
 - **Pfade:** eigene Daten unter `/api/me/...`, Gruppendaten unter `/api/groups/{id}/...`, Räume unter `/api/rooms/...`.
 - **Module sprechen nur über Services oder CDI-Events miteinander**, nie über fremde Repositories oder Tabellen.
@@ -41,27 +42,55 @@ Nicht neu diskutieren, sondern so umsetzen:
 - **Scan:** Die Texterkennung läuft im Browser. Das Backend bekommt nur Textzeilen, nie Fotos.
 - **Großbild-Räume** liegen nur im Speicher (keine Tabelle). Live-Zustand per SSE, Eingaben per REST.
 - **Posterfarben** sind reine Frontend-Sache; das Backend liefert nur die Poster-URL.
+- **Gamification ohne Druck und ohne Geld:** Erfahrungspunkte, Level, Spielfeld und Cosmetics; keine Käufe, keine Ranglisten über Gruppen hinweg. Jede XP-Gutschrift ist idempotent (eine Quelle zählt nur einmal).
+- **Avatar** wird nur als Auswahl von Teilen gespeichert (JSON), kein Foto-Upload. Gezeichnet wird im Frontend.
+- **Konten:** Passwörter mit BCrypt, JWT plus Refresh-Token, Sperre nach Fehlversuchen, Konto löschen entfernt alle personenbezogenen Daten.
 - **Bewusst nicht umgesetzt:** „Second Screen“ (App begleitet den Film während des Schauens) und ein Erkunden- bzw. Expeditionsmodus für die Geschmackslandkarte.
 - **Sprache:** Code, Bezeichner und Commit-Typen auf Englisch; Dokumentation, Fehlermeldungen an Nutzer und Commit-Beschreibungen auf Deutsch.
 - **Geheimnisse:** API-Schlüssel und Passwörter nie committen, nie in Logs ausgeben, nur über Umgebungsvariablen (`.env`, GitHub Secrets).
 
 ## Umsetzungsreihenfolge
 
-Jeder Meilenstein ist ein eigener Branch (`feature/<kurzname>`) und Pull Request. Ein Meilenstein ist fertig, wenn `./mvnw verify` grün ist, die neuen Endpunkte in Swagger UI erscheinen, Tests die genannten Fälle abdecken und die README-Tabelle „REST-API“ stimmt.
+Die Reihenfolge ist verbindlich: **erst Konventionen, dann Datenmodell und Schnittstellen, dann die Basics, dann die Features.** Jeder Meilenstein ist ein eigener Branch (`feature/m<nr>-<kurzname>`) und Pull Request. Für jeden Meilenstein gilt die Definition of Done aus `KONVENTIONEN.md`.
 
 | # | Inhalt | Fertig, wenn |
 |---|---|---|
-| 0 | Grundgerüst: Beispielcode entfernen, Paketstruktur, `common` (ExceptionMapper, Fehler-JSON), `.env.example`, Checkstyle, `docker-compose.yml`, CI-Workflow, Flyway `V1` | CI läuft grün; `/q/health` und `/q/swagger-ui` erreichbar |
-| 1 | `auth`, `user` | Registrieren, Login, JWT, `/api/me` lesen und ändern; ohne Token `401` |
-| 2 | `movie` | Suche, Details, Filmreihen, Trailer, Anbieter für alle Länder; Cache; WireMock-Tests ohne echten Schlüssel |
-| 3 | `entry` | CRUD; nur eigene Einträge; CSV-Import für alle drei Formate mit Beispieldateien in `src/test/resources`; Export; Scan-Zuordnung |
-| 4 | `group` und Basis-`stats` | Gruppen, Beitritt per Code, Rollen, Gruppenfilme, Vorschläge, Wertungsmodus; eigene und Gruppenstatistiken |
-| 5 | `discovery` I | Swipe-Karten (auch Filmreihen), Swipes, Geschmacksprofil, Vorschläge mit Stimmung, Duelle und Rangliste |
-| 6 | `discovery` II | Trailer-Feed mit Signalen, Gruppenvorschläge für alle, Gruppen-Match per SSE |
-| 7 | Räume und `gamification` | Räume mit Code, Beitritt, Aktionen, SSE-Stream; Poster-Quiz im Raum; Abzeichen; Challenges |
-| 8 | `stats` erweitert | Geschmackslandkarte (Person und Gruppe), Geschmacks-Match, Rückblicke per Scheduler |
-| 9 | `event` | Filmabende, Zusagen, `.ics`, Kalender-Abo, manuelle Verfügbarkeit, Google- und Microsoft-Anbindung, `free-slots` |
-| 10 | optional: `ai`, `notification` | Abschaltbar; ohne Schlüssel startet die Anwendung trotzdem |
+| 0 | **Konventionen und Grundgerüst** *(erledigt)*: `KONVENTIONEN.md`, Checkstyle, EditorConfig, Pull-Request-Vorlage, Modulpakete, `common` (Fehlerformat, ExceptionMapper), `application.properties` mit Profilen, `.env.example`, `docker-compose.yml`, CI-Workflow | `./mvnw verify` grün, CI läuft |
+| 1 | **Datenmodell und Schnittstellen:** alle Tabellen als Flyway-Skripte `V1`–`V7` (siehe Datenmodell), alle Entities, alle Resources mit DTOs laut README-Tabelle. Noch nicht umgesetzte Endpunkte antworten mit `501` und dem Fehlerformat. | Flyway läuft durch; Swagger UI zeigt **alle** Endpunkte mit Beschreibung und Beispiel-DTOs; das Frontend kann daraus Typen erzeugen |
+| 2 | **Konto und Anmeldung:** Registrieren, Login, Refresh, Logout, Sperre nach Fehlversuchen, Profil, Passwort ändern, Konto löschen; Avatar speichern (Starter-Set), XP-Grundlage (`xp_events`, Level berechnen) | Passwort nur als BCrypt-Hash in der DB; ohne Token `401`; fremde Daten `403`/`404`; Konto löschen entfernt alles; Tests für jeden Fall |
+| 3 | **Katalog und Filmliste (Basics):** TMDB-Client mit Cache, Suche, Details, Filmreihen, Trailer, Anbieter; Film als gesehen oder auf die Watchlist, ändern, löschen; XP für Einträge. Alle Grenzfälle aus der Liste unten abgedeckt. | Grenzfälle haben je einen Test; WireMock-Tests ohne echten Schlüssel; TMDB nicht erreichbar → verständlicher Fehler statt `500` |
+| 4 | **Import und Export:** CSV aus Letterboxd, IMDb und Netflix mit Bestätigung unsicherer Treffer; Export als CSV | Beispieldateien aller drei Formate in `src/test/resources/entry/` werden korrekt importiert; Import doppelt ausführen erzeugt keine Duplikate |
+| 5 | **Gruppen und Statistiken:** Gruppen, Beitritt per Code, Rollen, Gruppenfilme, Vorschläge, Wertungsmodus; eigene und Gruppenstatistiken | Rechte laut README; Statistik folgt dem Wertungsmodus |
+| 6 | **Entdecken I:** Swipe-Karten (auch Filmreihen), Swipes, Geschmacksprofil, Vorschläge mit Stimmung, Duelle und Rangliste, Scan-Zuordnung | Profil ändert sich nachvollziehbar mit den Standardwerten |
+| 7 | **Entdecken II:** Trailer-Feed mit Signalen, Gruppenvorschläge für alle, Gruppen-Match per SSE | Match kommt bei allen Teilnehmenden an |
+| 8 | **Gamification:** Level und Spielfeld mit Welten, Timeline-Highlights, Cosmetics freischalten, Abzeichen, Challenges; Räume (Großbild-Modus) mit Poster-Quiz | Keine doppelten XP; gesperrte Cosmetics lassen sich nicht speichern; Quiz mit mehreren Teilnehmenden im Test |
+| 9 | **Statistiken erweitert:** Geschmackslandkarte (Person und Gruppe), Geschmacks-Match, Rückblicke per Scheduler | Rückblick entsteht zum Stichtag; Highlights landen in der Timeline |
+| 10 | **Filmabende und Termine:** Filmabende, Zusagen, `.ics`, Kalender-Abo, manuelle Verfügbarkeit, Google- und Microsoft-Anbindung, `free-slots` | Vorgeschlagene Abende passen zu den Verfügbarkeiten; keine Termindetails gespeichert |
+| 11 | optional: `ai`, `notification` | Abschaltbar; ohne Schlüssel startet die Anwendung trotzdem |
+
+### Grenzfälle für Meilenstein 3 (Katalog und Filmliste)
+
+Jeder Fall braucht ein festgelegtes Verhalten und einen Test:
+
+| Fall | Verhalten |
+|---|---|
+| Film ist schon in der eigenen Liste und wird nochmal hinzugefügt | `409` mit verständlicher Meldung; das Frontend bietet „Eintrag öffnen“ an |
+| Film steht auf der Watchlist und wird als gesehen markiert | derselbe Eintrag wechselt den Status auf `WATCHED`, kein zweiter Eintrag; Watchlist-Eintrag verschwindet |
+| Bewertung für einen Film auf der Watchlist | nicht erlaubt (`400`); bewerten geht nur bei `WATCHED` |
+| Gesehen-Datum in der Zukunft | `400` |
+| Gesehen ohne Datum | erlaubt; Statistiken nutzen dann das Eintragsdatum |
+| Bewertung außerhalb 0,5–5 oder nicht in 0,5er-Schritten | `400` |
+| Mehr als 10 Tags oder Tag länger als 30 Zeichen | `400`; Tags werden getrimmt, klein geschrieben und doppelte entfernt |
+| Ein Film wurde mehrfach gesehen | ein Eintrag mit `rewatch_count`; jedes erneute Sehen bringt keine neuen XP für das Eintragen |
+| Eintrag löschen | `204`; zugehörige XP werden wieder abgezogen, Abzeichen bleiben |
+| Fremden Eintrag ändern oder löschen | `404` (nicht verraten, dass es ihn gibt) |
+| Unbekannte TMDB-ID | `404` |
+| TMDB nicht erreichbar oder Zeitüberschreitung | `503` mit Meldung; bereits gespeicherte Daten aus dem Cache werden weiter angezeigt |
+| Leere oder sehr kurze Suche (unter 2 Zeichen) | leere Liste, kein Aufruf bei TMDB |
+| Film ohne Poster, ohne Laufzeit oder ohne deutsche Übersetzung | Felder sind `null`; Titel fällt auf den Originaltitel zurück |
+| Erwachsenen-Inhalte | werden nicht angezeigt (`include_adult=false`) |
+| Zwei Geräte ändern denselben Eintrag gleichzeitig | Optimistic Locking (`@Version`); das zweite Speichern bekommt `409` |
+| Filmreihe auf einmal als gesehen markieren | ein Eintrag je Teil; bereits vorhandene Einträge werden nicht doppelt angelegt |
 
 ## Datenmodell (grob)
 
@@ -69,8 +98,9 @@ Tabellennamen im Plural, Schlüssel `id` als `bigint` oder `uuid`, Zeitstempel `
 
 | Tabelle | Wichtige Felder |
 |---|---|
-| `users` | `email` (eindeutig), `password_hash`, `display_name`, `country` (ISO, Standard `DE`), `streaming_services` (Liste von TMDB-Provider-IDs) |
-| `entries` | `user_id`, `tmdb_id`, `status` (`WATCHED`, `WATCHLIST`, `DROPPED`), `rating` (0,5–5), `watched_on`, `tags`; eindeutig je `user_id` + `tmdb_id` |
+| `users` | `email` (eindeutig, klein geschrieben), `password_hash`, `display_name`, `country` (ISO, Standard `DE`), `streaming_services` (Liste von TMDB-Provider-IDs), `failed_logins`, `locked_until` |
+| `refresh_tokens` | `user_id`, `token_hash`, `expires_at`, `revoked_at` |
+| `entries` | `user_id`, `tmdb_id`, `status` (`WATCHED`, `WATCHLIST`, `DROPPED`), `rating` (0,5–5), `watched_on`, `rewatch_count`, `tags`, `version`; eindeutig je `user_id` + `tmdb_id` |
 | `movie_cache` | `tmdb_id`, `payload` (JSON), `fetched_at` |
 | `groups` | `name`, `invite_code` (eindeutig), `scoring_mode` (`ALL_MOVIES`, `GROUP_MOVIES`) |
 | `group_members` | `group_id`, `user_id`, `role` (`ADMIN`, `MEMBER`), `joined_at` |
@@ -82,6 +112,11 @@ Tabellennamen im Plural, Schlüssel `id` als `bigint` oder `uuid`, Zeitstempel `
 | `duel_ratings` | `user_id`, `tmdb_id`, `elo` |
 | `trailer_signals` | `user_id`, `tmdb_id`, `watched_ratio`, `skipped`, `saved` |
 | `match_sessions` | `group_id`, `state`, `deck` (JSON), `matched_tmdb_id` |
+| `xp_events` | `user_id`, `source` (z. B. `ENTRY_WATCHED`), `source_ref` (z. B. Eintrag-ID), `points`; eindeutig je `user_id` + `source` + `source_ref` |
+| `avatars` | `user_id` (eindeutig), `config` (JSON: Teil je Kategorie) |
+| `cosmetics` | `key`, `category`, `rarity`, `unlock_type` (`STARTER`, `LEVEL`, `BADGE`, `CHALLENGE`), `unlock_value` |
+| `user_cosmetics` | `user_id`, `cosmetic_key`, `unlocked_at` |
+| `timeline_highlights` | `user_id`, `type`, `ref`, `level_at`, `happened_at` |
 | `badges` | `user_id`, `badge_key`, `earned_at` |
 | `challenges` | `group_id`, `template_key`, `params` (JSON), `starts_on`, `ends_on` |
 | `quiz_results` | `group_id`, `user_id`, `points`, `played_at` |
@@ -95,6 +130,43 @@ Tabellennamen im Plural, Schlüssel `id` als `bigint` oder `uuid`, Zeitstempel `
 ## Standardwerte
 
 Für diese Detailfragen gibt es keine Vorgabe aus dem Team. **Nicht nachfragen, sondern diese Werte verwenden**; alle Zahlen stehen als Konfiguration in `application.properties` (`moviesrus.*`), damit sie später leicht änderbar sind.
+
+**Konto und Anmeldung**
+
+- BCrypt mit Kostenfaktor 12 (`BcryptUtil` aus `quarkus-elytron-security-common`); Passwort mindestens 10 Zeichen, höchstens 128.
+- JWT RS256, 60 Minuten gültig; Refresh-Token 14 Tage, zufällig (32 Byte), nur als SHA-256-Hash gespeichert, wird bei jeder Erneuerung ersetzt.
+- Nach 5 Fehlversuchen 15 Minuten Sperre; Login-Fehler immer mit derselben Meldung „E-Mail oder Passwort falsch.“
+- Anzeigename 2–30 Zeichen, muss nicht eindeutig sein.
+
+**Erfahrungspunkte**
+
+| Aktion | XP | Grenze |
+|---|---|---|
+| Film als gesehen eintragen | 10 | höchstens 20 Filme pro Tag zählen |
+| Film bewerten | 5 | einmal pro Film |
+| Onboarding abschließen | 50 | einmalig |
+| Swipe | 1 | höchstens 50 pro Tag |
+| Duell | 2 | höchstens 40 pro Tag |
+| Film aus dem Trailer-Feed merken | 2 | höchstens 20 pro Tag |
+| Import abschließen | 50 | einmalig je Quelle; importierte Filme selbst bringen **keine** XP |
+| Filmabend (zugesagt und Termin vorbei) | 30 | je Filmabend |
+| Challenge geschafft | 100 | je Challenge |
+| Poster-Quiz Platz 1, 2, 3 | 50, 30, 20 | je Quiz |
+| Abzeichen erhalten | 25 | je Abzeichen |
+
+**Level und Spielfeld**
+
+- Gesamt-XP für Level `n`: `50 × n × (n − 1)` (Level 2 ab 100 XP, Level 5 ab 1000, Level 10 ab 4500). Höchstes Level 100.
+- Jedes Level ist ein Feld; alle 10 Level eine neue Welt in dieser Reihenfolge: Kinosaal, Autokino, Filmstudio, Filmfestival, Walk of Fame, Sci-Fi-Station, Gruselschloss, Western-Stadt, Animationswelt, Oscar-Gala.
+- Jedes fünfte Feld ist ein Belohnungsfeld mit einem Cosmetic; jede neue Welt bringt einen neuen Hintergrund.
+- Timeline-Highlights: erster Film, 10., 50., 100., 250. und 500. Film, jedes Abzeichen, erster Filmabend, jeder Rückblick, Onboarding abgeschlossen, Level-Aufstieg in eine neue Welt.
+
+**Avatar und Cosmetics**
+
+- Kategorien: `BASE`, `SKIN_TONE`, `HAIR`, `OUTFIT`, `ACCESSORY`, `BACKGROUND`, `FRAME`.
+- Starter-Set: 3 Grundformen, 6 Hauttöne, 6 Frisuren, 4 Outfits, 2 Hintergründe, 1 Rahmen; alles andere wird freigeschaltet.
+- Seltenheit `COMMON`, `RARE`, `EPIC`, `LEGENDARY`; Belohnungen auf Feld 5, 15, 25 … sind `COMMON`, auf 10, 20, 30 … `RARE`, Weltwechsel ab Level 50 `EPIC`, Level 100 `LEGENDARY`.
+- Die Liste aller Cosmetics liegt als Seed in einer Flyway-Migration (Schlüssel wie `hair_popcorn_bun`, `frame_gold_reel`).
 
 **Geschmacksprofil**
 
@@ -148,6 +220,7 @@ Für diese Detailfragen gibt es keine Vorgabe aus dem Team. **Nicht nachfragen, 
 
 ## Arbeitsweise
 
+- **`KONVENTIONEN.md` immer einhalten**; sie wird streng bewertet.
 - Vor jedem Commit `./mvnw verify`.
 - Commits im Format Conventional Commits, z. B. `feat(entry): CSV-Import für Letterboxd`.
 - Neue oder geänderte Endpunkte: README-Tabelle „REST-API“ im selben Pull Request anpassen und das Frontend-Repository darauf hinweisen.
@@ -158,17 +231,18 @@ Für diese Detailfragen gibt es keine Vorgabe aus dem Team. **Nicht nachfragen, 
 
 Nach jedem abgeschlossenen Meilenstein hier abhaken.
 
-- [ ] 0 Grundgerüst
-- [ ] 1 `auth`, `user`
-- [ ] 2 `movie`
-- [ ] 3 `entry`
-- [ ] 4 `group`, Basis-`stats`
-- [ ] 5 `discovery` I
-- [ ] 6 `discovery` II
-- [ ] 7 Räume, `gamification`
-- [ ] 8 `stats` erweitert
-- [ ] 9 `event`
-- [ ] 10 optional: `ai`, `notification`
+- [x] 0 Konventionen und Grundgerüst
+- [ ] 1 Datenmodell und Schnittstellen
+- [ ] 2 Konto und Anmeldung
+- [ ] 3 Katalog und Filmliste
+- [ ] 4 Import und Export
+- [ ] 5 Gruppen und Statistiken
+- [ ] 6 Entdecken I
+- [ ] 7 Entdecken II
+- [ ] 8 Gamification
+- [ ] 9 Statistiken erweitert
+- [ ] 10 Filmabende und Termine
+- [ ] 11 optional: `ai`, `notification`
 
 ## Entscheidungen während der Umsetzung
 
