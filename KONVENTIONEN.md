@@ -1,6 +1,16 @@
 # Konventionen – Movies "R" Us Backend
 
-Diese Regeln gelten für jeden Commit. Was ein Werkzeug prüfen kann, prüft es auch: **Checkstyle** (`checkstyle.xml`) und **EditorConfig** (`.editorconfig`) laufen bei `./mvnw verify` und in der CI. Ein Pull Request mit Verstößen wird nicht gemergt.
+Diese Regeln gelten für jeden Commit. Was ein Werkzeug prüfen kann, prüft es auch. Alle laufen bei `./mvnw verify` und in der CI; ein Pull Request mit Verstößen wird nicht gemergt.
+
+| Datei | Werkzeug | Grundlage | Prüft |
+|---|---|---|---|
+| `.editorconfig` | EditorConfig-Plugin | – | Einrückung, LF, UTF-8, Leerzeichen am Zeilenende, auch in XML, YAML und Properties |
+| `checkstyle.xml` | Checkstyle 10 | Standardpaket **Google Java Style** (`google_checks.xml`), angepasst auf 4 Leerzeichen und 120 Zeichen | Formatierung, Benennung, Importe, Javadoc, Projektregeln aus Abschnitt 2 bis 4 |
+| `pmd-ruleset.xml` | PMD 7 | Standardpaket **quickstart** | typische Fehler, unnötiger Code, leere `catch`-Blöcke, doppelter Code (CPD ab 100 Tokens) |
+| `.github/workflows/pr-title.yml` | GitHub | Conventional Commits | Titel des Pull Requests, der beim Squash zur Commit-Nachricht wird |
+| `.github/pull_request_template.md` | GitHub | – | Checkliste der Definition of Done |
+
+Jede Abweichung von einem Standardpaket ist in der Datei mit „Änderung“ kommentiert.
 
 ## 1. Sprache
 
@@ -64,7 +74,15 @@ Fachbegriffe werden einheitlich übersetzt:
 
 ## 4. Code-Stil
 
-Checkstyle prüft das meiste davon:
+Checkstyle prüft das meiste davon. Grundlage ist der Google Java Style; die wichtigsten Regeln daraus:
+
+- Importe ohne Leerzeilen dazwischen, statische Importe zuerst, sonst alphabetisch.
+- Abkürzungen in Namen wie Wörter schreiben: `TmdbClient`, `JwtService`, `CsvImporter`, nicht `TMDBClient`.
+- Überladene Methoden stehen direkt nacheinander; eine Anweisung und eine Variable pro Zeile.
+- `switch` immer mit `default`; Fall-Through nur mit Kommentar.
+
+Dazu kommen unsere Regeln:
+
 
 - 4 Leerzeichen Einrückung, keine Tabs, höchstens 120 Zeichen pro Zeile, Zeilenende LF, Datei endet mit Zeilenumbruch.
 - Keine Wildcard-Importe, keine ungenutzten Importe.

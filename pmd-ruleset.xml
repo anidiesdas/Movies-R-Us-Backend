@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<!--
+    PMD-Regeln für Movies "R" Us.
+    Grundlage ist das Standardpaket quickstart von PMD. Geändert ist nur das Muster für Testnamen,
+    damit methode_bedingung_ergebnis erlaubt ist (KONVENTIONEN.md, Abschnitt 7).
+-->
+<ruleset name="Movies R Us"
+         xmlns="http://pmd.sourceforge.net/ruleset/2.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://pmd.sourceforge.net/ruleset/2.0.0 https://pmd.sourceforge.io/ruleset_2_0_0.xsd">
+    <description>Standardpaket quickstart mit angepassten Testnamen.</description>
+
+    <rule ref="rulesets/java/quickstart.xml">
+        <exclude name="MethodNamingConventions"/>
+    </rule>
+
+    <rule ref="category/java/codestyle.xml/MethodNamingConventions">
+        <properties>
+            <property name="junit5TestPattern" value="[a-z][a-zA-Z0-9]*(_[a-z0-9][a-zA-Z0-9]*)*"/>
+            <property name="junit4TestPattern" value="[a-z][a-zA-Z0-9]*(_[a-z0-9][a-zA-Z0-9]*)*"/>
+        </properties>
+    </rule>
+</ruleset>
