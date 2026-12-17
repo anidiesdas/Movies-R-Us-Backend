@@ -154,7 +154,7 @@ openssl rsa -in keys/private.pem -pubout -out keys/public.pem
 ## Projektstruktur
 
 ```text
-src/main/java/de/htw/moviesrus/
+src/main/java/de/htw/kbe/
 ├── auth/            Resource, Service, Token-Erzeugung
 ├── user/            Profil, eigene Streamingdienste, Land
 ├── movie/           TMDB-REST-Client, Filmreihen, Trailer, Anbieter, Caching
