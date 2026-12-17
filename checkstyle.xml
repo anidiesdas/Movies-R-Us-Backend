@@ -40,8 +40,8 @@
 
     <!-- https://checkstyle.org/filters/suppressionfilter.html -->
     <module name="SuppressionFilter">
-        <property name="file" value="${org.checkstyle.google.suppressionfilter.config}"
-                      default="checkstyle-suppressions.xml" />
+        <!-- Änderung: feste Datei mit unseren Ausnahmen -->
+        <property name="file" value="checkstyle-suppressions.xml"/>
         <property name="optional" value="true"/>
     </module>
 
@@ -484,6 +484,7 @@
             <property name="message" value="Kein System.out oder System.err; bitte org.jboss.logging.Logger verwenden."/>
         </module>
         <module name="RegexpSinglelineJava">
+            <property name="id" value="fieldInjection"/>
             <property name="format" value="@Inject\s*$"/>
             <property name="message" value="Keine Feld-Injektion; Abhängigkeiten per Konstruktor übergeben."/>
             <property name="ignoreComments" value="true"/>
