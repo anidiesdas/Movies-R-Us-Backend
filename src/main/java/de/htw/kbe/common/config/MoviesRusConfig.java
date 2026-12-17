@@ -1,0 +1,195 @@
+package de.htw.kbe.common.config;
+
+import io.smallrye.config.ConfigMapping;
+import io.smallrye.config.WithDefault;
+import java.util.Optional;
+
+/**
+ * Alle eigenen Einstellungen unter {@code moviesrus.*} aus {@code application.properties}.
+ *
+ * <p>Klassen lassen sich diese Schnittstelle per Konstruktor übergeben, statt Hosts, Schlüssel
+ * oder Grenzwerte selbst zu lesen. Werte kommen aus Umgebungsvariablen, siehe
+ * {@code .env.example}.
+ */
+@ConfigMapping(prefix = "moviesrus")
+public interface MoviesRusConfig {
+
+    /**
+     * Öffentliche Adresse des Frontends, z. B. für Links in Einladungen und für CORS.
+     *
+     * @return URL ohne Schrägstrich am Ende
+     */
+    String publicUrl();
+
+    /**
+     * Einstellungen für Anmeldung und Konten.
+     *
+     * @return Kontoeinstellungen
+     */
+    Auth auth();
+
+    /**
+     * Einstellungen für TMDB.
+     *
+     * @return TMDB-Einstellungen
+     */
+    Tmdb tmdb();
+
+    /**
+     * Einstellungen für den Kalenderabgleich.
+     *
+     * @return Kalendereinstellungen
+     */
+    Calendar calendar();
+
+    /**
+     * Optionales Modul {@code ai}.
+     *
+     * @return KI-Einstellungen
+     */
+    Ai ai();
+
+    /**
+     * Optionales Modul {@code notification}.
+     *
+     * @return Benachrichtigungseinstellungen
+     */
+    Notification notification();
+
+    /** Anmeldung, Tokens und Sperren. */
+    interface Auth {
+
+        /**
+         * Gültigkeit des Zugriffstokens.
+         *
+         * @return Minuten
+         */
+        @WithDefault("60")
+        int accessTokenMinutes();
+
+        /**
+         * Gültigkeit des Refresh-Tokens.
+         *
+         * @return Tage
+         */
+        @WithDefault("14")
+        int refreshTokenDays();
+
+        /**
+         * Kostenfaktor für BCrypt.
+         *
+         * @return Kostenfaktor
+         */
+        @WithDefault("12")
+        int bcryptCost();
+
+        /**
+         * Fehlversuche bis zur Sperre.
+         *
+         * @return Anzahl
+         */
+        @WithDefault("5")
+        int maxFailedLogins();
+
+        /**
+         * Dauer der Sperre nach zu vielen Fehlversuchen.
+         *
+         * @return Minuten
+         */
+        @WithDefault("15")
+        int lockMinutes();
+    }
+
+    /** Zugang zu TMDB; die Basis-URL steht unter {@code quarkus.rest-client.tmdb.url}. */
+    interface Tmdb {
+
+        /**
+         * Lesezugriffs-Token (v4), leer in Tests.
+         *
+         * @return Token, falls gesetzt
+         */
+        Optional<String> apiToken();
+
+        /**
+         * Land für Anbieter und Altersfreigaben.
+         *
+         * @return ISO-3166-1-Code, z. B. {@code DE}
+         */
+        @WithDefault("DE")
+        String defaultRegion();
+    }
+
+    /** Zugangsdaten für Google Calendar und Microsoft Graph. */
+    interface Calendar {
+
+        /**
+         * Zugang zu Google Calendar.
+         *
+         * @return OAuth-Client
+         */
+        OauthClient google();
+
+        /**
+         * Zugang zu Microsoft Graph.
+         *
+         * @return OAuth-Client
+         */
+        OauthClient microsoft();
+
+        /**
+         * Schlüssel für AES-GCM, mit dem Kalender-Tokens verschlüsselt gespeichert werden.
+         *
+         * @return Schlüssel in Base64, falls gesetzt
+         */
+        Optional<String> tokenEncryptionKey();
+    }
+
+    /** OAuth-Zugangsdaten eines Kalenderdienstes. */
+    interface OauthClient {
+
+        /**
+         * Client-ID.
+         *
+         * @return Client-ID, falls gesetzt
+         */
+        Optional<String> clientId();
+
+        /**
+         * Client-Secret.
+         *
+         * @return Client-Secret, falls gesetzt
+         */
+        Optional<String> clientSecret();
+    }
+
+    /** KI-Funktionen mit Gemini. */
+    interface Ai {
+
+        /**
+         * Ob das Modul aktiv ist.
+         *
+         * @return {@code true}, wenn aktiv
+         */
+        @WithDefault("false")
+        boolean enabled();
+
+        /**
+         * Schlüssel für die Gemini-API.
+         *
+         * @return Schlüssel, falls gesetzt
+         */
+        Optional<String> geminiApiKey();
+    }
+
+    /** Benachrichtigungen. */
+    interface Notification {
+
+        /**
+         * Ob das Modul aktiv ist.
+         *
+         * @return {@code true}, wenn aktiv
+         */
+        @WithDefault("false")
+        boolean enabled();
+    }
+}
