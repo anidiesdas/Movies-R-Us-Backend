@@ -2,4 +2,10 @@ package de.htw.kbe.catalog.dto;
 
 import java.util.List;
 
-public record TmdbGenreList(List<TmdbGenre> genres){}
+/**
+ * Antwort von TMDB auf {@code /genre/movie/list}.
+ *
+ * @param genres alle Filmgenres
+ */
+public record TmdbGenreList(List<TmdbGenre> genres) {
+}

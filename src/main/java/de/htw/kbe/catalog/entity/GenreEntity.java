@@ -4,6 +4,9 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
+/**
+ * Ein Filmgenre von TMDB.
+ */
 @Entity
 @Table(name = "GENRE")
 public class GenreEntity {
@@ -13,13 +16,22 @@ public class GenreEntity {
 
     private String name;
 
+    /**
+     * Erstellt ein Genre mit Namen und TMDB-ID.
+     *
+     * @param name Name
+     * @param id   TMDB-ID
+     */
     public GenreEntity(String name, int id) {
         this.name = name;
         this.id = id;
     }
 
+    /**
+     * Leerer Konstruktor für Hibernate.
+     */
     public GenreEntity() {
-
+        // für Hibernate
     }
 
     public long getId() {

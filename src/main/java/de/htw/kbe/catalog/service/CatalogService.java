@@ -7,43 +7,77 @@ import de.htw.kbe.catalog.entity.MovieEntity;
 import de.htw.kbe.catalog.repository.GenreRepository;
 import de.htw.kbe.catalog.repository.MovieRepository;
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
-import org.eclipse.microprofile.rest.client.inject.RestClient;
-
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import org.eclipse.microprofile.rest.client.inject.RestClient;
 
+/**
+ * Sucht Filme bei TMDB und speichert ihre Details zwischen.
+ */
 @ApplicationScoped
 public class CatalogService {
 
-    @Inject @RestClient TmdbClient tmdb;
-    @Inject MovieRepository movieRepository;
-    @Inject GenreRepository genreRepository;
+    private static final String LANGUAGE = "de-DE";
 
-    public List<TmdbMovieSummary> search(String query){
-        return tmdb.searchMovies(query,"de-DE",1).results();
+    private final TmdbClient tmdb;
+    private final MovieRepository movieRepository;
+    private final GenreRepository genreRepository;
+
+    /**
+     * Erstellt den Service; Quarkus übergibt die Abhängigkeiten.
+     *
+     * @param tmdb            REST-Client für TMDB
+     * @param movieRepository gespeicherte Filme
+     * @param genreRepository gespeicherte Genres
+     */
+    public CatalogService(
+            @RestClient TmdbClient tmdb,
+            MovieRepository movieRepository,
+            GenreRepository genreRepository) {
+        this.tmdb = tmdb;
+        this.movieRepository = movieRepository;
+        this.genreRepository = genreRepository;
     }
 
+    /**
+     * Sucht Filme bei TMDB, erste Seite.
+     *
+     * @param query Suchbegriff
+     * @return gefundene Filme
+     */
+    public List<TmdbMovieSummary> search(String query) {
+        return tmdb.searchMovies(query, LANGUAGE, 1).results();
+    }
+
+    /**
+     * Gibt einen Film aus dem Zwischenspeicher zurück oder lädt ihn von TMDB und speichert ihn.
+     *
+     * @param tmdbId TMDB-ID des Films
+     * @return der gespeicherte Film
+     */
     @Transactional
-    public MovieEntity getOrFetchMovie(long tmdbId){
+    public MovieEntity getOrFetchMovie(long tmdbId) {
         MovieEntity cached = movieRepository.findById(tmdbId);
-        if (cached != null) return cached;
+        if (cached != null) {
+            return cached;
+        }
 
-        TmdbMovieDetails d = tmdb.getMovie(tmdbId,"de-DE","keywords,release_dates");
-        MovieEntity m = new MovieEntity();
-        m.setTmdbId(d.id());
-        m.setTitle(d.title());
-        m.setRunTime(d.runtime());
-        m.setPosterPath(d.posterPath());
-        m.setReleaseDate(d.releaseDate() == null || d.releaseDate().isBlank()
-                            ? null : LocalDate.parse(d.releaseDate()));
-        m.setLastFetchedAt(LocalDateTime.now());
-        d.genres().forEach(g -> m.getGenres().add(genreRepository.findById((int) g.id())));
-        movieRepository.persist(m);
-
-        return m;
-
+        TmdbMovieDetails details = tmdb.getMovie(tmdbId, LANGUAGE, "keywords,release_dates");
+        MovieEntity movie = new MovieEntity();
+        movie.setTmdbId(details.id());
+        movie.setTitle(details.title());
+        movie.setRunTime(details.runtime());
+        movie.setPosterPath(details.posterPath());
+        movie.setReleaseDate(details.releaseDate() == null || details.releaseDate().isBlank()
+                ? null : LocalDate.parse(details.releaseDate()));
+        movie.setLastFetchedAt(LocalDateTime.now());
+        if (details.genres() != null) {
+            details.genres().forEach(
+                    genre -> movie.getGenres().add(genreRepository.findById((int) genre.id())));
+        }
+        movieRepository.persist(movie);
+        return movie;
     }
 }

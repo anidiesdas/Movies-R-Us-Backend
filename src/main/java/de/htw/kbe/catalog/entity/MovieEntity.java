@@ -1,13 +1,20 @@
 package de.htw.kbe.catalog.entity;
 
-import jakarta.persistence.*;
-
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
+import jakarta.persistence.Table;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.Date;
-import java.util.List;
+import java.util.HashSet;
 import java.util.Set;
 
+/**
+ * Ein Film aus TMDB, lokal zwischengespeichert.
+ */
 @Entity
 @Table(name = "MOVIE")
 public class MovieEntity {
@@ -34,15 +41,34 @@ public class MovieEntity {
     @JoinTable(name = "movie_genre",
             joinColumns = @JoinColumn(name = "movie_id"),
             inverseJoinColumns = @JoinColumn(name = "genre_id"))
-    private Set<GenreEntity> genres;
+    private Set<GenreEntity> genres = new HashSet<>();
 
     @ManyToMany
     @JoinTable(name = "movie_keyword",
             joinColumns = @JoinColumn(name = "movie_id"),
             inverseJoinColumns = @JoinColumn(name = "keyword_id"))
-    private Set<KeywordEntity> keyword;
+    private Set<KeywordEntity> keyword = new HashSet<>();
 
-    public MovieEntity(Set<KeywordEntity> keyword, Long tmdbId, String title, String originalTitle, LocalDate releaseDate, Integer runTime, String posterPath, Double voteAverage, String fskRating, LocalDateTime lastFetchedAt, String overview, Set<GenreEntity> genres) {
+    /**
+     * Erstellt einen Film mit allen Feldern.
+     *
+     * @param keyword       Schlagwörter
+     * @param tmdbId        TMDB-ID
+     * @param title         Titel
+     * @param originalTitle Originaltitel
+     * @param releaseDate   Erscheinungsdatum
+     * @param runTime       Laufzeit in Minuten
+     * @param posterPath    Pfad zum Poster
+     * @param voteAverage   Durchschnittsbewertung bei TMDB
+     * @param fskRating     FSK-Freigabe
+     * @param lastFetchedAt Zeitpunkt des letzten Abrufs bei TMDB
+     * @param overview      Beschreibung
+     * @param genres        Genres
+     */
+    public MovieEntity(Set<KeywordEntity> keyword, Long tmdbId, String title, String originalTitle,
+            LocalDate releaseDate, Integer runTime, String posterPath, Double voteAverage,
+            String fskRating, LocalDateTime lastFetchedAt, String overview,
+            Set<GenreEntity> genres) {
         this.keyword = keyword;
         this.tmdbId = tmdbId;
         this.title = title;
@@ -57,8 +83,11 @@ public class MovieEntity {
         this.genres = genres;
     }
 
+    /**
+     * Leerer Konstruktor für Hibernate.
+     */
     public MovieEntity() {
-
+        // für Hibernate
     }
 
     public Set<KeywordEntity> getKeyword() {

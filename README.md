@@ -14,8 +14,8 @@ Alle Funktionen sind Pflicht, außer **KI-Funktionen** und **Benachrichtigungen*
 | Onboarding-Swipe | `discovery` | Filmgeschmack in wenigen Minuten per Swipe erfassen, auch ganze Filmreihen |
 | Mitlernendes Geschmacksprofil | `discovery` | Swipes, Bewertungen, Duelle und Trailer-Feed schärfen das Profil laufend, ohne KI |
 | Duell-Bewertung | `discovery` | Extra-Modus: zwei Filme vergleichen, daraus entsteht eine persönliche Rangliste |
-| Filmsuche | `movie` | Filme, Filmreihen und Details über TMDB |
-| Streaming-Anbieter | `movie` | Wo ein Film läuft, in Deutschland und weltweit; Filter auf eigene Dienste |
+| Filmsuche | `catalog` | Filme, Filmreihen und Details über TMDB |
+| Streaming-Anbieter | `catalog` | Wo ein Film läuft, in Deutschland und weltweit; Filter auf eigene Dienste |
 | Persönlicher Tracker | `entry` | Filme mit Status, Bewertung, Datum und Tags |
 | Import und Export | `entry` | Letterboxd, IMDb, Netflix (CSV) übernehmen; Export als CSV |
 | Regal- und Plakat-Scan | `entry` | Erkannte Titel aus einem Foto den richtigen Filmen zuordnen |
@@ -43,7 +43,7 @@ Alle Funktionen sind Pflicht, außer **KI-Funktionen** und **Benachrichtigungen*
 |---|---|
 | `auth` | Registrierung, Login, JWT und Refresh-Tokens, Passwort-Hashing mit BCrypt, Sperre nach Fehlversuchen |
 | `user` | Profil, Einstellungen, eigene Streamingdienste, Land, Passwort ändern, Konto löschen |
-| `movie` | Filmsuche, Filmdetails, Filmreihen, Trailer und Streaming-Anbieter weltweit über die TMDB-API (REST Client), mit Zwischenspeicher |
+| `catalog` | Filmsuche, Filmdetails, Filmreihen, Trailer und Streaming-Anbieter weltweit über die TMDB-API (REST Client), mit Zwischenspeicher |
 | `entry` | Persönlicher Tracker (Status, Bewertung, Datum, Tags), Import und Export, Scan-Zuordnung |
 | `group` | Gruppen, Einladungscodes, Rollen, Gruppenfilme, Filmvorschläge der Mitglieder, Wertungsmodus |
 | `stats` | Statistiken pro Person und Gruppe, Geschmackslandkarte, Geschmacks-Match, Rückblicke |
@@ -121,7 +121,7 @@ Die Werte stehen in `src/main/resources/application.properties` und werden über
 | `SMALLRYE_JWT_SIGN_KEY_LOCATION` | `keys/private.pem` | Privater Schlüssel zum Signieren der Tokens |
 | `MP_JWT_VERIFY_PUBLICKEY_LOCATION` | `keys/public.pem` | Öffentlicher Schlüssel zum Prüfen der Tokens |
 | `MP_JWT_VERIFY_ISSUER` | `movies-r-us` | Aussteller der Tokens |
-| `TMDB_API_KEY` | – | Schlüssel für die TMDB-API |
+| `TMDB_API_TOKEN` | – | Lesezugriffs-Token (v4) für die TMDB-API, wird als Bearer-Header gesendet |
 | `TMDB_DEFAULT_REGION` | `DE` | Land für Streaming-Anbieter, wenn das Profil keins angibt |
 | `GOOGLE_CALENDAR_CLIENT_ID` | – | OAuth-Client für Google Calendar (Free/Busy) |
 | `GOOGLE_CALENDAR_CLIENT_SECRET` | – | Geheimnis des Google-OAuth-Clients |
@@ -160,7 +160,7 @@ openssl rsa -in keys/private.pem -pubout -out keys/public.pem
 src/main/java/de/htw/kbe/
 ├── auth/            Resource, Service, Token-Erzeugung
 ├── user/            Profil, eigene Streamingdienste, Land
-├── movie/           TMDB-REST-Client, Filmreihen, Trailer, Anbieter, Caching
+├── catalog/         TMDB-REST-Client, Filmreihen, Trailer, Anbieter, Caching
 ├── entry/           Tracker, CSV-Import und -Export, Scan-Zuordnung
 ├── group/           Gruppen, Mitgliedschaften, Gruppenfilme, Vorschläge, Wertungsmodus
 ├── stats/           Statistiken, Geschmackslandkarte, Geschmacks-Match, Rückblicke
@@ -177,7 +177,7 @@ src/main/docker/     Dockerfiles (von Quarkus erzeugt)
 src/test/java/...    Tests je Modul
 ```
 
-Jedes Modul ist gleich aufgebaut: `Resource` (REST-Endpunkte), `Service` (Fachlogik, CDI-Bean), `Repository` (Panache), `Entity` und DTOs. Module sprechen nur über ihre Services oder über CDI-Events miteinander, nicht über fremde Repositories. Beispiel: Speichert `entry` einen neuen Eintrag, feuert es ein `EntryChangedEvent`; `discovery` aktualisiert daraufhin das Geschmacksprofil, `gamification` prüft Abzeichen und Challenges.
+Jedes Modul ist gleich aufgebaut, mit einem Unterpaket je Schicht: `resource` (REST-Endpunkte), `service` (Fachlogik, CDI-Bean), `repository` (Panache), `entity`, `dto` und bei Bedarf `client` (REST-Client für externe Dienste), z. B. `de.htw.kbe.catalog.client.TmdbClient`. Module sprechen nur über ihre Services oder über CDI-Events miteinander, nicht über fremde Repositories. Beispiel: Speichert `entry` einen neuen Eintrag, feuert es ein `EntryChangedEvent`; `discovery` aktualisiert daraufhin das Geschmacksprofil, `gamification` prüft Abzeichen und Challenges.
 
 ## Datenbank und Flyway
 
@@ -221,11 +221,11 @@ Geplante Endpunkte je Modul:
 | user | `GET`, `PUT` | `/api/me` | Profil, Land und eigene Streamingdienste |
 | user | `PUT` | `/api/me/password` | Passwort ändern |
 | user | `DELETE` | `/api/me` | Konto und alle eigenen Daten löschen |
-| movie | `GET` | `/api/movies/search?q=` | Filme suchen (TMDB) |
-| movie | `GET` | `/api/movies/{tmdbId}` | Filmdetails inkl. Posterfarben-Hinweis und Filmreihe |
-| movie | `GET` | `/api/movies/{tmdbId}/providers?country=` | Streaming-Anbieter, ohne `country` für alle Länder |
-| movie | `GET` | `/api/movies/{tmdbId}/videos` | Trailer (YouTube-Schlüssel) |
-| movie | `GET` | `/api/collections/{id}` | Filmreihe mit allen Teilen |
+| catalog | `GET` | `/api/movies/search?q=` | Filme suchen (TMDB) |
+| catalog | `GET` | `/api/movies/{tmdbId}` | Filmdetails inkl. Posterfarben-Hinweis und Filmreihe |
+| catalog | `GET` | `/api/movies/{tmdbId}/providers?country=` | Streaming-Anbieter, ohne `country` für alle Länder |
+| catalog | `GET` | `/api/movies/{tmdbId}/videos` | Trailer (YouTube-Schlüssel) |
+| catalog | `GET` | `/api/collections/{id}` | Filmreihe mit allen Teilen |
 | entry | `GET`, `POST` | `/api/me/entries` | Eigene Einträge lesen, Film eintragen |
 | entry | `PUT`, `DELETE` | `/api/me/entries/{id}` | Eintrag ändern oder löschen |
 | entry | `POST` | `/api/me/import?source=letterboxd\|imdb\|netflix` | CSV-Datei importieren |
@@ -312,7 +312,7 @@ Ein Extra-Modus, kein Standard: Die App zeigt zwei gesehene Filme, die Person w�
 
 ### Streaming-Anbieter weltweit
 
-TMDB liefert mit einem Aufruf die Anbieter (Flatrate, Leihen, Kaufen) für alle Länder. `movie` speichert die Antwort zwischen und filtert nach Land. So sieht man auch auf Reisen, wo ein Film läuft. Vorschläge lassen sich auf die eigenen Dienste aus dem Profil beschränken. Die Anbieterdaten stammen von **JustWatch** und müssen im Frontend mit Quellenangabe angezeigt werden.
+TMDB liefert mit einem Aufruf die Anbieter (Flatrate, Leihen, Kaufen) für alle Länder. `catalog` speichert die Antwort zwischen und filtert nach Land. So sieht man auch auf Reisen, wo ein Film läuft. Vorschläge lassen sich auf die eigenen Dienste aus dem Profil beschränken. Die Anbieterdaten stammen von **JustWatch** und müssen im Frontend mit Quellenangabe angezeigt werden.
 
 ### Import und Export
 

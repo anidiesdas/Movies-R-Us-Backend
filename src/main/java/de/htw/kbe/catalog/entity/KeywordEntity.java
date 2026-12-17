@@ -4,6 +4,9 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
+/**
+ * Ein Schlagwort von TMDB, z. B. „Zeitreise“.
+ */
 @Entity
 @Table(name = "KEYWORD")
 public class KeywordEntity {
@@ -13,13 +16,22 @@ public class KeywordEntity {
 
     private String name;
 
+    /**
+     * Erstellt einen Eintrag mit TMDB-ID und Namen.
+     *
+     * @param id   TMDB-ID
+     * @param name Name
+     */
     public KeywordEntity(Integer id, String name) {
         this.id = id;
         this.name = name;
     }
 
+    /**
+     * Leerer Konstruktor für Hibernate.
+     */
     public KeywordEntity() {
-
+        // für Hibernate
     }
 
     public Integer getId() {

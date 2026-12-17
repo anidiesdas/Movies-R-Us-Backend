@@ -28,7 +28,7 @@ Bekannte Abweichungen der Projektidee, die bewusst so aufgelöst sind:
 Nicht neu diskutieren, sondern so umsetzen:
 
 - **Technik:** Java 21, Quarkus 3 (Version aus der `pom.xml`), Maven, PostgreSQL, Flyway, SmallRye JWT, Hibernate ORM mit Panache.
-- **Pakete:** Jedes Modul ist ein Unterpaket von `de.htw.kbe`, z. B. `de.htw.kbe.entry`. Aufbau je Modul: `Resource`, `Service`, `Repository`, `Entity`, DTOs.
+- **Pakete:** Jedes Modul ist ein Unterpaket von `de.htw.kbe`, z. B. `de.htw.kbe.catalog`, mit einem Unterpaket je Schicht: `resource`, `service`, `repository`, `entity`, `dto`, bei Bedarf `client`. Das Modul für Filme und TMDB heißt `catalog` (so wurde es im Code angelegt).
 - **Beispielcode** des Quarkus-Generators ist entfernt. Jedes Modulpaket existiert bereits mit `package-info.java`, das seine Aufgabe beschreibt.
 - **Schema:** nur über Flyway (`quarkus.hibernate-orm.schema-management.strategy=none`), nie über Hibernate oder `import.sql`.
 - **Pfade:** eigene Daten unter `/api/me/...`, Gruppendaten unter `/api/groups/{id}/...`, Räume unter `/api/rooms/...`.
@@ -248,4 +248,7 @@ Nach jedem abgeschlossenen Meilenstein hier abhaken.
 
 ## Entscheidungen während der Umsetzung
 
-_Noch keine._
+- **Modul `catalog` statt `movie`:** Der TMDB-Client und der Filmzwischenspeicher wurden als `de.htw.kbe.catalog` angelegt. Die Doku folgt dem Code; die REST-Pfade bleiben `/api/movies/...`.
+- **Unterpakete je Schicht** (`client`, `dto`, `entity`, `repository`, `service`, `resource`) statt flacher Module, wie im vorhandenen Code.
+- **TMDB per Lesezugriffs-Token (v4)** als Bearer-Header: Variable `TMDB_API_TOKEN`, Eigenschaft `moviesrus.tmdb.api-token`.
+- **Offen für M1:** Die Entities `MOVIE`, `GENRE`, `KEYWORD` und die Tabellen `movie_genre`, `movie_keyword` haben noch kein Flyway-Skript. Sie ersetzen `movie_cache` aus dem Datenmodell oben und kommen in `V2__katalog_und_eintraege.sql`.

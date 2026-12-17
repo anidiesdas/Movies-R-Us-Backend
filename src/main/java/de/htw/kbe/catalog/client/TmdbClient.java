@@ -1,9 +1,8 @@
 package de.htw.kbe.catalog.client;
 
-import de.htw.kbe.catalog.dto.TmdbGenre;
+import de.htw.kbe.catalog.dto.TmdbGenreList;
 import de.htw.kbe.catalog.dto.TmdbMovieDetails;
 import de.htw.kbe.catalog.dto.TmdbSearchResponse;
-import de.htw.kbe.catalog.entity.MovieEntity;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
@@ -11,10 +10,24 @@ import jakarta.ws.rs.QueryParam;
 import org.eclipse.microprofile.rest.client.annotation.ClientHeaderParam;
 import org.eclipse.microprofile.rest.client.inject.RegisterRestClient;
 
+/**
+ * REST-Client für die TMDB-API.
+ *
+ * <p>Die Basis-URL kommt aus {@code quarkus.rest-client.tmdb.url}, das Token aus
+ * {@code moviesrus.tmdb.api-token}. Beides steht nur in {@code application.properties}.
+ */
 @RegisterRestClient(configKey = "tmdb")
-@ClientHeaderParam(name = "Authorization",value = "Bearer ${tmdb.api.token}")
+@ClientHeaderParam(name = "Authorization", value = "Bearer ${moviesrus.tmdb.api-token}")
 public interface TmdbClient {
 
+    /**
+     * Sucht Filme nach Titel.
+     *
+     * @param query    Suchbegriff
+     * @param language Sprache der Antwort, z. B. {@code de-DE}
+     * @param page     Seite, beginnt bei 1
+     * @return eine Seite mit Treffern
+     */
     @GET
     @Path("/search/movie")
     TmdbSearchResponse searchMovies(
@@ -22,6 +35,14 @@ public interface TmdbClient {
             @QueryParam("language") String language,
             @QueryParam("page") int page);
 
+    /**
+     * Lädt die Details eines Films.
+     *
+     * @param tmdbId   TMDB-ID des Films
+     * @param language Sprache der Antwort, z. B. {@code de-DE}
+     * @param append   zusätzliche Daten, z. B. {@code keywords,release_dates}
+     * @return die Details des Films
+     */
     @GET
     @Path("/movie/{id}")
     TmdbMovieDetails getMovie(
@@ -29,7 +50,13 @@ public interface TmdbClient {
             @QueryParam("language") String language,
             @QueryParam("append_to_response") String append);
 
+    /**
+     * Lädt alle Filmgenres.
+     *
+     * @param language Sprache der Antwort, z. B. {@code de-DE}
+     * @return alle Genres
+     */
     @GET
     @Path("/genre/movie/list")
-    TmdbGenre getGenres(@QueryParam("language") String language);
+    TmdbGenreList getGenres(@QueryParam("language") String language);
 }
