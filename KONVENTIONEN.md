@@ -45,8 +45,8 @@ Fachbegriffe werden einheitlich übersetzt:
 
 ## 2. Pakete und Schichten
 
-- Basis-Paket `de.htw.kbe`, je Fachmodul ein Unterpaket: `auth`, `user`, `movie`, `entry`, `group`, `stats`, `discovery`, `gamification`, `event`, `ai`, `notification`, dazu `common`.
-- Innerhalb eines Moduls liegen alle Klassen flach im Modulpaket; erst ab etwa 15 Klassen gibt es Unterpakete `api` (Resource, DTOs), `domain` (Entity, Service) und `persistence` (Repository).
+- Basis-Paket `de.htw.kbe`, je Fachmodul ein Unterpaket: `auth`, `user`, `catalog`, `entry`, `group`, `stats`, `discovery`, `gamification`, `event`, `ai`, `notification`, dazu `common`.
+- Innerhalb eines Moduls gibt es ein Unterpaket je Schicht: `resource` (REST-Endpunkte), `service` (Fachlogik), `repository` (Panache), `entity` (JPA-Entities), `dto` (Records für REST und externe APIs) und bei Bedarf `client` (REST-Clients für externe Dienste). Beispiel: `de.htw.kbe.catalog.service.CatalogService`.
 - Abhängigkeiten nur in diese Richtung: `Resource` → `Service` → `Repository` → `Entity`.
 - Eine `Resource` enthält keine Fachlogik und greift nie auf ein `Repository` zu.
 - Ein Modul ruft ein anderes nur über dessen `Service` auf oder reagiert auf dessen CDI-Events. Nie fremde Repositories, Entities oder Tabellen verwenden.
