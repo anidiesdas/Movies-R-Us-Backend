@@ -27,6 +27,8 @@ class MovieResourceTest {
     private static final String BEARER = "Bearer ";
     private static final String SEARCH = "/api/movies/search";
     private static final String MOVIE = "/api/movies/{id}";
+    private static final String TRENDING = "/api/movies/lists/trending";
+    private static final String ITEMS = "items";
 
     private static final String TITLE = "Interstellar";
     private static final String COUNTRY = "country";
@@ -40,10 +42,24 @@ class MovieResourceTest {
     }
 
     @Test
-    void search_withoutToken_returnsUnauthorized() {
+    void search_withoutToken_isPublic() {
         given().queryParam("q", TITLE)
                 .when().get(SEARCH)
-                .then().statusCode(401).body("status", equalTo(401));
+                .then().statusCode(200).body(ITEMS, hasSize(5));
+    }
+
+    @Test
+    void catalog_withoutToken_showsListsDetailsVideosAndProviders() {
+        given().when().get(TRENDING).then().statusCode(200).body("$", hasSize(5));
+        given().when().get(MOVIE, TmdbWireMock.MOVIE_ID).then().statusCode(200).body("title", equalTo(TITLE));
+        given().when().get("/api/movies/{id}/videos", TmdbWireMock.MOVIE_ID).then().statusCode(200);
+        given().queryParam(COUNTRY, "DE").when().get(PROVIDERS, TmdbWireMock.MOVIE_ID).then().statusCode(200);
+    }
+
+    @Test
+    void catalog_withInvalidToken_staysPublic() {
+        given().header(AUTHORIZATION, BEARER + "abgelaufen").when().get(TRENDING)
+                .then().statusCode(200);
     }
 
     @Test
@@ -54,7 +70,7 @@ class MovieResourceTest {
 
                 .then().statusCode(200)
                 .body("page", equalTo(0))
-                .body("items", hasSize(5))
+                .body(ITEMS, hasSize(5))
                 .body("items[0].tmdbId", equalTo((int) TmdbWireMock.MOVIE_ID))
                 .body("items[0].posterUrl", startsWith("https://image.tmdb.org/t/p/w500/"));
     }
@@ -66,7 +82,7 @@ class MovieResourceTest {
 
         given().header(AUTHORIZATION, BEARER + token).queryParam("q", " a ")
                 .when().get(SEARCH)
-                .then().statusCode(200).body("items", empty()).body("total", equalTo(0));
+                .then().statusCode(200).body(ITEMS, empty()).body("total", equalTo(0));
 
         int after = TmdbWireMock.server().findAll(WireMock.getRequestedFor(
                 WireMock.urlPathEqualTo("/search/movie"))).size();
@@ -83,7 +99,7 @@ class MovieResourceTest {
     @Test
     void list_trending_returnsMovies() {
         given().header(AUTHORIZATION, BEARER + token)
-                .when().get("/api/movies/lists/trending")
+                .when().get(TRENDING)
                 .then().statusCode(200).body("$", hasSize(5));
     }
 
