@@ -37,7 +37,7 @@ Die Datenbank im Dev-Modus lässt sich in der Dev UI unter `http://localhost:808
 | `movies` | Zwischenspeicher der Filmdetails von TMDB, 7 Tage gültig | `tmdb_id` eindeutig; `payload` ist die Roh-Antwort, damit bei einem Ausfall von TMDB der letzte Stand gezeigt werden kann |
 | `genres`, `keywords` | Genres und Stichwörter von TMDB | `tmdb_id` eindeutig; Grundlage für Geschmacksprofil und Statistiken |
 | `movie_genres`, `movie_keywords` | Zuordnung Film ↔ Genre bzw. Stichwort | Paar eindeutig |
-| `entries` | Filmliste einer Person (gesehen, Watchlist, abgebrochen) | eindeutig je `user_id` + `tmdb_id`; Bewertung 0,5–5 in 0,5er-Schritten und nur bei `WATCHED`; höchstens 10 Tags; `version` für Optimistic Locking. Die Endpunkte folgen in Meilenstein 3 |
+| `entries` | Filmliste einer Person (gesehen, Watchlist, abgebrochen) | eindeutig je `user_id` + `tmdb_id`; Bewertung 0,5–5 in 0,5er-Schritten und nur bei `WATCHED`; höchstens 10 Tags; `version` für Optimistic Locking; `watched_at` (`timestamptz`, seit `V4`) mit Datum und Uhrzeit, `created_at` ist der Zeitpunkt des Speicherns. Endpunkte unter `/api/me/entries` |
 
 ### V3 – Gruppen
 
@@ -98,7 +98,8 @@ erDiagram
         bigint tmdb_id
         text status
         numeric rating
-        date watched_on
+        timestamptz watched_at
+        timestamptz created_at
         bigint version
     }
     groups {
@@ -134,8 +135,9 @@ erDiagram
 | `groups` | `de.htw.kbe.group.entity.Group` | `GroupRepository` |
 | `group_members` | `de.htw.kbe.group.entity.GroupMember` | `GroupMemberRepository` |
 | `group_movies` | `de.htw.kbe.group.entity.GroupMovie` | `GroupMovieRepository` |
+| `entries` | `de.htw.kbe.entry.entity.Entry` | `EntryRepository` |
 
-`entries` und `group_movie_proposals` bekommen ihre Entity mit dem Meilenstein, der sie benutzt. Entities verlassen nie ihr Modul: Services geben nur DTOs zurück, das prüft `ArchitectureTest`.
+`group_movie_proposals` bekommt seine Entity mit dem Meilenstein, der sie benutzt. Entities verlassen nie ihr Modul: Services geben nur DTOs zurück, das prüft `ArchitectureTest`.
 
 ## Konto löschen
 
