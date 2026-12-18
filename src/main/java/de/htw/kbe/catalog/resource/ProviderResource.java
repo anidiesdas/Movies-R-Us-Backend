@@ -2,7 +2,7 @@ package de.htw.kbe.catalog.resource;
 
 import de.htw.kbe.catalog.dto.ProvidersResponse;
 import de.htw.kbe.catalog.service.CatalogService;
-import io.quarkus.security.Authenticated;
+import jakarta.annotation.security.PermitAll;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
@@ -18,7 +18,7 @@ import org.eclipse.microprofile.openapi.annotations.tags.Tag;
  */
 @Path("/api/providers")
 @Produces(MediaType.APPLICATION_JSON)
-@Authenticated
+@PermitAll
 @Tag(name = "catalog")
 public class ProviderResource {
 

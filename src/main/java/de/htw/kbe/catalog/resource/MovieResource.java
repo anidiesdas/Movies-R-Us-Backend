@@ -7,7 +7,7 @@ import de.htw.kbe.catalog.dto.ProvidersResponse;
 import de.htw.kbe.catalog.service.CatalogService;
 import de.htw.kbe.common.InvalidInputException;
 import de.htw.kbe.common.dto.PageResponse;
-import io.quarkus.security.Authenticated;
+import jakarta.annotation.security.PermitAll;
 import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
@@ -25,7 +25,7 @@ import org.eclipse.microprofile.openapi.annotations.tags.Tag;
  */
 @Path("/api/movies")
 @Produces(MediaType.APPLICATION_JSON)
-@Authenticated
+@PermitAll
 @Tag(name = "catalog", description = "Filme, Filmreihen und Streaming-Anbieter (Daten von TMDB)")
 public class MovieResource {
 

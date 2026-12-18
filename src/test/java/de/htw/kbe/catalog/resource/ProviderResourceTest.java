@@ -18,8 +18,8 @@ class ProviderResourceTest {
     private static final String PROVIDERS = "/api/providers";
 
     @Test
-    void list_withoutToken_returnsUnauthorized() {
-        given().when().get(PROVIDERS).then().statusCode(401);
+    void list_withoutToken_isPublic() {
+        given().queryParam("country", "DE").when().get(PROVIDERS).then().statusCode(200).body("$", hasSize(2));
     }
 
     @Test

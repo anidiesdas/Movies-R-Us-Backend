@@ -247,7 +247,7 @@ Die Dokumentation erzeugt SmallRye OpenAPI automatisch aus den Resources:
 - Health-Check: `http://localhost:8080/q/health`
 - Status für das Frontend: `http://localhost:8080/api/status`
 
-Endpunkte je Modul. Umgesetzt sind bisher `auth`, `user`, `catalog` und `group` (ohne Vorschläge); alle Endpunkte außer Registrieren, Anmelden, Erneuern, Abmelden und `/api/status` brauchen ein JWT im Header `Authorization: Bearer …`.
+Endpunkte je Modul. Umgesetzt sind bisher `auth`, `user`, `catalog` und `group` (ohne Vorschläge); der Katalog (alle `catalog`-Endpunkte), Registrieren, Anmelden, Erneuern, Abmelden und `/api/status` sind ohne Anmeldung erreichbar; alle anderen Endpunkte brauchen ein JWT im Header `Authorization: Bearer …`.
 
 | Modul | Methode | Pfad | Zweck |
 |---|---|---|---|
@@ -423,7 +423,7 @@ Fortschritt soll sich wie ein Spiel anfühlen, ohne Druck und ohne Käufe.
 
 ## Rechtekonzept
 
-- Alle Endpunkte außer Registrierung und Login verlangen ein gültiges JWT (`@Authenticated` bzw. `@RolesAllowed`).
+- Der Katalog (Suche, Listen, Details, Trailer, Anbieter, Filmreihen) ist öffentlich (`@PermitAll`), damit man die Seite wie bei TMDB oder IMDb auch ohne Konto nutzen kann. Alle Endpunkte mit eigenen Daten oder Gruppen verlangen ein gültiges JWT (`@Authenticated` bzw. `@RolesAllowed`).
 - Nutzer sehen und ändern nur ihre eigenen Einträge.
 - In Gruppen gibt es die Rollen **Admin** und **Mitglied**. Nur Admins verwalten Mitglieder, nehmen Filmvorschläge an und setzen den Wertungsmodus; das prüft der Group-Service.
 - Swipes, Duelle und das Geschmacksprofil sind privat. Gruppen sehen nur den Geschmacks-Match in Prozent.

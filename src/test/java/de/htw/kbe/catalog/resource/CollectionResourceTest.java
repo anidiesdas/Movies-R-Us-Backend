@@ -18,8 +18,9 @@ class CollectionResourceTest {
     private static final String COLLECTION = "/api/collections/{id}";
 
     @Test
-    void get_withoutToken_returnsUnauthorized() {
-        given().when().get(COLLECTION, TmdbWireMock.COLLECTION_ID).then().statusCode(401);
+    void get_withoutToken_isPublic() {
+        given().when().get(COLLECTION, TmdbWireMock.COLLECTION_ID)
+                .then().statusCode(200).body("name", equalTo("Star Wars Collection"));
     }
 
     @Test
