@@ -43,6 +43,13 @@ public interface MoviesRusConfig {
     Group group();
 
     /**
+     * Einstellungen für die eigene Filmliste.
+     *
+     * @return Einstellungen der Filmliste
+     */
+    Entry entry();
+
+    /**
      * Einstellungen für den Kalenderabgleich.
      *
      * @return Kalendereinstellungen
@@ -161,6 +168,35 @@ public interface MoviesRusConfig {
          */
         @WithDefault("8")
         int inviteCodeLength();
+    }
+
+    /** Eigene Filmliste. */
+    interface Entry {
+
+        /**
+         * Einträge je Seite, wenn die Anfrage keine Größe nennt.
+         *
+         * @return Anzahl Einträge
+         */
+        @WithDefault("20")
+        int pageSize();
+
+        /**
+         * Größte erlaubte Seite.
+         *
+         * @return Anzahl Einträge
+         */
+        @WithDefault("100")
+        int maxPageSize();
+
+        /**
+         * So viele Sekunden darf ein Gesehen-Zeitpunkt in der Zukunft liegen, weil Uhren von Geräten leicht
+         * abweichen.
+         *
+         * @return Sekunden
+         */
+        @WithDefault("120")
+        int clockSkewSeconds();
     }
 
     /** Zugangsdaten für Google Calendar und Microsoft Graph. */
