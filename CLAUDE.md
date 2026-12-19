@@ -145,6 +145,7 @@ Für diese Detailfragen gibt es keine Vorgabe aus dem Team. **Nicht nachfragen, 
 | Film als gesehen eintragen | 10 | einmal pro Film, kein Tageslimit |
 | Film bewerten | 5 | einmal pro Film |
 | Film erneut gesehen | 2 | je erneutem Sehen |
+| Avatar erstellen (Onboarding) | 25 | einmalig, beim ersten Speichern |
 | Onboarding abschließen | 50 | einmalig |
 | Swipe | 1 | höchstens 50 pro Tag |
 | Duell | 2 | höchstens 40 pro Tag |
@@ -272,3 +273,4 @@ Nach jedem abgeschlossenen Meilenstein hier abhaken.
 - **Erfahrungspunkte über Events:** `EntryService` feuert `EntryChangedEvent` und `EntryDeletedEvent` (`de.htw.kbe.entry.event`); `XpService` in `gamification` schreibt in derselben Transaktion gut. `ENTRY_WATCHED` und `ENTRY_RATED` haben die ID des Eintrags als `source_ref`. Wechselt ein Eintrag zurück auf die Watchlist oder verliert er die Bewertung, bleiben die Punkte; erst Löschen zieht sie ab. Auf Wunsch des Teams gibt es für gesehene Filme kein Tageslimit. `ENTRY_REWATCHED` (2 XP) hat `<Eintrag-ID>:<Nummer des erneuten Sehens>` als `source_ref`; Löschen entfernt auch diese Gutschriften.
 - **Migrationsnummern:** `V5__erfahrungspunkte.sql` kam vor den übrigen geplanten Skripten; diese bekommen jeweils die nächste freie Nummer statt fester Nummern.
 - **Optimistic Locking:** `PUT` braucht die zuletzt gelesene `version`. Weicht sie ab oder ändert ein zweites Gerät gleichzeitig, antwortet der Service mit `409` statt dem allgemeinen Fehler.
+- **Avatar mit XP im Onboarding:** `PUT /api/me/avatar` speichert ein Teil je Kategorie (Zubehör freiwillig) als JSON in `avatars.parts`; `GET` antwortet `404`, solange es keinen gibt. Der erste gespeicherte Avatar bringt einmalig 25 XP (`AVATAR_CREATED`, `source_ref` `avatar`, `moviesrus.xp.avatar-created`); die Antwort nennt sie in `xpAwarded`, damit das Frontend „+25 XP“ zeigen kann. Erlaubt sind das Starter-Set und Level-Belohnungen ab ihrem Level; Teile für Abzeichen und Challenges sind bis Meilenstein 8 gesperrt (`400`, „Dieses Teil ist noch nicht freigeschaltet.“). `V7__avatar_und_cosmetics.sql` legt `cosmetics` mit dem Starter-Set (22 Teile) und drei ersten Level-Belohnungen an; `user_cosmetics` folgt mit den Abzeichen. JSON-Spalten nutzen Jackson ohne die REST-Einstellungen (`quarkus.hibernate-orm.mapping.format.global=ignore`).

@@ -59,6 +59,35 @@ public class XpService {
     }
 
     /**
+     * Aktuelles Level einer Person.
+     *
+     * @param userId Person
+     * @return Level ab 1
+     */
+    @Transactional
+    public int level(long userId) {
+        return levelFor(events.totalPoints(userId), config.xp().levelStep(), config.xp().maxLevel());
+    }
+
+    /**
+     * Schreibt Punkte gut, wenn es für diese Quelle und Referenz noch keine Gutschrift gibt.
+     *
+     * @param userId Person
+     * @param source Quelle
+     * @param ref    Referenz innerhalb der Quelle
+     * @param points Punkte
+     * @return gutgeschriebene Punkte, 0 wenn schon gutgeschrieben
+     */
+    @Transactional
+    public int awardOnce(long userId, XpSource source, String ref, int points) {
+        if (events.exists(userId, source, ref)) {
+            return 0;
+        }
+        award(userId, source, ref, points);
+        return points;
+    }
+
+    /**
      * Schreibt Punkte für einen gesehenen, bewerteten oder erneut gesehenen Film gut. Gesehen und bewertet
      * zählen je Eintrag einmal, erneutes Sehen je Nummer des erneuten Sehens einmal.
      *

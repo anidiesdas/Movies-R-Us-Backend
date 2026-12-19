@@ -10,5 +10,7 @@ public enum XpSource {
     /** Film zum ersten Mal bewertet; Referenz ist die ID des Eintrags. */
     ENTRY_RATED,
     /** Film erneut gesehen; Referenz ist die ID des Eintrags und die Nummer des erneuten Sehens, z. B. {@code 12:2}. */
-    ENTRY_REWATCHED
+    ENTRY_REWATCHED,
+    /** Ersten Avatar gespeichert (Onboarding); Referenz ist immer {@code avatar}. */
+    AVATAR_CREATED
 }

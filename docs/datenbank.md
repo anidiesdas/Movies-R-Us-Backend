@@ -52,7 +52,9 @@ Die Datenbank im Dev-Modus lässt sich in der Dev UI unter `http://localhost:808
 
 | Tabelle | Inhalt | Wichtige Regeln |
 |---|---|---|
-| `xp_events` | Jede Gutschrift von Erfahrungspunkten mit Quelle (`ENTRY_WATCHED`, `ENTRY_RATED`, `ENTRY_REWATCHED`) und Referenz (ID des Eintrags, beim erneuten Sehen `ID:Nummer`) | eindeutig je `user_id` + `source` + `source_ref`, so zählt jede Quelle nur einmal; `points` ≥ 0; wird ein Eintrag gelöscht, verschwinden seine Gutschriften. Summe und Level unter `/api/me/progress` |
+| `xp_events` | Jede Gutschrift von Erfahrungspunkten mit Quelle (`ENTRY_WATCHED`, `ENTRY_RATED`, `ENTRY_REWATCHED`) und Referenz (ID des Eintrags, beim erneuten Sehen `ID:Nummer`) | eindeutig je `user_id` + `source` + `source_ref`, so zählt jede Quelle nur einmal; `points` ≥ 0; wird ein Eintrag gelöscht, verschwinden seine Gutschriften. Summe und Level unter `/api/me/progress`. `AVATAR_CREATED` (Referenz `avatar`) gibt es einmal für den ersten Avatar |
+| `cosmetics` | Teile für den Avatar mit Kategorie, Seltenheit und Art der Freischaltung (`STARTER`, `LEVEL`, `BADGE`, `CHALLENGE`) | Seed in `V7`: Starter-Set mit 22 Teilen und erste Level-Belohnungen; `key` eindeutig; wird nur gelesen |
+| `avatars` | Auswahl der Teile je Kategorie als JSON (`parts`) | eindeutig je `user_id`; nur freigeschaltete Teile; wird mit dem Konto gelöscht |
 
 ## ER-Diagramm
 
@@ -61,6 +63,7 @@ erDiagram
     users ||--o{ refresh_tokens : "hat"
     users ||--o{ entries : "führt"
     users ||--o{ xp_events : "sammelt"
+    users ||--o| avatars : "hat"
     users ||--o{ group_members : "ist"
     groups ||--o{ group_members : "hat"
     groups ||--o{ group_movies : "hat"
@@ -116,6 +119,22 @@ erDiagram
         text source
         text source_ref
         integer points
+        timestamptz created_at
+    }
+    avatars {
+        bigint id PK
+        bigint user_id FK
+        jsonb parts
+        timestamptz updated_at
+        timestamptz created_at
+    }
+    cosmetics {
+        bigint id PK
+        text key
+        text category
+        text rarity
+        text unlock_type
+        integer unlock_value
         timestamptz created_at
     }
     groups {

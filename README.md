@@ -211,8 +211,9 @@ src/main/resources/db/migration/
 ├── V4__eintraege_mit_zeitpunkt.sql  entries: watched_at mit Uhrzeit (von V6 zurückgenommen)  (umgesetzt)
 ├── V5__erfahrungspunkte.sql         xp_events                                              (umgesetzt)
 ├── V6__eintraege_nur_datum.sql      entries: watched_on nur mit Datum                      (umgesetzt)
+├── V7__avatar_und_cosmetics.sql     avatars, cosmetics mit Starter-Set                     (umgesetzt)
 ├── V…__discovery.sql                swipes, taste_profiles, duels, duel_ratings, trailer_signals, match_sessions
-├── V…__gamification.sql             avatars, cosmetics, user_cosmetics, timeline_highlights, badges, challenges, quiz_results
+├── V…__gamification.sql             user_cosmetics, timeline_highlights, badges, challenges, quiz_results
 ├── V…__statistiken.sql              recaps
 └── V…__events_und_kalender.sql      events, event_rsvps, availabilities, calendar_connections, calendar_feed_tokens
 ```
@@ -410,11 +411,11 @@ Ein Laptop oder Fernseher zeigt Gruppen-Match oder Poster-Quiz groß an; alle st
 
 Fortschritt soll sich wie ein Spiel anfühlen, ohne Druck und ohne Käufe.
 
-- **Erfahrungspunkte (XP):** Fast jede Aktion bringt Punkte, z. B. Film eintragen, bewerten, Onboarding abschließen, Challenge schaffen, Quiz gewinnen, an einem Filmabend teilnehmen. Jede Gutschrift ist ein Eintrag in `xp_events` mit Quelle; dieselbe Quelle zählt nur einmal. Wer einen Eintrag löscht, verliert dessen Punkte wieder. Tageslimits verhindern Punktesammeln durch Massen-Swipes.
+- **Erfahrungspunkte (XP):** Fast jede Aktion bringt Punkte, z. B. Film eintragen, bewerten, im Onboarding den ersten Avatar erstellen (25 XP) und das Onboarding abschließen, Challenge schaffen, Quiz gewinnen, an einem Filmabend teilnehmen. Jede Gutschrift ist ein Eintrag in `xp_events` mit Quelle; dieselbe Quelle zählt nur einmal. Wer einen Eintrag löscht, verliert dessen Punkte wieder. Tageslimits verhindern Punktesammeln durch Massen-Swipes.
 - **Level:** Aus der XP-Summe ergibt sich das Level. Die Schwellen werden nach oben hin größer (siehe `CLAUDE.md`).
 - **Spielfeld:** Jedes Level ist ein Feld auf einem Spielbrett, das die Person entlangläuft. Alle 10 Level beginnt eine neue **Welt** (z. B. Kinosaal, Autokino, Filmstudio, Festival). Jedes fünfte Feld ist ein Belohnungsfeld.
 - **Timeline-Highlights:** Besondere Momente werden als Markierung an dem Feld gespeichert, auf dem die Person gerade stand, z. B. der erste Film, der 100. Film, ein neues Abzeichen, der erste Filmabend oder ein Rückblick. So zeigt das Spielfeld gleichzeitig die eigene Film-Geschichte.
-- **Avatar:** Jede Person stellt sich einen Avatar aus Teilen zusammen (Grundform, Hautton, Frisur, Outfit, Accessoire, Hintergrund, Rahmen). Gespeichert wird nur die Auswahl als JSON; gezeichnet wird im Frontend.
+- **Avatar:** Jede Person stellt sich einen Avatar aus Teilen zusammen (Grundform, Hautton, Frisur, Outfit, Accessoire, Hintergrund, Rahmen). Gespeichert wird nur die Auswahl als JSON; gezeichnet wird im Frontend. Erlaubt sind das Starter-Set und freigeschaltete Teile; gesperrte Teile lassen sich nicht speichern.
 - **Cosmetics:** Zusätzliche Teile werden durch Level, Abzeichen und Challenges freigeschaltet. Das Backend prüft beim Speichern, dass nur freigeschaltete Teile verwendet werden. Ein Starter-Set ist von Anfang an frei.
 - **Sichtbarkeit:** Avatar und Level sehen auch die Mitglieder der eigenen Gruppen, z. B. in der Mitgliederliste, im Gruppen-Match und im Großbild-Modus. XP-Details und Timeline bleiben privat.
 
