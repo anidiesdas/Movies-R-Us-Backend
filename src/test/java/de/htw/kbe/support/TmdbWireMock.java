@@ -58,6 +58,7 @@ public class TmdbWireMock implements QuarkusTestResourceLifecycleManager {
         server = new WireMockServer(wireMockConfig().dynamicPort());
         server.start();
         stubJson("/search/movie", "tmdb-search.json");
+        stubJson("/search/person", "tmdb-search-person.json");
         stubJson("/trending/movie/week", "tmdb-trending.json");
         stubJson("/movie/popular", "tmdb-trending.json");
         stubJson(MOVIE + MOVIE_ID, "tmdb-movie.json");

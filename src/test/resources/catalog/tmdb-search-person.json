@@ -1,0 +1,29 @@
+{
+  "page": 1,
+  "results": [
+    {
+      "id": 525,
+      "name": "Christopher Nolan",
+      "known_for_department": "Directing",
+      "profile_path": "/nolan.jpg",
+      "popularity": 12.5,
+      "known_for": [
+        { "id": 157336, "media_type": "movie", "title": "Interstellar" },
+        { "id": 1399, "media_type": "tv", "name": "Eine Serie" },
+        { "id": 27205, "media_type": "movie", "title": "Inception" },
+        { "id": 155, "media_type": "movie", "title": "The Dark Knight" },
+        { "id": 49026, "media_type": "movie", "title": "The Dark Knight Rises" }
+      ]
+    },
+    {
+      "id": 999,
+      "name": "Person ohne Foto",
+      "known_for_department": "Acting",
+      "profile_path": null,
+      "popularity": 0.6,
+      "known_for": []
+    }
+  ],
+  "total_pages": 1,
+  "total_results": 2
+}

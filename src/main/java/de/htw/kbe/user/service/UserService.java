@@ -7,6 +7,7 @@ import de.htw.kbe.common.UnauthenticatedException;
 import de.htw.kbe.common.config.MoviesRusConfig;
 import de.htw.kbe.user.dto.AccountRules;
 import de.htw.kbe.user.dto.UserResponse;
+import de.htw.kbe.user.dto.UserSummaryResponse;
 import de.htw.kbe.user.dto.UserUpdateRequest;
 import de.htw.kbe.user.entity.User;
 import de.htw.kbe.user.event.UserDeletionRequestedEvent;
@@ -40,6 +41,9 @@ public class UserService {
 
     private static final Logger LOG = Logger.getLogger(UserService.class);
     private static final String NOT_FOUND = "Dieses Konto gibt es nicht.";
+    private static final int MIN_SEARCH_LENGTH = 2;
+    private static final int MAX_SEARCH_RESULTS = 20;
+    private static final String SEARCH_CHARACTERS = "[a-z0-9._]+";
     private static final String WRONG_PASSWORD = "Das Passwort ist falsch.";
 
     private final UserRepository users;
@@ -210,6 +214,27 @@ public class UserService {
     public boolean isUsernameAvailable(String username) {
         String name = normalizeUsername(username);
         return name.matches(AccountRules.USERNAME_PATTERN) && users.findByUsername(name).isEmpty();
+    }
+
+    /**
+     * Sucht Personen nach Nutzernamen, z. B. um Freunde zu finden. Ein @ vor dem Suchbegriff wird ignoriert;
+     * Begriffe unter {@value #MIN_SEARCH_LENGTH} Zeichen oder mit unerlaubten Zeichen ergeben keine Treffer.
+     *
+     * @param query Suchbegriff
+     * @return bis zu {@value #MAX_SEARCH_RESULTS} Treffer, Namen mit diesem Anfang zuerst
+     */
+    @Transactional
+    public List<UserSummaryResponse> searchUsers(String query) {
+        String term = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
+        if (term.startsWith("@")) {
+            term = term.substring(1);
+        }
+        if (term.length() < MIN_SEARCH_LENGTH || !term.matches(SEARCH_CHARACTERS)) {
+            return List.of();
+        }
+        return users.searchByUsername(term, MAX_SEARCH_RESULTS).stream()
+                .map(user -> new UserSummaryResponse(user.getId(), user.getUsername()))
+                .toList();
     }
 
     /**
