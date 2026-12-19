@@ -22,6 +22,14 @@ public interface MoviesRusConfig {
     String publicUrl();
 
     /**
+     * Zeitzone für Tagesgrenzen, z. B. Tageslimits bei Erfahrungspunkten.
+     *
+     * @return IANA-Name der Zeitzone
+     */
+    @WithDefault("Europe/Berlin")
+    String timeZone();
+
+    /**
      * Einstellungen für Anmeldung und Konten.
      *
      * @return Kontoeinstellungen
@@ -48,6 +56,13 @@ public interface MoviesRusConfig {
      * @return Einstellungen der Filmliste
      */
     Entry entry();
+
+    /**
+     * Erfahrungspunkte und Level.
+     *
+     * @return XP-Einstellungen
+     */
+    Xp xp();
 
     /**
      * Einstellungen für den Kalenderabgleich.
@@ -197,6 +212,50 @@ public interface MoviesRusConfig {
          */
         @WithDefault("120")
         int clockSkewSeconds();
+    }
+
+    /** Erfahrungspunkte je Aktion, Tageslimits und Level. */
+    interface Xp {
+
+        /**
+         * Punkte für einen Film, der als gesehen eingetragen wird.
+         *
+         * @return XP
+         */
+        @WithDefault("10")
+        int entryWatched();
+
+        /**
+         * So viele gesehene Filme pro Tag bringen Punkte; weitere zählen mit 0 XP.
+         *
+         * @return Anzahl Filme
+         */
+        @WithDefault("20")
+        int entryWatchedDailyLimit();
+
+        /**
+         * Punkte für die erste Bewertung eines Films.
+         *
+         * @return XP
+         */
+        @WithDefault("5")
+        int entryRated();
+
+        /**
+         * Faktor der Level-Formel: Level {@code n} braucht {@code levelStep × n × (n − 1)} XP.
+         *
+         * @return XP
+         */
+        @WithDefault("50")
+        int levelStep();
+
+        /**
+         * Höchstes Level.
+         *
+         * @return Level
+         */
+        @WithDefault("100")
+        int maxLevel();
     }
 
     /** Zugangsdaten für Google Calendar und Microsoft Graph. */

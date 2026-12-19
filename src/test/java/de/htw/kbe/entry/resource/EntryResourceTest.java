@@ -41,6 +41,11 @@ class EntryResourceTest {
     private static final String WATCHED = "WATCHED";
     private static final String WATCHLIST = "WATCHLIST";
     private static final String ITEMS = "items";
+    private static final String REWATCH = ENTRY + "/rewatch";
+    private static final String COLLECTION = ENTRIES + "/collection";
+    private static final String COLLECTION_ID = "collectionId";
+    private static final String REWATCH_COUNT = "rewatchCount";
+    private static final String CREATED = "created";
 
     private String token;
 
@@ -229,6 +234,107 @@ class EntryResourceTest {
     @Test
     void list_withInvalidSize_returnsBadRequest() {
         as(token).queryParam("size", 0).when().get(ENTRIES).then().statusCode(400);
+    }
+
+    @Test
+    void rewatch_watchedEntry_countsUpAndMovesWatchedAtToLatest() {
+        String first = "2026-01-02T20:00:00Z";
+        String second = "2026-06-01T21:30:00Z";
+        long id = createWith(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHED, WATCHED_AT, first))
+                .then().statusCode(201).extract().<Integer>path(ID).longValue();
+
+        rewatch(id, Map.of(WATCHED_AT, second, VERSION, 0))
+
+                .then().statusCode(200)
+                .body(REWATCH_COUNT, equalTo(1))
+                .body(WATCHED_AT, equalTo(second))
+                .body(VERSION, equalTo(1));
+    }
+
+    @Test
+    void rewatch_withEarlierTime_keepsLatestWatchedAt() {
+        String latest = "2026-06-01T21:30:00Z";
+        long id = createWith(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHED, WATCHED_AT, latest))
+                .then().statusCode(201).extract().<Integer>path(ID).longValue();
+
+        rewatch(id, Map.of(WATCHED_AT, "2025-01-01T20:00:00Z", VERSION, 0))
+
+                .then().statusCode(200).body(REWATCH_COUNT, equalTo(1)).body(WATCHED_AT, equalTo(latest));
+    }
+
+    @Test
+    void rewatch_twiceWithSameVersion_returnsConflict() {
+        long id = create(WATCHED).<Integer>path(ID).longValue();
+        rewatch(id, Map.of(VERSION, 0)).then().statusCode(200);
+
+        rewatch(id, Map.of(VERSION, 0)).then().statusCode(409);
+    }
+
+    @Test
+    void rewatch_watchlistEntry_returnsBadRequest() {
+        long id = create(WATCHLIST).<Integer>path(ID).longValue();
+
+        rewatch(id, Map.of(VERSION, 0)).then().statusCode(400);
+    }
+
+    @Test
+    void rewatch_inFuture_returnsBadRequest() {
+        long id = create(WATCHED).<Integer>path(ID).longValue();
+        String tomorrow = Instant.now().plus(1, ChronoUnit.DAYS).toString();
+
+        rewatch(id, Map.of(WATCHED_AT, tomorrow, VERSION, 0)).then().statusCode(400);
+    }
+
+    @Test
+    void rewatch_foreignEntry_returnsNotFound() {
+        long id = create(WATCHED).<Integer>path(ID).longValue();
+
+        as(TestAccounts.accessToken()).contentType(ContentType.JSON).body(Map.of(VERSION, 0))
+                .when().post(REWATCH, id).then().statusCode(404);
+    }
+
+    @Test
+    void markCollection_newParts_createsOneEntryPerReleasedPart() {
+        markCollection()
+
+                .then().statusCode(200)
+                .body("name", equalTo("Star Wars Collection"))
+                .body(CREATED, equalTo(2))
+                .body("skipped", equalTo(1))
+                .body("entries.tmdbId", contains((int) TmdbWireMock.COLLECTION_PART_ID,
+                        (int) TmdbWireMock.COLLECTION_SECOND_PART_ID))
+                .body("entries.status", contains(WATCHED, WATCHED));
+    }
+
+    @Test
+    void markCollection_twice_createsNoDuplicates() {
+        markCollection().then().statusCode(200);
+
+        markCollection().then().statusCode(200).body(CREATED, equalTo(0)).body("unchanged", equalTo(2));
+        as(token).queryParam(STATUS, WATCHED).when().get(ENTRIES).then().body(ITEMS, hasSize(2));
+    }
+
+    @Test
+    void markCollection_partOnWatchlist_switchesItToWatched() {
+        createWith(Map.of(TMDB_ID, TmdbWireMock.COLLECTION_PART_ID, STATUS, WATCHLIST)).then().statusCode(201);
+
+        markCollection().then().statusCode(200).body(CREATED, equalTo(1)).body("updated", equalTo(1));
+        as(token).queryParam(STATUS, WATCHLIST).when().get(ENTRIES).then().body(ITEMS, hasSize(0));
+    }
+
+    @Test
+    void markCollection_unknownCollection_returnsNotFound() {
+        as(token).contentType(ContentType.JSON).body(Map.of(COLLECTION_ID, TmdbWireMock.UNKNOWN_ID))
+                .when().post(COLLECTION).then().statusCode(404);
+    }
+
+    private Response markCollection() {
+        return as(token).contentType(ContentType.JSON).body(Map.of(COLLECTION_ID, TmdbWireMock.COLLECTION_ID))
+                .when().post(COLLECTION);
+    }
+
+    private Response rewatch(long id, Map<String, Object> body) {
+        return as(token).contentType(ContentType.JSON).body(body).when().post(REWATCH, id);
     }
 
     private ExtractableResponse<Response> create(String status) {

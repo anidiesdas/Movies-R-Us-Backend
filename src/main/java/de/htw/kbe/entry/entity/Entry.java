@@ -123,6 +123,18 @@ public class Entry {
         return rewatchCount;
     }
 
+    /**
+     * Merkt, dass der Film nochmal gesehen wurde. Der Gesehen-Zeitpunkt ist danach das letzte Schauen.
+     *
+     * @param at Zeitpunkt des erneuten Schauens
+     */
+    public void markRewatched(Instant at) {
+        rewatchCount++;
+        if (watchedAt == null || at.isAfter(watchedAt)) {
+            watchedAt = at;
+        }
+    }
+
     public List<String> getTags() {
         return tags;
     }

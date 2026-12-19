@@ -35,6 +35,12 @@ public class TmdbWireMock implements QuarkusTestResourceLifecycleManager {
     /** Filmreihe aus den Testdaten. */
     public static final long COLLECTION_ID = 10L;
 
+    /** Erster Teil der Filmreihe {@link #COLLECTION_ID}. */
+    public static final long COLLECTION_PART_ID = 11L;
+
+    /** Zweiter erschienener Teil der Filmreihe {@link #COLLECTION_ID}; ein dritter hat kein Datum. */
+    public static final long COLLECTION_SECOND_PART_ID = 1891L;
+
     /** Lesezugriffs-Token, das die Tests verwenden; kein echter Schlüssel. */
     public static final String TOKEN = "header.payload.signature";
 
@@ -63,6 +69,8 @@ public class TmdbWireMock implements QuarkusTestResourceLifecycleManager {
         stubJson(MOVIE + MOVIE_ID, "tmdb-movie.json");
         stubJson(MOVIE + MOVIE_ID + "/watch/providers", "tmdb-providers.json");
         stubJson("/collection/" + COLLECTION_ID, "tmdb-collection.json");
+        stubJson(MOVIE + COLLECTION_PART_ID, "tmdb-movie-11.json");
+        stubJson(MOVIE + COLLECTION_SECOND_PART_ID, "tmdb-movie-1891.json");
         stubJson("/watch/providers/movie", "tmdb-provider-catalog.json");
         server.stubFor(get(urlPathMatching(MOVIE + UNKNOWN_ID + ".*"))
                 .willReturn(aResponse().withStatus(404).withHeader(CONTENT_TYPE, JSON)
