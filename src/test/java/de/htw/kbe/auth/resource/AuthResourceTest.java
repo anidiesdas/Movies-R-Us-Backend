@@ -14,8 +14,10 @@ import io.quarkus.test.common.TestResourceScope;
 import io.quarkus.test.common.WithTestResource;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
+import io.restassured.response.ValidatableResponse;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -24,8 +26,10 @@ import org.junit.jupiter.api.Test;
 @WithTestResource(value = TmdbWireMock.class, scope = TestResourceScope.GLOBAL)
 class AuthResourceTest {
 
-    private static final String DISPLAY_NAME = "displayName";
+    private static final String USERNAME = "username";
     private static final String REGISTER = "/api/auth/register";
+    private static final String AVAILABLE = "/api/users/username-available";
+    private static final String AVAILABLE_FIELD = "available";
     private static final String LOGIN = "/api/auth/login";
     private static final String REFRESH = "/api/auth/refresh";
     private static final String LOGOUT = "/api/auth/logout";
@@ -45,7 +49,7 @@ class AuthResourceTest {
 
         String accessToken = given().contentType(ContentType.JSON)
                 .body(Map.of(EMAIL, email.toUpperCase(Locale.ROOT),
-                        PASSWORD, TestAccounts.PASSWORD, DISPLAY_NAME, "Ani"))
+                        PASSWORD, TestAccounts.PASSWORD, USERNAME, TestAccounts.uniqueUsername()))
                 .when().post(REGISTER)
                 .then().statusCode(201)
                 .header("Location", startsWith("http"))
@@ -69,20 +73,70 @@ class AuthResourceTest {
         TestAccounts.register(email);
 
         given().contentType(ContentType.JSON)
-                .body(Map.of(EMAIL, email, PASSWORD, TestAccounts.PASSWORD, DISPLAY_NAME, "Zweite"))
+                .body(Map.of(EMAIL, email, PASSWORD, TestAccounts.PASSWORD, USERNAME, TestAccounts.uniqueUsername()))
                 .when().post(REGISTER)
                 .then().statusCode(409);
     }
 
     @Test
+    void register_withTakenUsername_returnsConflict() {
+        String username = TestAccounts.uniqueUsername();
+        register(TestAccounts.uniqueEmail(), username).statusCode(201);
+
+        register(TestAccounts.uniqueEmail(), username.toUpperCase(Locale.ROOT))
+                .statusCode(409)
+                .body(MESSAGE, equalTo("Dieser Nutzername ist schon vergeben."));
+    }
+
+    @Test
+    void register_withUpperCase_storesLowerCase() {
+        String username = TestAccounts.uniqueUsername();
+
+        register(TestAccounts.uniqueEmail(), username.toUpperCase(Locale.ROOT))
+                .statusCode(201)
+                .body("user." + USERNAME, equalTo(username));
+    }
+
+    @Test
+    void register_withForbiddenCharacters_returnsFieldError() {
+        for (String invalid : List.of("änni", "ani!", "@ani", "ani kino", "a#b€", "josé", ".ani", "ani.",
+                "ani..kino", "an", "a".repeat(31))) {
+            register(TestAccounts.uniqueEmail(), invalid)
+                    .statusCode(400)
+                    .body(FIELDS, hasItem(USERNAME));
+        }
+    }
+
+    @Test
+    void register_withLettersDigitsDotsAndUnderscores_isAllowed() {
+        register(TestAccounts.uniqueEmail(), "film_fan.2026_" + System.nanoTime() % 100_000).statusCode(201);
+    }
+
+    @Test
+    void usernameAvailable_freeTakenAndInvalid_answersWithoutLogin() {
+        String username = TestAccounts.uniqueUsername();
+        given().queryParam(USERNAME, username.toUpperCase(Locale.ROOT)).when().get(AVAILABLE)
+                .then().statusCode(200)
+                .body(USERNAME, equalTo(username))
+                .body(AVAILABLE_FIELD, equalTo(true));
+
+        register(TestAccounts.uniqueEmail(), username).statusCode(201);
+
+        given().queryParam(USERNAME, username).when().get(AVAILABLE)
+                .then().statusCode(200).body(AVAILABLE_FIELD, equalTo(false));
+        given().queryParam(USERNAME, "jürgen").when().get(AVAILABLE)
+                .then().statusCode(200).body(AVAILABLE_FIELD, equalTo(false));
+    }
+
+    @Test
     void register_withShortPasswordAndInvalidEmail_returnsFieldErrors() {
         given().contentType(ContentType.JSON)
-                .body(Map.of(EMAIL, "keine-mail", PASSWORD, "kurz", DISPLAY_NAME, "A"))
+                .body(Map.of(EMAIL, "keine-mail", PASSWORD, "kurz", USERNAME, "A"))
                 .when().post(REGISTER)
                 .then().statusCode(400)
                 .body(FIELDS, hasItem(PASSWORD))
                 .body(FIELDS, hasItem(EMAIL))
-                .body(FIELDS, hasItem(DISPLAY_NAME));
+                .body(FIELDS, hasItem(USERNAME));
     }
 
     @Test
@@ -160,5 +214,12 @@ class AuthResourceTest {
     private static io.restassured.response.Response refresh(String refreshToken) {
         return given().contentType(ContentType.JSON).body(Map.of(REFRESH_TOKEN, refreshToken))
                 .when().post(REFRESH);
+    }
+
+    private static ValidatableResponse register(String email, String username) {
+        return given().contentType(ContentType.JSON)
+                .body(Map.of(EMAIL, email, PASSWORD, TestAccounts.PASSWORD, USERNAME, username))
+                .when().post(REGISTER)
+                .then();
     }
 }

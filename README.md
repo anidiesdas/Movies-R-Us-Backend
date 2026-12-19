@@ -10,7 +10,7 @@ Alle Funktionen sind Pflicht, außer **KI-Funktionen** und **Benachrichtigungen*
 
 | Funktion | Modul | Kurz erklärt |
 |---|---|---|
-| Registrierung und Login | `auth`, `user` | Konto anlegen, Passwort sicher gespeichert (BCrypt), JWT mit Refresh-Token, Profil und eigene Streamingdienste |
+| Registrierung und Login | `auth`, `user` | Konto mit eindeutigem @-Nutzernamen anlegen, Passwort sicher gespeichert (BCrypt), JWT mit Refresh-Token, Profil und eigene Streamingdienste |
 | Onboarding-Swipe | `discovery` | Filmgeschmack in wenigen Minuten per Swipe erfassen, auch ganze Filmreihen |
 | Mitlernendes Geschmacksprofil | `discovery` | Swipes, Bewertungen, Duelle und Trailer-Feed schärfen das Profil laufend, ohne KI |
 | Duell-Bewertung | `discovery` | Extra-Modus: zwei Filme vergleichen, daraus entsteht eine persönliche Rangliste |
@@ -212,6 +212,7 @@ src/main/resources/db/migration/
 ├── V5__erfahrungspunkte.sql         xp_events                                              (umgesetzt)
 ├── V6__eintraege_nur_datum.sql      entries: watched_on nur mit Datum                      (umgesetzt)
 ├── V7__avatar_und_cosmetics.sql     avatars, cosmetics mit Starter-Set                     (umgesetzt)
+├── V8__nutzernamen.sql              users: eindeutiger username statt display_name         (umgesetzt)
 ├── V…__discovery.sql                swipes, taste_profiles, duels, duel_ratings, trailer_signals, match_sessions
 ├── V…__gamification.sql             user_cosmetics, timeline_highlights, badges, challenges, quiz_results
 ├── V…__statistiken.sql              recaps
@@ -259,7 +260,8 @@ Endpunkte je Modul. Umgesetzt sind bisher `auth`, `user`, `catalog` und `group` 
 | auth | `POST` | `/api/auth/login` | Anmelden, JWT und Refresh-Token erhalten |
 | auth | `POST` | `/api/auth/refresh` | Neues JWT mit dem Refresh-Token |
 | auth | `POST` | `/api/auth/logout?all=` | Refresh-Token ungültig machen; mit `all=true` auf allen Geräten |
-| user | `GET`, `PUT` | `/api/me` | Profil, Land und eigene Streamingdienste |
+| user | `GET`, `PUT` | `/api/me` | Profil: Nutzername, Land und eigene Streamingdienste |
+| user | `GET` | `/api/users/username-available?username=` | Prüfen, ob ein Nutzername frei ist (öffentlich, für die Registrierung) |
 | user | `PUT` | `/api/me/password` | Passwort ändern |
 | user | `DELETE` | `/api/me` | Konto und alle eigenen Daten löschen |
 | catalog | `GET` | `/api/movies/search?q=&page=` | Filme suchen (TMDB); unter 2 Zeichen leere Seite ohne TMDB-Aufruf |

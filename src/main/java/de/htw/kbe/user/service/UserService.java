@@ -5,6 +5,7 @@ import de.htw.kbe.common.InvalidInputException;
 import de.htw.kbe.common.ResourceNotFoundException;
 import de.htw.kbe.common.UnauthenticatedException;
 import de.htw.kbe.common.config.MoviesRusConfig;
+import de.htw.kbe.user.dto.AccountRules;
 import de.htw.kbe.user.dto.UserResponse;
 import de.htw.kbe.user.dto.UserUpdateRequest;
 import de.htw.kbe.user.entity.User;
@@ -78,17 +79,21 @@ public class UserService {
      *
      * @param email       E-Mail-Adresse
      * @param password    Passwort im Klartext
-     * @param displayName Anzeigename
+     * @param username    Nutzername, wird klein geschrieben
      * @return das neue Profil
-     * @throws ConflictException wenn es die E-Mail-Adresse schon gibt
+     * @throws ConflictException wenn es die E-Mail-Adresse oder den Nutzernamen schon gibt
      */
     @Transactional
-    public UserResponse register(String email, String password, String displayName) {
+    public UserResponse register(String email, String password, String username) {
         String normalized = normalizeEmail(email);
         if (users.findByEmail(normalized).isPresent()) {
             throw new ConflictException("Mit dieser E-Mail-Adresse gibt es schon ein Konto.");
         }
-        User user = new User(normalized, hasher.hash(password), displayName.trim(), defaultCountry);
+        String name = normalizeUsername(username);
+        if (users.findByUsername(name).isPresent()) {
+            throw new ConflictException(AccountRules.USERNAME_TAKEN_MESSAGE);
+        }
+        User user = new User(normalized, hasher.hash(password), name, defaultCountry);
         users.persist(user);
         users.flush();
         LOG.infof("Registered user %d", user.getId());
@@ -138,16 +143,21 @@ public class UserService {
     }
 
     /**
-     * Ändert Anzeigename, Land und eigene Streamingdienste.
+     * Ändert Nutzername, Land und eigene Streamingdienste.
      *
      * @param userId  Nutzer-ID
      * @param request neue Werte
      * @return geändertes Profil
+     * @throws ConflictException wenn eine andere Person den Nutzernamen schon hat
      */
     @Transactional
     public UserResponse updateProfile(long userId, UserUpdateRequest request) {
         User user = find(userId);
-        user.setDisplayName(request.displayName().trim());
+        String name = normalizeUsername(request.username());
+        if (users.findByUsername(name).filter(other -> !other.getId().equals(user.getId())).isPresent()) {
+            throw new ConflictException(AccountRules.USERNAME_TAKEN_MESSAGE);
+        }
+        user.setUsername(name);
         user.setCountry(request.country());
         user.setStreamingServices(request.streamingServices().stream().distinct().sorted().toArray(Integer[]::new));
         return toResponse(user);
@@ -191,18 +201,41 @@ public class UserService {
     }
 
     /**
-     * Anzeigenamen mehrerer Personen, z. B. für Mitgliederlisten.
+     * Prüft, ob ein Nutzername frei ist, z. B. während der Registrierung.
      *
-     * @param userIds Nutzer-IDs
-     * @return Anzeigename je Nutzer-ID; gelöschte Konten fehlen
+     * @param username gewünschter Nutzername
+     * @return {@code true}, wenn er erlaubt ist und noch niemand ihn hat
      */
     @Transactional
-    public Map<Long, String> findDisplayNames(Collection<Long> userIds) {
+    public boolean isUsernameAvailable(String username) {
+        String name = normalizeUsername(username);
+        return name.matches(AccountRules.USERNAME_PATTERN) && users.findByUsername(name).isEmpty();
+    }
+
+    /**
+     * Nutzernamen mehrerer Personen, z. B. für Mitgliederlisten.
+     *
+     * @param userIds Nutzer-IDs
+     * @return Nutzername je Nutzer-ID; gelöschte Konten fehlen
+     */
+    @Transactional
+    public Map<Long, String> findUsernames(Collection<Long> userIds) {
         if (userIds.isEmpty()) {
             return Map.of();
         }
         return users.list("id in ?1", userIds).stream()
-                .collect(Collectors.toMap(User::getId, User::getDisplayName));
+                .collect(Collectors.toMap(User::getId, User::getUsername));
+    }
+
+    /**
+     * Schreibt einen Nutzernamen so, wie er gespeichert wird: ohne Leerzeichen am Rand, klein. Das @ zeigt nur
+     * die App davor an; in der Eingabe ist es nicht erlaubt.
+     *
+     * @param username Eingabe
+     * @return gespeicherte Form
+     */
+    public static String normalizeUsername(String username) {
+        return username == null ? "" : username.trim().toLowerCase(Locale.ROOT);
     }
 
     private void registerFailedLogin(User user, Instant now) {
@@ -227,7 +260,7 @@ public class UserService {
     private static UserResponse toResponse(User user) {
         List<Integer> services = user.getStreamingServices() == null ? List.of()
                 : Arrays.asList(user.getStreamingServices());
-        return new UserResponse(user.getId(), user.getEmail(), user.getDisplayName(), user.getCountry(),
+        return new UserResponse(user.getId(), user.getEmail(), user.getUsername(), user.getCountry(),
                 List.copyOf(services), user.getCreatedAt());
     }
 }
