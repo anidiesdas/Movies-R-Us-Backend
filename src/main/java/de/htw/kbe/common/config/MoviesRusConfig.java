@@ -22,7 +22,7 @@ public interface MoviesRusConfig {
     String publicUrl();
 
     /**
-     * Zeitzone für Tagesgrenzen, z. B. Tageslimits bei Erfahrungspunkten.
+     * Zeitzone für Tagesgrenzen, z. B. „heute“ beim Gesehen-Datum.
      *
      * @return IANA-Name der Zeitzone
      */
@@ -214,7 +214,7 @@ public interface MoviesRusConfig {
         int clockSkewSeconds();
     }
 
-    /** Erfahrungspunkte je Aktion, Tageslimits und Level. */
+    /** Erfahrungspunkte je Aktion und Level. */
     interface Xp {
 
         /**
@@ -225,13 +225,6 @@ public interface MoviesRusConfig {
         @WithDefault("10")
         int entryWatched();
 
-        /**
-         * So viele gesehene Filme pro Tag bringen Punkte; weitere zählen mit 0 XP.
-         *
-         * @return Anzahl Filme
-         */
-        @WithDefault("20")
-        int entryWatchedDailyLimit();
 
         /**
          * Punkte für die erste Bewertung eines Films.
@@ -240,6 +233,14 @@ public interface MoviesRusConfig {
          */
         @WithDefault("5")
         int entryRated();
+
+        /**
+         * Punkte für jedes erneute Sehen eines Films.
+         *
+         * @return XP
+         */
+        @WithDefault("2")
+        int entryRewatched();
 
         /**
          * Faktor der Level-Formel: Level {@code n} braucht {@code levelStep × n × (n − 1)} XP.
