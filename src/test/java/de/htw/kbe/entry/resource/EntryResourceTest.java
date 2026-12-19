@@ -17,8 +17,8 @@ import io.restassured.http.ContentType;
 import io.restassured.response.ExtractableResponse;
 import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
-import java.time.Instant;
-import java.time.temporal.ChronoUnit;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -35,7 +35,7 @@ class EntryResourceTest {
     private static final String TMDB_ID = "tmdbId";
     private static final String STATUS = "status";
     private static final String RATING = "rating";
-    private static final String WATCHED_AT = "watchedAt";
+    private static final String WATCHED_ON = "watchedOn";
     private static final String TAGS = "tags";
     private static final String VERSION = "version";
     private static final String WATCHED = "WATCHED";
@@ -46,6 +46,8 @@ class EntryResourceTest {
     private static final String COLLECTION_ID = "collectionId";
     private static final String REWATCH_COUNT = "rewatchCount";
     private static final String CREATED = "created";
+
+    private static final ZoneId BERLIN = ZoneId.of("Europe/Berlin");
 
     private String token;
 
@@ -63,7 +65,7 @@ class EntryResourceTest {
                 .then().statusCode(201)
                 .header("Location", matchesPattern(".*/api/me/entries/\\d+"))
                 .body(STATUS, equalTo(WATCHLIST))
-                .body(WATCHED_AT, nullValue())
+                .body(WATCHED_ON, nullValue())
                 .body("createdAt", notNullValue())
                 .body("movie.tmdbId", equalTo((int) TmdbWireMock.MOVIE_ID));
     }
@@ -76,19 +78,19 @@ class EntryResourceTest {
     }
 
     @Test
-    void create_watchedWithTime_keepsDateAndTime() {
-        String watchedAt = "2026-11-02T20:15:00Z";
+    void create_watchedWithDate_keepsDate() {
+        String watchedOn = "2026-11-02";
 
-        createWith(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHED, WATCHED_AT, watchedAt))
+        createWith(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHED, WATCHED_ON, watchedOn))
 
-                .then().statusCode(201).body(WATCHED_AT, equalTo(watchedAt));
+                .then().statusCode(201).body(WATCHED_ON, equalTo(watchedOn));
     }
 
     @Test
-    void create_watchedWithoutTime_usesNow() {
+    void create_watchedWithoutDate_usesToday() {
         createWith(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHED))
 
-                .then().statusCode(201).body(WATCHED_AT, notNullValue());
+                .then().statusCode(201).body(WATCHED_ON, equalTo(LocalDate.now(BERLIN).toString()));
     }
 
     @Test
@@ -109,9 +111,9 @@ class EntryResourceTest {
 
     @Test
     void create_watchedInFuture_returnsBadRequest() {
-        String tomorrow = Instant.now().plus(1, ChronoUnit.DAYS).toString();
+        String tomorrow = LocalDate.now(BERLIN).plusDays(1).toString();
 
-        createWith(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHED, WATCHED_AT, tomorrow))
+        createWith(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHED, WATCHED_ON, tomorrow))
 
                 .then().statusCode(400);
     }
@@ -178,7 +180,7 @@ class EntryResourceTest {
                 .body(ID, equalTo((int) id))
                 .body(STATUS, equalTo(WATCHED))
                 .body(RATING, equalTo(4.5f))
-                .body(WATCHED_AT, notNullValue());
+                .body(WATCHED_ON, notNullValue());
         as(token).when().get(ENTRIES).then().statusCode(200).body(ITEMS, hasSize(1));
         as(token).queryParam(STATUS, WATCHLIST).when().get(ENTRIES).then().body(ITEMS, hasSize(0));
     }
@@ -237,29 +239,29 @@ class EntryResourceTest {
     }
 
     @Test
-    void rewatch_watchedEntry_countsUpAndMovesWatchedAtToLatest() {
-        String first = "2026-01-02T20:00:00Z";
-        String second = "2026-06-01T21:30:00Z";
-        long id = createWith(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHED, WATCHED_AT, first))
+    void rewatch_watchedEntry_countsUpAndMovesDateToLatest() {
+        String first = "2026-01-02";
+        String second = "2026-06-01";
+        long id = createWith(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHED, WATCHED_ON, first))
                 .then().statusCode(201).extract().<Integer>path(ID).longValue();
 
-        rewatch(id, Map.of(WATCHED_AT, second, VERSION, 0))
+        rewatch(id, Map.of(WATCHED_ON, second, VERSION, 0))
 
                 .then().statusCode(200)
                 .body(REWATCH_COUNT, equalTo(1))
-                .body(WATCHED_AT, equalTo(second))
+                .body(WATCHED_ON, equalTo(second))
                 .body(VERSION, equalTo(1));
     }
 
     @Test
-    void rewatch_withEarlierTime_keepsLatestWatchedAt() {
-        String latest = "2026-06-01T21:30:00Z";
-        long id = createWith(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHED, WATCHED_AT, latest))
+    void rewatch_withEarlierDate_keepsLatestDate() {
+        String latest = "2026-06-01";
+        long id = createWith(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHED, WATCHED_ON, latest))
                 .then().statusCode(201).extract().<Integer>path(ID).longValue();
 
-        rewatch(id, Map.of(WATCHED_AT, "2025-01-01T20:00:00Z", VERSION, 0))
+        rewatch(id, Map.of(WATCHED_ON, "2025-01-01", VERSION, 0))
 
-                .then().statusCode(200).body(REWATCH_COUNT, equalTo(1)).body(WATCHED_AT, equalTo(latest));
+                .then().statusCode(200).body(REWATCH_COUNT, equalTo(1)).body(WATCHED_ON, equalTo(latest));
     }
 
     @Test
@@ -280,9 +282,9 @@ class EntryResourceTest {
     @Test
     void rewatch_inFuture_returnsBadRequest() {
         long id = create(WATCHED).<Integer>path(ID).longValue();
-        String tomorrow = Instant.now().plus(1, ChronoUnit.DAYS).toString();
+        String tomorrow = LocalDate.now(BERLIN).plusDays(1).toString();
 
-        rewatch(id, Map.of(WATCHED_AT, tomorrow, VERSION, 0)).then().statusCode(400);
+        rewatch(id, Map.of(WATCHED_ON, tomorrow, VERSION, 0)).then().statusCode(400);
     }
 
     @Test

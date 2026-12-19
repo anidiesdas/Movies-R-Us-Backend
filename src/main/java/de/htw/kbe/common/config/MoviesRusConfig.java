@@ -22,7 +22,7 @@ public interface MoviesRusConfig {
     String publicUrl();
 
     /**
-     * Zeitzone für Tagesgrenzen, z. B. Tageslimits bei Erfahrungspunkten.
+     * Zeitzone für Tagesgrenzen, z. B. „heute“ beim Gesehen-Datum und Tageslimits bei Erfahrungspunkten.
      *
      * @return IANA-Name der Zeitzone
      */
@@ -203,15 +203,6 @@ public interface MoviesRusConfig {
          */
         @WithDefault("100")
         int maxPageSize();
-
-        /**
-         * So viele Sekunden darf ein Gesehen-Zeitpunkt in der Zukunft liegen, weil Uhren von Geräten leicht
-         * abweichen.
-         *
-         * @return Sekunden
-         */
-        @WithDefault("120")
-        int clockSkewSeconds();
     }
 
     /** Erfahrungspunkte je Aktion, Tageslimits und Level. */

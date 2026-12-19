@@ -34,7 +34,7 @@ import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 /**
- * Eigene Filmliste: gesehene Filme und Watchlist, jeweils mit Zeitpunkt. Fremde Einträge antworten mit
+ * Eigene Filmliste: gesehene Filme und Watchlist, gesehene mit Datum. Fremde Einträge antworten mit
  * {@code 404}.
  */
 @Path("/api/me/entries")
@@ -69,7 +69,7 @@ public class EntryResource {
      */
     @GET
     @Operation(summary = "Eigene Einträge lesen",
-            description = "Neueste zuerst: gesehene Filme nach Gesehen-Zeitpunkt, alle anderen nach dem Zeitpunkt "
+            description = "Neueste zuerst: gesehene Filme nach Gesehen-Datum, alle anderen nach dem Zeitpunkt "
                     + "des Speicherns. Mit tmdbId kommt höchstens ein Eintrag zurück.")
     public PageResponse<EntryResponse> list(
             @Parameter(description = "Nur dieser Status") @QueryParam("status") EntryStatus status,
@@ -101,11 +101,11 @@ public class EntryResource {
      */
     @POST
     @Operation(summary = "Film eintragen",
-            description = "Als gesehen, auf die Watchlist oder abgebrochen. Ohne watchedAt gilt bei gesehenen Filmen "
-                    + "der Zeitpunkt des Speicherns.")
+            description = "Als gesehen, auf die Watchlist oder abgebrochen. Ohne watchedOn gilt bei gesehenen Filmen "
+                    + "der Tag des Speicherns.")
     @APIResponse(responseCode = "201", description = "Eingetragen",
             content = @Content(schema = @Schema(implementation = EntryResponse.class)))
-    @APIResponse(responseCode = "400", description = "Bewertung oder Zeitpunkt ungültig")
+    @APIResponse(responseCode = "400", description = "Bewertung oder Datum ungültig")
     @APIResponse(responseCode = "404", description = "TMDB kennt den Film nicht")
     @APIResponse(responseCode = "409", description = "Film ist schon in der Liste")
     @APIResponse(responseCode = "503", description = "TMDB nicht erreichbar")
@@ -124,7 +124,7 @@ public class EntryResource {
     @PUT
     @Path("/{id: \\d+}")
     @Operation(summary = "Eintrag ändern",
-            description = "Ersetzt Status, Bewertung, Zeitpunkt und Tags. Von der Watchlist auf gesehen bleibt es "
+            description = "Ersetzt Status, Bewertung, Datum und Tags. Von der Watchlist auf gesehen bleibt es "
                     + "derselbe Eintrag.")
     @APIResponse(responseCode = "404", description = "Kein eigener Eintrag mit dieser ID")
     @APIResponse(responseCode = "409", description = "Inzwischen auf einem anderen Gerät geändert")
@@ -136,15 +136,15 @@ public class EntryResource {
      * Schon gesehenen Film nochmal gesehen.
      *
      * @param id      ID des Eintrags
-     * @param request Zeitpunkt und Version
+     * @param request Datum und Version
      * @return geänderter Eintrag
      */
     @POST
     @Path("/{id: \\d+}/rewatch")
     @Operation(summary = "Film nochmal gesehen",
-            description = "Zählt rewatchCount hoch und setzt watchedAt auf das letzte Schauen. Es bleibt ein "
+            description = "Zählt rewatchCount hoch und setzt watchedOn auf das letzte Schauen. Es bleibt ein "
                     + "Eintrag; erneutes Sehen bringt keine Erfahrungspunkte für das Eintragen.")
-    @APIResponse(responseCode = "400", description = "Film ist nicht als gesehen eingetragen oder Zeitpunkt "
+    @APIResponse(responseCode = "400", description = "Film ist nicht als gesehen eingetragen oder Datum "
             + "in der Zukunft")
     @APIResponse(responseCode = "404", description = "Kein eigener Eintrag mit dieser ID")
     @APIResponse(responseCode = "409", description = "Inzwischen geändert (z. B. doppelter Klick)")
@@ -155,7 +155,7 @@ public class EntryResource {
     /**
      * Ganze Filmreihe als gesehen markieren.
      *
-     * @param request Filmreihe und optional Zeitpunkt
+     * @param request Filmreihe und optional Datum
      * @return Zählung und Einträge der Teile
      */
     @POST
@@ -163,7 +163,7 @@ public class EntryResource {
     @Operation(summary = "Filmreihe als gesehen markieren",
             description = "Ein Eintrag je erschienenem Teil. Vorhandene Einträge werden nicht doppelt angelegt: "
                     + "Watchlist wechselt auf gesehen, schon gesehene bleiben unverändert.")
-    @APIResponse(responseCode = "400", description = "Zeitpunkt in der Zukunft")
+    @APIResponse(responseCode = "400", description = "Datum in der Zukunft")
     @APIResponse(responseCode = "404", description = "TMDB kennt die Filmreihe nicht")
     @APIResponse(responseCode = "503", description = "TMDB nicht erreichbar")
     public CollectionWatchedResponse markCollectionWatched(@Valid @NotNull CollectionWatchedRequest request) {

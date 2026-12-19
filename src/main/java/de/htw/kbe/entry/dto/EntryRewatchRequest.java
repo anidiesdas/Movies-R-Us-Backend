@@ -1,18 +1,18 @@
 package de.htw.kbe.entry.dto;
 
 import jakarta.validation.constraints.NotNull;
-import java.time.Instant;
+import java.time.LocalDate;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 /**
  * Einen schon gesehenen Film nochmal gesehen.
  *
- * @param watchedAt Zeitpunkt des erneuten Schauens; fehlt er, gilt der Zeitpunkt des Speicherns
+ * @param watchedOn Datum des erneuten Schauens; fehlt es, gilt der Tag des Speicherns
  * @param version   zuletzt gelesene Version des Eintrags, damit ein doppelter Klick nicht zweimal zählt
  */
 @Schema(description = "Film nochmal gesehen", example = """
-        {"watchedAt": "2026-12-18T21:00:00Z", "version": 0}""")
+        {"watchedOn": "2026-12-18", "version": 0}""")
 public record EntryRewatchRequest(
-        Instant watchedAt,
+        LocalDate watchedOn,
         @NotNull(message = EntryRules.REQUIRED_MESSAGE) Long version) {
 }
