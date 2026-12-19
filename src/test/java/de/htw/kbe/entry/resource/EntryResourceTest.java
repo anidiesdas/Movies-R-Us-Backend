@@ -41,6 +41,8 @@ class EntryResourceTest {
     private static final String WATCHED = "WATCHED";
     private static final String WATCHLIST = "WATCHLIST";
     private static final String ITEMS = "items";
+    private static final String REWATCH = ENTRY + "/rewatch";
+    private static final String REWATCH_COUNT = "rewatchCount";
 
     private String token;
 
@@ -229,6 +231,67 @@ class EntryResourceTest {
     @Test
     void list_withInvalidSize_returnsBadRequest() {
         as(token).queryParam("size", 0).when().get(ENTRIES).then().statusCode(400);
+    }
+
+    @Test
+    void rewatch_watchedEntry_countsUpAndMovesWatchedAtToLatest() {
+        String first = "2026-01-02T20:00:00Z";
+        String second = "2026-06-01T21:30:00Z";
+        long id = createWith(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHED, WATCHED_AT, first))
+                .then().statusCode(201).extract().<Integer>path(ID).longValue();
+
+        rewatch(id, Map.of(WATCHED_AT, second, VERSION, 0))
+
+                .then().statusCode(200)
+                .body(REWATCH_COUNT, equalTo(1))
+                .body(WATCHED_AT, equalTo(second))
+                .body(VERSION, equalTo(1));
+    }
+
+    @Test
+    void rewatch_withEarlierTime_keepsLatestWatchedAt() {
+        String latest = "2026-06-01T21:30:00Z";
+        long id = createWith(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHED, WATCHED_AT, latest))
+                .then().statusCode(201).extract().<Integer>path(ID).longValue();
+
+        rewatch(id, Map.of(WATCHED_AT, "2025-01-01T20:00:00Z", VERSION, 0))
+
+                .then().statusCode(200).body(REWATCH_COUNT, equalTo(1)).body(WATCHED_AT, equalTo(latest));
+    }
+
+    @Test
+    void rewatch_twiceWithSameVersion_returnsConflict() {
+        long id = create(WATCHED).<Integer>path(ID).longValue();
+        rewatch(id, Map.of(VERSION, 0)).then().statusCode(200);
+
+        rewatch(id, Map.of(VERSION, 0)).then().statusCode(409);
+    }
+
+    @Test
+    void rewatch_watchlistEntry_returnsBadRequest() {
+        long id = create(WATCHLIST).<Integer>path(ID).longValue();
+
+        rewatch(id, Map.of(VERSION, 0)).then().statusCode(400);
+    }
+
+    @Test
+    void rewatch_inFuture_returnsBadRequest() {
+        long id = create(WATCHED).<Integer>path(ID).longValue();
+        String tomorrow = Instant.now().plus(1, ChronoUnit.DAYS).toString();
+
+        rewatch(id, Map.of(WATCHED_AT, tomorrow, VERSION, 0)).then().statusCode(400);
+    }
+
+    @Test
+    void rewatch_foreignEntry_returnsNotFound() {
+        long id = create(WATCHED).<Integer>path(ID).longValue();
+
+        as(TestAccounts.accessToken()).contentType(ContentType.JSON).body(Map.of(VERSION, 0))
+                .when().post(REWATCH, id).then().statusCode(404);
+    }
+
+    private Response rewatch(long id, Map<String, Object> body) {
+        return as(token).contentType(ContentType.JSON).body(body).when().post(REWATCH, id);
     }
 
     private ExtractableResponse<Response> create(String status) {

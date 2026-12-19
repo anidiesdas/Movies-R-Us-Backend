@@ -10,13 +10,17 @@ import de.htw.kbe.common.config.MoviesRusConfig;
 import de.htw.kbe.common.dto.PageResponse;
 import de.htw.kbe.entry.dto.EntryCreateRequest;
 import de.htw.kbe.entry.dto.EntryResponse;
+import de.htw.kbe.entry.dto.EntryRewatchRequest;
 import de.htw.kbe.entry.dto.EntryRules;
 import de.htw.kbe.entry.dto.EntryStatus;
 import de.htw.kbe.entry.dto.EntryUpdateRequest;
 import de.htw.kbe.entry.entity.Entry;
+import de.htw.kbe.entry.event.EntryChangedEvent;
+import de.htw.kbe.entry.event.EntryDeletedEvent;
 import de.htw.kbe.entry.repository.EntryRepository;
 import io.quarkus.hibernate.orm.panache.PanacheQuery;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Event;
 import jakarta.persistence.OptimisticLockException;
 import jakarta.transaction.Transactional;
 import java.math.BigDecimal;
@@ -33,7 +37,8 @@ import org.jboss.logging.Logger;
  *
  * <p>Jeder Eintrag merkt sich, wann er gespeichert wurde ({@code createdAt}) und bei gesehenen Filmen,
  * wann der Film geschaut wurde ({@code watchedAt}, Datum und Uhrzeit). Fremde Einträge antworten mit
- * {@code 404}, damit niemand erfährt, dass es sie gibt.
+ * {@code 404}, damit niemand erfährt, dass es sie gibt. Jede Änderung feuert ein {@link EntryChangedEvent},
+ * jedes Löschen ein {@link EntryDeletedEvent}; darauf reagieren z. B. die Erfahrungspunkte.
  */
 @ApplicationScoped
 public class EntryService {
@@ -46,12 +51,16 @@ public class EntryService {
     private static final String RATING_ONLY_WATCHED = "Bewerten kannst du nur Filme, die du gesehen hast.";
     private static final String WATCHED_AT_ONLY_WATCHED = "Einen Gesehen-Zeitpunkt gibt es nur bei gesehenen Filmen.";
     private static final String WATCHED_AT_IN_FUTURE = "Der Gesehen-Zeitpunkt darf nicht in der Zukunft liegen.";
+    private static final String REWATCH_ONLY_WATCHED =
+            "Nochmal gesehen geht nur bei Filmen, die du schon als gesehen eingetragen hast.";
     private static final BigDecimal TWO = BigDecimal.valueOf(2);
 
     private final EntryRepository entries;
     private final CatalogService catalog;
     private final MoviesRusConfig config;
     private final Clock clock;
+    private final Event<EntryChangedEvent> changed;
+    private final Event<EntryDeletedEvent> deleted;
 
     /**
      * Erstellt den Service; Quarkus übergibt die Abhängigkeiten.
@@ -60,12 +69,17 @@ public class EntryService {
      * @param catalog Katalog (Filme prüfen und anzeigen)
      * @param config  Einstellungen
      * @param clock   Uhr
+     * @param changed Event für angelegte und geänderte Einträge
+     * @param deleted Event für gelöschte Einträge
      */
-    public EntryService(EntryRepository entries, CatalogService catalog, MoviesRusConfig config, Clock clock) {
+    public EntryService(EntryRepository entries, CatalogService catalog, MoviesRusConfig config, Clock clock,
+            Event<EntryChangedEvent> changed, Event<EntryDeletedEvent> deleted) {
         this.entries = entries;
         this.catalog = catalog;
         this.config = config;
         this.clock = clock;
+        this.changed = changed;
+        this.deleted = deleted;
     }
 
     /**
@@ -127,6 +141,7 @@ public class EntryService {
         entries.persist(entry);
         entries.flush();
         LOG.infof("User %d added movie %d as %s", userId, tmdbId, entry.getStatus());
+        fireChanged(entry);
         return toResponseWith(entry, movie);
     }
 
@@ -145,11 +160,37 @@ public class EntryService {
             throw new ConflictException(CHANGED_ELSEWHERE);
         }
         apply(entry, request.status(), request.rating(), request.watchedAt(), request.tags());
-        try {
-            entries.flush();
-        } catch (OptimisticLockException e) {
-            throw new ConflictException(CHANGED_ELSEWHERE, e);
+        flushOrConflict();
+        fireChanged(entry);
+        return toResponse(entry);
+    }
+
+    /**
+     * Einen schon gesehenen Film nochmal gesehen: zählt {@code rewatchCount} hoch und setzt den
+     * Gesehen-Zeitpunkt auf das letzte Schauen. Es bleibt ein Eintrag, und es gibt keine neuen
+     * Erfahrungspunkte für das Eintragen.
+     *
+     * @param userId  angemeldete Person
+     * @param id      ID des Eintrags
+     * @param request Zeitpunkt und zuletzt gelesene Version
+     * @return geänderter Eintrag
+     */
+    @Transactional
+    public EntryResponse rewatch(long userId, long id, EntryRewatchRequest request) {
+        Entry entry = findOwned(userId, id);
+        if (entry.getVersion() != request.version()) {
+            throw new ConflictException(CHANGED_ELSEWHERE);
         }
+        if (entry.getStatus() != EntryStatus.WATCHED) {
+            throw new InvalidInputException(REWATCH_ONLY_WATCHED);
+        }
+        Instant now = clock.instant();
+        Instant watchedAt = request.watchedAt() == null ? now : request.watchedAt();
+        checkNotInFuture(watchedAt, now);
+        entry.markRewatched(watchedAt);
+        flushOrConflict();
+        LOG.infof("User %d rewatched entry %d", userId, id);
+        fireChanged(entry);
         return toResponse(entry);
     }
 
@@ -162,6 +203,7 @@ public class EntryService {
     @Transactional
     public void delete(long userId, long id) {
         entries.delete(findOwned(userId, id));
+        deleted.fire(new EntryDeletedEvent(userId, id));
         LOG.infof("User %d deleted entry %d", userId, id);
     }
 
@@ -213,8 +255,8 @@ public class EntryService {
             throw new InvalidInputException(WATCHED_AT_ONLY_WATCHED);
         }
         Instant now = clock.instant();
-        if (watchedAt != null && watchedAt.isAfter(now.plusSeconds(config.entry().clockSkewSeconds()))) {
-            throw new InvalidInputException(WATCHED_AT_IN_FUTURE);
+        if (watchedAt != null) {
+            checkNotInFuture(watchedAt, now);
         }
         entry.setTags(normalizeTags(tags));
         entry.setStatus(status);
@@ -226,6 +268,25 @@ public class EntryService {
         } else if (entry.getWatchedAt() == null) {
             entry.setWatchedAt(now);
         }
+    }
+
+    private void checkNotInFuture(Instant watchedAt, Instant now) {
+        if (watchedAt.isAfter(now.plusSeconds(config.entry().clockSkewSeconds()))) {
+            throw new InvalidInputException(WATCHED_AT_IN_FUTURE);
+        }
+    }
+
+    private void flushOrConflict() {
+        try {
+            entries.flush();
+        } catch (OptimisticLockException e) {
+            throw new ConflictException(CHANGED_ELSEWHERE, e);
+        }
+    }
+
+    private void fireChanged(Entry entry) {
+        changed.fire(new EntryChangedEvent(entry.getUserId(), entry.getId(), entry.getTmdbId(), entry.getStatus(),
+                entry.getRating() != null, entry.getRewatchCount()));
     }
 
     private int pageSize(Integer size) {

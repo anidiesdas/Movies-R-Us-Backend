@@ -4,6 +4,7 @@ import de.htw.kbe.common.dto.PageResponse;
 import de.htw.kbe.common.security.CurrentUser;
 import de.htw.kbe.entry.dto.EntryCreateRequest;
 import de.htw.kbe.entry.dto.EntryResponse;
+import de.htw.kbe.entry.dto.EntryRewatchRequest;
 import de.htw.kbe.entry.dto.EntryStatus;
 import de.htw.kbe.entry.dto.EntryUpdateRequest;
 import de.htw.kbe.entry.service.EntryService;
@@ -127,6 +128,26 @@ public class EntryResource {
     @APIResponse(responseCode = "409", description = "Inzwischen auf einem anderen Gerät geändert")
     public EntryResponse update(@PathParam("id") long id, @Valid @NotNull EntryUpdateRequest request) {
         return entries.update(currentUser.id(), id, request);
+    }
+
+    /**
+     * Schon gesehenen Film nochmal gesehen.
+     *
+     * @param id      ID des Eintrags
+     * @param request Zeitpunkt und Version
+     * @return geänderter Eintrag
+     */
+    @POST
+    @Path("/{id: \\d+}/rewatch")
+    @Operation(summary = "Film nochmal gesehen",
+            description = "Zählt rewatchCount hoch und setzt watchedAt auf das letzte Schauen. Es bleibt ein "
+                    + "Eintrag; erneutes Sehen bringt keine Erfahrungspunkte für das Eintragen.")
+    @APIResponse(responseCode = "400", description = "Film ist nicht als gesehen eingetragen oder Zeitpunkt "
+            + "in der Zukunft")
+    @APIResponse(responseCode = "404", description = "Kein eigener Eintrag mit dieser ID")
+    @APIResponse(responseCode = "409", description = "Inzwischen geändert (z. B. doppelter Klick)")
+    public EntryResponse rewatch(@PathParam("id") long id, @Valid @NotNull EntryRewatchRequest request) {
+        return entries.rewatch(currentUser.id(), id, request);
     }
 
     /**
