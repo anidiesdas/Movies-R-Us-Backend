@@ -4,7 +4,6 @@ import de.htw.kbe.gamification.dto.XpSource;
 import de.htw.kbe.gamification.entity.XpEvent;
 import io.quarkus.hibernate.orm.panache.PanacheRepository;
 import jakarta.enterprise.context.ApplicationScoped;
-import java.time.Instant;
 import java.util.Collection;
 
 /**
@@ -26,17 +25,16 @@ public class XpEventRepository implements PanacheRepository<XpEvent> {
     }
 
     /**
-     * Gutschriften mit Punkten aus einer Quelle in einem Zeitraum, z. B. für Tageslimits.
+     * Löscht alle Gutschriften einer Quelle, deren Referenz mit einem Präfix beginnt, z. B. jedes erneute Sehen
+     * eines Eintrags ({@code 12:1}, {@code 12:2} …).
      *
      * @param userId Person
      * @param source Quelle
-     * @param from   Beginn, eingeschlossen
-     * @param to     Ende, ausgeschlossen
-     * @return Anzahl Gutschriften mit mehr als 0 Punkten
+     * @param prefix Anfang der Referenz
+     * @return Anzahl gelöschter Gutschriften
      */
-    public long countRewarded(long userId, XpSource source, Instant from, Instant to) {
-        return count("userId = ?1 and source = ?2 and points > 0 and createdAt >= ?3 and createdAt < ?4",
-                userId, source, from, to);
+    public long deleteByRefPrefix(long userId, XpSource source, String prefix) {
+        return delete("userId = ?1 and source = ?2 and sourceRef like ?3", userId, source, prefix + "%");
     }
 
     /**

@@ -271,8 +271,7 @@ Endpunkte je Modul. Umgesetzt sind bisher `auth`, `user`, `catalog` und `group` 
 | entry | `GET` | `/api/me/entries?status=&tmdbId=&page=&size=` | Eigene Einträge, neueste zuerst; mit `tmdbId` höchstens einer (zeigt in den Filmdetails, ob der Film schon in der Liste ist) |
 | entry | `POST` | `/api/me/entries` | Film eintragen (gesehen mit Datum, Watchlist, abgebrochen); schon vorhanden `409` |
 | entry | `GET`, `PUT`, `DELETE` | `/api/me/entries/{id}` | Eintrag lesen, ändern (mit `version`, sonst `409`) oder löschen; fremde Einträge `404` |
-| entry | `POST` | `/api/me/entries/{id}/rewatch` | Film nochmal gesehen: `rewatchCount` + 1, `watchedOn` wird das letzte Schauen (mit `version`); nur bei `WATCHED` |
-| entry | `POST` | `/api/me/entries/collection` | Alle erschienenen Teile einer Filmreihe als gesehen; vorhandene Einträge werden nicht doppelt angelegt |
+| entry | `POST` | `/api/me/entries/{id}/rewatch` | Film nochmal gesehen: `rewatchCount` + 1 und 2 XP, `watchedOn` wird das letzte Schauen (mit `version`); nur bei `WATCHED` |
 | entry | `POST` | `/api/me/import?source=letterboxd\|imdb\|netflix` | CSV-Datei importieren |
 | entry | `GET` | `/api/me/export` | Eigene Daten als CSV |
 | entry | `POST` | `/api/me/scan` | Erkannte Texte aus einem Foto Filmen zuordnen |
@@ -340,7 +339,7 @@ Fehler werden über `ExceptionMapper` einheitlich als JSON zurückgegeben (Statu
 
 ### Onboarding-Swipe und Geschmacksprofil
 
-Neue Nutzer bekommen Karten mit bekannten Filmen aus vielen Genres und Jahrzehnten. Eine Karte kann auch eine ganze **Filmreihe** sein (TMDB-Collection, im Frontend mit drei Postern); ein Swipe gilt dann für alle Teile.
+Neue Nutzer bekommen Karten mit bekannten Filmen aus vielen Genres und Jahrzehnten. Eine Karte kann auch eine ganze **Filmreihe** sein (TMDB-Collection, im Frontend mit drei Postern); ein Swipe gilt dann für alle Teile. Gemeint ist die genaue Reihe, z. B. nur die Avengers-Filme und nicht das ganze MCU. Filmreihen gibt es nur hier; eine ganze Reihe auf einmal als gesehen markieren lässt sich bewusst nicht.
 
 | Geste | Bedeutung | Wirkung auf das Profil |
 |---|---|---|

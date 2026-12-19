@@ -2,8 +2,6 @@ package de.htw.kbe.entry.resource;
 
 import de.htw.kbe.common.dto.PageResponse;
 import de.htw.kbe.common.security.CurrentUser;
-import de.htw.kbe.entry.dto.CollectionWatchedRequest;
-import de.htw.kbe.entry.dto.CollectionWatchedResponse;
 import de.htw.kbe.entry.dto.EntryCreateRequest;
 import de.htw.kbe.entry.dto.EntryResponse;
 import de.htw.kbe.entry.dto.EntryRewatchRequest;
@@ -150,24 +148,6 @@ public class EntryResource {
     @APIResponse(responseCode = "409", description = "Inzwischen geändert (z. B. doppelter Klick)")
     public EntryResponse rewatch(@PathParam("id") long id, @Valid @NotNull EntryRewatchRequest request) {
         return entries.rewatch(currentUser.id(), id, request);
-    }
-
-    /**
-     * Ganze Filmreihe als gesehen markieren.
-     *
-     * @param request Filmreihe und optional Datum
-     * @return Zählung und Einträge der Teile
-     */
-    @POST
-    @Path("/collection")
-    @Operation(summary = "Filmreihe als gesehen markieren",
-            description = "Ein Eintrag je erschienenem Teil. Vorhandene Einträge werden nicht doppelt angelegt: "
-                    + "Watchlist wechselt auf gesehen, schon gesehene bleiben unverändert.")
-    @APIResponse(responseCode = "400", description = "Datum in der Zukunft")
-    @APIResponse(responseCode = "404", description = "TMDB kennt die Filmreihe nicht")
-    @APIResponse(responseCode = "503", description = "TMDB nicht erreichbar")
-    public CollectionWatchedResponse markCollectionWatched(@Valid @NotNull CollectionWatchedRequest request) {
-        return entries.markCollectionWatched(currentUser.id(), request);
     }
 
     /**

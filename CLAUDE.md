@@ -81,7 +81,7 @@ Jeder Fall braucht ein festgelegtes Verhalten und einen Test:
 | Gesehen ohne Datum | erlaubt; Statistiken nutzen dann das Eintragsdatum |
 | Bewertung außerhalb 0,5–5 oder nicht in 0,5er-Schritten | `400` |
 | Mehr als 10 Tags oder Tag länger als 30 Zeichen | `400`; Tags werden getrimmt, klein geschrieben und doppelte entfernt |
-| Ein Film wurde mehrfach gesehen | ein Eintrag mit `rewatch_count`; jedes erneute Sehen bringt keine neuen XP für das Eintragen |
+| Ein Film wurde mehrfach gesehen | ein Eintrag mit `rewatch_count`; das Eintragen zählt nur einmal, jedes erneute Sehen bringt 2 XP |
 | Eintrag löschen | `204`; zugehörige XP werden wieder abgezogen, Abzeichen bleiben |
 | Fremden Eintrag ändern oder löschen | `404` (nicht verraten, dass es ihn gibt) |
 | Unbekannte TMDB-ID | `404` |
@@ -90,7 +90,7 @@ Jeder Fall braucht ein festgelegtes Verhalten und einen Test:
 | Film ohne Poster, ohne Laufzeit oder ohne deutsche Übersetzung | Felder sind `null`; Titel fällt auf den Originaltitel zurück |
 | Erwachsenen-Inhalte | werden nicht angezeigt (`include_adult=false`) |
 | Zwei Geräte ändern denselben Eintrag gleichzeitig | Optimistic Locking (`@Version`); das zweite Speichern bekommt `409` |
-| Filmreihe auf einmal als gesehen markieren | ein Eintrag je Teil; bereits vorhandene Einträge werden nicht doppelt angelegt |
+| Filmreihe auf einmal als gesehen markieren | gibt es nicht; Filmreihen kommen nur im Onboarding als Swipe-Karte vor (Meilenstein 6) |
 
 ## Datenmodell (grob)
 
@@ -142,8 +142,9 @@ Für diese Detailfragen gibt es keine Vorgabe aus dem Team. **Nicht nachfragen, 
 
 | Aktion | XP | Grenze |
 |---|---|---|
-| Film als gesehen eintragen | 10 | höchstens 20 Filme pro Tag zählen |
+| Film als gesehen eintragen | 10 | einmal pro Film, kein Tageslimit |
 | Film bewerten | 5 | einmal pro Film |
+| Film erneut gesehen | 2 | je erneutem Sehen |
 | Onboarding abschließen | 50 | einmalig |
 | Swipe | 1 | höchstens 50 pro Tag |
 | Duell | 2 | höchstens 40 pro Tag |
@@ -170,7 +171,7 @@ Für diese Detailfragen gibt es keine Vorgabe aus dem Team. **Nicht nachfragen, 
 
 ### Geschmacksprofil
 
-- Swipe rechts `+1,0`, links `−1,0`, hoch `+1,5`, runter `−0,3`; bei Filmreihen gilt der Wert für jeden Teil.
+- Swipe rechts `+1,0`, links `−1,0`, hoch `+1,5`, runter `−0,3`; bei Filmreihen gilt der Wert für jeden Teil. Eine Filmreihe ist die TMDB-Collection, also die genaue Reihe (z. B. nur die vier Avengers-Filme, nicht das ganze MCU; bei Iron Man nur Teil 1 bis 3).
 - Bewertung im Tracker (0,5–5 Sterne): Beitrag `(Sterne − 3) / 2`.
 - Duell: Gewinner `+0,2`, Verlierer `−0,1`.
 - Trailer-Feed: mehr als 70 % angesehen `+0,3`, nach weniger als 3 Sekunden übersprungen `−0,2`, gemerkt `+1,0`.
@@ -266,7 +267,8 @@ Nach jedem abgeschlossenen Meilenstein hier abhaken.
 - **Testport zufällig:** `%test.quarkus.http.test-port=0`; `@QuarkusTest` nimmt einen freien Port statt fest `8081`. Sonst schlägt `./mvnw package` fehl, sobald auf dem Rechner etwas anderes Port 8081 belegt.
 - **Zeilenenden:** `.gitattributes` erzwingt LF für alle Textdateien (CRLF nur für `*.cmd` und `*.bat`). Sonst checkt Git unter Windows mit `core.autocrlf` CRLF aus, und Checkstyle (`NewlineAtEndOfFile`) bricht schon `./mvnw quarkus:dev` ab.
 - **Filmliste nur mit Datum:** `V4__eintraege_mit_zeitpunkt.sql` hatte `watched_on` zu `watched_at` mit Uhrzeit gemacht; auf Wunsch des Teams macht `V6__eintraege_nur_datum.sql` das wieder rückgängig (`watched_on`, `date`; alte Werte zählen mit ihrem Tag in Berlin). Die API heißt `watchedOn` (`2026-12-17`). Gesehen ohne Datum bekommt den heutigen Tag in `moviesrus.time-zone`; ein Datum nach heute ist Zukunft (`400`). Wann gespeichert wurde, steht weiter mit Uhrzeit in `created_at`, ebenso der Registrierungszeitpunkt. Liste neueste zuerst nach `coalesce(watched_on, created_at)`, dann `created_at`, Seiten zu 20 (höchstens 100).
-- **Meilenstein 3 komplett:** `POST /api/me/entries/{id}/rewatch` zählt `rewatch_count` hoch und braucht wie `PUT` die `version`, damit ein doppelter Klick nicht zweimal zählt; `watched_on` wird das späteste Schauen. `POST /api/me/entries/collection` legt je erschienenem Teil einen Eintrag an, setzt Watchlist- und abgebrochene Teile auf `WATCHED`, lässt gesehene unverändert und überspringt Teile ohne oder mit künftigem Datum.
-- **Erfahrungspunkte über Events:** `EntryService` feuert `EntryChangedEvent` und `EntryDeletedEvent` (`de.htw.kbe.entry.event`); `XpService` in `gamification` schreibt in derselben Transaktion gut. `ENTRY_WATCHED` und `ENTRY_RATED` haben die ID des Eintrags als `source_ref`. Wechselt ein Eintrag zurück auf die Watchlist oder verliert er die Bewertung, bleiben die Punkte; erst Löschen zieht sie ab. Über dem Tageslimit (20 Filme, Tag in `moviesrus.time-zone`) wird die Quelle mit 0 Punkten gemerkt, damit sie später nicht nachträglich zählt.
+- **Meilenstein 3 komplett:** `POST /api/me/entries/{id}/rewatch` zählt `rewatch_count` hoch und braucht wie `PUT` die `version`, damit ein doppelter Klick nicht zweimal zählt; `watched_on` wird das späteste Schauen.
+- **Keine Filmreihe auf einmal als gesehen:** Auf Wunsch des Teams gibt es dafür keinen Endpunkt. Filmreihen dienen nur im Onboarding dazu, den Geschmack festzuhalten (ein Swipe gilt für jeden Teil). Gemeint ist immer die TMDB-Collection, also die genaue Reihe: „Avengers“ sind nur die Avengers-Filme, nicht alle MCU-Filme.
+- **Erfahrungspunkte über Events:** `EntryService` feuert `EntryChangedEvent` und `EntryDeletedEvent` (`de.htw.kbe.entry.event`); `XpService` in `gamification` schreibt in derselben Transaktion gut. `ENTRY_WATCHED` und `ENTRY_RATED` haben die ID des Eintrags als `source_ref`. Wechselt ein Eintrag zurück auf die Watchlist oder verliert er die Bewertung, bleiben die Punkte; erst Löschen zieht sie ab. Auf Wunsch des Teams gibt es für gesehene Filme kein Tageslimit. `ENTRY_REWATCHED` (2 XP) hat `<Eintrag-ID>:<Nummer des erneuten Sehens>` als `source_ref`; Löschen entfernt auch diese Gutschriften.
 - **Migrationsnummern:** `V5__erfahrungspunkte.sql` kam vor den übrigen geplanten Skripten; diese bekommen jeweils die nächste freie Nummer statt fester Nummern.
 - **Optimistic Locking:** `PUT` braucht die zuletzt gelesene `version`. Weicht sie ab oder ändert ein zweites Gerät gleichzeitig, antwortet der Service mit `409` statt dem allgemeinen Fehler.

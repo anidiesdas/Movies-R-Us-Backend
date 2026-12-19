@@ -8,5 +8,7 @@ public enum XpSource {
     /** Film als gesehen eingetragen; Referenz ist die ID des Eintrags. */
     ENTRY_WATCHED,
     /** Film zum ersten Mal bewertet; Referenz ist die ID des Eintrags. */
-    ENTRY_RATED
+    ENTRY_RATED,
+    /** Film erneut gesehen; Referenz ist die ID des Eintrags und die Nummer des erneuten Sehens, z. B. {@code 12:2}. */
+    ENTRY_REWATCHED
 }

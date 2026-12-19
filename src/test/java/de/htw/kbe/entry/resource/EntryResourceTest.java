@@ -42,10 +42,7 @@ class EntryResourceTest {
     private static final String WATCHLIST = "WATCHLIST";
     private static final String ITEMS = "items";
     private static final String REWATCH = ENTRY + "/rewatch";
-    private static final String COLLECTION = ENTRIES + "/collection";
-    private static final String COLLECTION_ID = "collectionId";
     private static final String REWATCH_COUNT = "rewatchCount";
-    private static final String CREATED = "created";
 
     private static final ZoneId BERLIN = ZoneId.of("Europe/Berlin");
 
@@ -293,46 +290,6 @@ class EntryResourceTest {
 
         as(TestAccounts.accessToken()).contentType(ContentType.JSON).body(Map.of(VERSION, 0))
                 .when().post(REWATCH, id).then().statusCode(404);
-    }
-
-    @Test
-    void markCollection_newParts_createsOneEntryPerReleasedPart() {
-        markCollection()
-
-                .then().statusCode(200)
-                .body("name", equalTo("Star Wars Collection"))
-                .body(CREATED, equalTo(2))
-                .body("skipped", equalTo(1))
-                .body("entries.tmdbId", contains((int) TmdbWireMock.COLLECTION_PART_ID,
-                        (int) TmdbWireMock.COLLECTION_SECOND_PART_ID))
-                .body("entries.status", contains(WATCHED, WATCHED));
-    }
-
-    @Test
-    void markCollection_twice_createsNoDuplicates() {
-        markCollection().then().statusCode(200);
-
-        markCollection().then().statusCode(200).body(CREATED, equalTo(0)).body("unchanged", equalTo(2));
-        as(token).queryParam(STATUS, WATCHED).when().get(ENTRIES).then().body(ITEMS, hasSize(2));
-    }
-
-    @Test
-    void markCollection_partOnWatchlist_switchesItToWatched() {
-        createWith(Map.of(TMDB_ID, TmdbWireMock.COLLECTION_PART_ID, STATUS, WATCHLIST)).then().statusCode(201);
-
-        markCollection().then().statusCode(200).body(CREATED, equalTo(1)).body("updated", equalTo(1));
-        as(token).queryParam(STATUS, WATCHLIST).when().get(ENTRIES).then().body(ITEMS, hasSize(0));
-    }
-
-    @Test
-    void markCollection_unknownCollection_returnsNotFound() {
-        as(token).contentType(ContentType.JSON).body(Map.of(COLLECTION_ID, TmdbWireMock.UNKNOWN_ID))
-                .when().post(COLLECTION).then().statusCode(404);
-    }
-
-    private Response markCollection() {
-        return as(token).contentType(ContentType.JSON).body(Map.of(COLLECTION_ID, TmdbWireMock.COLLECTION_ID))
-                .when().post(COLLECTION);
     }
 
     private Response rewatch(long id, Map<String, Object> body) {

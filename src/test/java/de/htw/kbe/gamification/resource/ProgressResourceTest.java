@@ -92,18 +92,29 @@ class ProgressResourceTest {
     }
 
     @Test
-    void rewatch_watchedEntry_givesNoNewXp() {
+    void rewatch_twice_gives2XpEachTime() {
         long id = createEntry(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHED));
 
-        as(token).contentType(ContentType.JSON).body(Map.of(VERSION, 0))
-                .when().post(ENTRY + "/rewatch", id).then().statusCode(200);
+        rewatch(id, 0);
+        rewatch(id, 1);
 
-        assertEquals(10, xp());
+        assertEquals(14, xp());
+    }
+
+    @Test
+    void updateEntry_afterRewatch_doesNotCountRewatchAgain() {
+        long id = createEntry(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHED));
+        rewatch(id, 0);
+
+        put(id, Map.of(STATUS, WATCHED, VERSION, 1));
+
+        assertEquals(12, xp());
     }
 
     @Test
     void deleteEntry_withXp_removesItsPoints() {
         long id = createEntry(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHED, RATING, 5));
+        rewatch(id, 0);
 
         as(token).when().delete(ENTRY, id).then().statusCode(204);
 
@@ -111,20 +122,25 @@ class ProgressResourceTest {
     }
 
     @Test
-    void onEntryChanged_moreThanDailyLimit_countsOnlyTwentyFilms() {
+    void onEntryChanged_manyFilmsOnOneDay_countsEveryFilmOnce() {
         long userId = as(token).when().get("/api/me").then().statusCode(200).extract().<Integer>path("id");
 
         for (long entryId = 1; entryId <= 25; entryId++) {
-            xpService.onEntryChanged(new EntryChangedEvent(userId, entryId, entryId, EntryStatus.WATCHED, false));
+            xpService.onEntryChanged(new EntryChangedEvent(userId, entryId, entryId, EntryStatus.WATCHED, false, 0));
         }
-        xpService.onEntryChanged(new EntryChangedEvent(userId, 1, 1, EntryStatus.WATCHED, false));
+        xpService.onEntryChanged(new EntryChangedEvent(userId, 1, 1, EntryStatus.WATCHED, false, 0));
 
-        assertEquals(200, xp());
+        assertEquals(250, xp());
     }
 
     private long createEntry(Map<String, Object> body) {
         return as(token).contentType(ContentType.JSON).body(body).when().post(ENTRIES)
                 .then().statusCode(201).extract().<Integer>path("id").longValue();
+    }
+
+    private void rewatch(long id, int version) {
+        as(token).contentType(ContentType.JSON).body(Map.of(VERSION, version))
+                .when().post(ENTRY + "/rewatch", id).then().statusCode(200);
     }
 
     private void put(long id, Map<String, Object> body) {

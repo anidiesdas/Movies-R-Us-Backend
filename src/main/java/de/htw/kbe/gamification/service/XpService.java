@@ -13,9 +13,6 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 import jakarta.transaction.Transactional;
 import java.time.Clock;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.List;
 import org.jboss.logging.Logger;
 
@@ -23,13 +20,14 @@ import org.jboss.logging.Logger;
  * Erfahrungspunkte gutschreiben und abziehen, Level berechnen.
  *
  * <p>Jede Gutschrift ist eine Zeile in {@code xp_events}; dieselbe Quelle mit derselben Referenz zählt nur
- * einmal. Ist ein Tageslimit erreicht, wird die Quelle trotzdem mit 0 Punkten gemerkt, damit sie später
- * nicht doch noch zählt.
+ * einmal. Ein gesehener Film bringt Punkte, seine erste Bewertung auch, und jedes erneute Sehen zählt
+ * mit seiner eigenen Nummer.
  */
 @ApplicationScoped
 public class XpService {
 
     private static final Logger LOG = Logger.getLogger(XpService.class);
+    private static final String REF_SEPARATOR = ":";
     private static final List<XpSource> ENTRY_SOURCES = List.of(XpSource.ENTRY_WATCHED, XpSource.ENTRY_RATED);
 
     private final XpEventRepository events;
@@ -61,8 +59,8 @@ public class XpService {
     }
 
     /**
-     * Schreibt Punkte für einen gesehenen oder bewerteten Film gut. Erneutes Sehen bringt nichts, weil die
-     * Referenz (der Eintrag) dieselbe bleibt.
+     * Schreibt Punkte für einen gesehenen, bewerteten oder erneut gesehenen Film gut. Gesehen und bewertet
+     * zählen je Eintrag einmal, erneutes Sehen je Nummer des erneuten Sehens einmal.
      *
      * @param event geänderter Eintrag
      */
@@ -70,10 +68,14 @@ public class XpService {
     public void onEntryChanged(@Observes EntryChangedEvent event) {
         String ref = Long.toString(event.entryId());
         if (event.status() == EntryStatus.WATCHED && !events.exists(event.userId(), XpSource.ENTRY_WATCHED, ref)) {
-            award(event.userId(), XpSource.ENTRY_WATCHED, ref, watchedPoints(event.userId()));
+            award(event.userId(), XpSource.ENTRY_WATCHED, ref, config.xp().entryWatched());
         }
         if (event.rated() && !events.exists(event.userId(), XpSource.ENTRY_RATED, ref)) {
             award(event.userId(), XpSource.ENTRY_RATED, ref, config.xp().entryRated());
+        }
+        String rewatchRef = rewatchRef(event.entryId(), event.rewatchCount());
+        if (event.rewatchCount() > 0 && !events.exists(event.userId(), XpSource.ENTRY_REWATCHED, rewatchRef)) {
+            award(event.userId(), XpSource.ENTRY_REWATCHED, rewatchRef, config.xp().entryRewatched());
         }
     }
 
@@ -84,7 +86,8 @@ public class XpService {
      */
     @Transactional
     public void onEntryDeleted(@Observes EntryDeletedEvent event) {
-        long removed = events.deleteBySources(event.userId(), ENTRY_SOURCES, Long.toString(event.entryId()));
+        long removed = events.deleteBySources(event.userId(), ENTRY_SOURCES, Long.toString(event.entryId()))
+                + events.deleteByRefPrefix(event.userId(), XpSource.ENTRY_REWATCHED, event.entryId() + REF_SEPARATOR);
         if (removed > 0) {
             LOG.infof("Removed %d xp events of entry %d for user %d", removed, event.entryId(), event.userId());
         }
@@ -134,13 +137,8 @@ public class XpService {
                 world.displayName(), world.ordinal() + 1, fieldInWorld);
     }
 
-    private int watchedPoints(long userId) {
-        ZoneId zone = ZoneId.of(config.timeZone());
-        LocalDate today = LocalDate.now(clock.withZone(zone));
-        Instant from = today.atStartOfDay(zone).toInstant();
-        Instant to = today.plusDays(1).atStartOfDay(zone).toInstant();
-        long rewardedToday = events.countRewarded(userId, XpSource.ENTRY_WATCHED, from, to);
-        return rewardedToday < config.xp().entryWatchedDailyLimit() ? config.xp().entryWatched() : 0;
+    private static String rewatchRef(long entryId, int rewatchCount) {
+        return entryId + REF_SEPARATOR + rewatchCount;
     }
 
     private void award(long userId, XpSource source, String ref, int points) {

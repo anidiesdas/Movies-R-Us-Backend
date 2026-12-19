@@ -1,6 +1,5 @@
 package de.htw.kbe.entry.service;
 
-import de.htw.kbe.catalog.dto.CollectionResponse;
 import de.htw.kbe.catalog.dto.MovieSummaryResponse;
 import de.htw.kbe.catalog.service.CatalogService;
 import de.htw.kbe.common.ConflictException;
@@ -9,8 +8,6 @@ import de.htw.kbe.common.InvalidInputException;
 import de.htw.kbe.common.ResourceNotFoundException;
 import de.htw.kbe.common.config.MoviesRusConfig;
 import de.htw.kbe.common.dto.PageResponse;
-import de.htw.kbe.entry.dto.CollectionWatchedRequest;
-import de.htw.kbe.entry.dto.CollectionWatchedResponse;
 import de.htw.kbe.entry.dto.EntryCreateRequest;
 import de.htw.kbe.entry.dto.EntryResponse;
 import de.htw.kbe.entry.dto.EntryRewatchRequest;
@@ -30,7 +27,6 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -200,54 +196,6 @@ public class EntryService {
     }
 
     /**
-     * Alle erschienenen Teile einer Filmreihe als gesehen markieren. Jeder Teil bekommt höchstens einen
-     * Eintrag: neue Teile werden angelegt, Teile auf der Watchlist oder „abgebrochen“ wechseln auf gesehen,
-     * schon gesehene bleiben unverändert. Teile ohne Datum oder mit Datum in der Zukunft werden übersprungen.
-     *
-     * @param userId  angemeldete Person
-     * @param request Filmreihe und optional das Datum
-     * @return Zählung und Einträge aller erschienenen Teile
-     */
-    @Transactional
-    public CollectionWatchedResponse markCollectionWatched(long userId, CollectionWatchedRequest request) {
-        final LocalDate today = today();
-        if (request.watchedOn() != null) {
-            checkNotInFuture(request.watchedOn(), today);
-        }
-        final CollectionResponse collection = catalog.getCollection(request.collectionId());
-        int created = 0;
-        int updated = 0;
-        int unchanged = 0;
-        int skipped = 0;
-        List<EntryResponse> result = new ArrayList<>();
-        for (MovieSummaryResponse part : collection.parts()) {
-            if (part.releaseDate() == null || part.releaseDate().isAfter(today)) {
-                skipped++;
-                continue;
-            }
-            Entry entry = entries.findByUserAndMovie(userId, part.tmdbId()).orElse(null);
-            if (entry == null) {
-                entry = new Entry(userId, part.tmdbId());
-                apply(entry, EntryStatus.WATCHED, null, request.watchedOn(), List.of());
-                entries.persist(entry);
-                created++;
-            } else if (entry.getStatus() == EntryStatus.WATCHED) {
-                unchanged++;
-            } else {
-                apply(entry, EntryStatus.WATCHED, null, request.watchedOn(), entry.getTags());
-                updated++;
-            }
-            flushOrConflict();
-            fireChanged(entry);
-            result.add(toResponseWith(entry, summaryOr(part)));
-        }
-        LOG.infof("User %d marked collection %d as watched: %d new, %d updated", userId, collection.id(),
-                created, updated);
-        return new CollectionWatchedResponse(collection.id(), collection.name(), created, updated, unchanged,
-                skipped, result);
-    }
-
-    /**
      * Eintrag löschen.
      *
      * @param userId angemeldete Person
@@ -343,16 +291,7 @@ public class EntryService {
 
     private void fireChanged(Entry entry) {
         changed.fire(new EntryChangedEvent(entry.getUserId(), entry.getId(), entry.getTmdbId(), entry.getStatus(),
-                entry.getRating() != null));
-    }
-
-    /**
-     * Kurzform aus dem Katalog, damit der Film für Statistiken und Abzeichen im Zwischenspeicher liegt; ist
-     * TMDB gerade nicht erreichbar, reicht die Kurzform aus der Filmreihe.
-     */
-    private MovieSummaryResponse summaryOr(MovieSummaryResponse fallback) {
-        MovieSummaryResponse summary = summaryOrNull(fallback.tmdbId());
-        return summary == null ? fallback : summary;
+                entry.getRating() != null, entry.getRewatchCount()));
     }
 
     private int pageSize(Integer size) {
