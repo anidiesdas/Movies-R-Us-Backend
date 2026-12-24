@@ -22,7 +22,7 @@
         <jacoco.version>0.8.16</jacoco.version>
         <archunit.version>1.5.1</archunit.version>
         <checkstyle.version>10.26.1</checkstyle.version>
-        <editorconfig-plugin.version>0.1.3</editorconfig-plugin.version>
+        <editorconfig-plugin.version>0.2.0</editorconfig-plugin.version>
         <commons-csv.version>1.14.1</commons-csv.version>
         <wiremock.version>3.13.2</wiremock.version>
     </properties>
