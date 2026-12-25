@@ -218,7 +218,7 @@ src/main/resources/db/migration/
 ├── V11__avatar_ebenen.sql           Avatar in 16 Ebenen, eine Figur in fünf Hautfarben       (umgesetzt)
 ├── V12__verwaltung.sql              milestones, cosmetic_images, cosmetics mit Namen         (umgesetzt)
 ├── V13__hintergruende_und_frisuren.sql Studio-Hintergründe und Frisuren in fünf Farben     (umgesetzt)
-├── V14__haare_hinten.sql            Haare hinten, Pony, kurze Frisuren sperren Haare hinten  (umgesetzt)
+├── V14__haare_hinten.sql            Haare hinten und Mittelscheitel                          (umgesetzt)
 ├── V…__discovery.sql                swipes, taste_profiles, duels, duel_ratings, trailer_signals, match_sessions
 ├── V…__gamification.sql             user_cosmetics, timeline_highlights, challenges, quiz_results
 ├── V…__statistiken.sql              recaps

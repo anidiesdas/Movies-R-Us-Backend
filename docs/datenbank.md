@@ -94,5 +94,5 @@ Die Datenbank im Dev-Modus lässt sich in der Dev UI unter `http://localhost:808
 
 | Tabelle | Inhalt | Wichtige Regeln |
 |---|---|---|
-| `cosmetics` | neue Spalte `blocks_hair_back` (`boolean`, Standard `false`); fünf Starter-Frisuren `hair_fringe_*` (Pony mit langen Strähnen vorne) und fünf Starter-Teile `hair_back_long_*` (lange Haare hinten), jeweils in `_blond`, `_brown`, `_black`, `_red` und `_grey` | `blocks_hair_back` ist bei den kurzen Schnitten `hair_shaggy_*`, `hair_quiff_*`, `hair_swept_*` und `hair_wavy_*` gesetzt: Zu ihnen darf ein Avatar keine Haare hinten tragen; die Platzhalter `hair_back_long`, `hair_back_ponytail` und `hair_back_bun` werden ausgeschaltet |
+| `cosmetics` | neue Spalte `blocks_hair_back` (`boolean`, Standard `false`); fünf Starter-Frisuren `hair_parted_*` (Mittelscheitel mit langen Strähnen vorne) und fünf Starter-Teile `hair_back_long_*` (lange Haare hinten), jeweils in `_blond`, `_brown`, `_black`, `_red` und `_grey` | `blocks_hair_back` ist bei den kurzen Schnitten `hair_shaggy_*`, `hair_quiff_*`, `hair_swept_*` und `hair_wavy_*` gesetzt: Zu ihnen darf ein Avatar keine Haare hinten tragen; die Platzhalter `hair_back_long`, `hair_back_ponytail` und `hair_back_bun` werden ausgeschaltet |
 | `avatars` | Avatare mit kurzer Frisur verlieren ihre Haare hinten (`parts - 'HAIR_BACK'`) | |

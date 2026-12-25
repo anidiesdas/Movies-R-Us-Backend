@@ -50,7 +50,7 @@ class AvatarResourceTest {
     private static final String WAVY_BROWN = "hair_wavy_brown";
     private static final String HAIR_BACK = "HAIR_BACK";
     private static final String LONG_BACK = "hair_back_long_brown";
-    private static final String FRINGE_BROWN = "hair_fringe_brown";
+    private static final String PARTED_BROWN = "hair_parted_brown";
 
     @Inject
     XpService xpService;
@@ -150,7 +150,7 @@ class AvatarResourceTest {
     @Test
     void put_optionalStarterLayers_savesEveryLayer() {
         Map<String, String> parts = starterParts();
-        parts.put(HAIR, FRINGE_BROWN);
+        parts.put(HAIR, PARTED_BROWN);
         parts.put(HAIR_BACK, LONG_BACK);
         parts.put("FACE_ACCESSORY", "glasses_round");
 
@@ -198,7 +198,7 @@ class AvatarResourceTest {
         given().auth().oauth2(token).when().get(COSMETICS)
                 .then().statusCode(200)
                 .body("findAll { it.key ==~ /hair_(shaggy|quiff|swept|wavy)_.+/ && !it.blocksHairBack }", hasSize(0))
-                .body("findAll { it.key.startsWith('hair_fringe_') && it.unlocked && !it.blocksHairBack }", hasSize(5))
+                .body("findAll { it.key.startsWith('hair_parted_') && it.unlocked && !it.blocksHairBack }", hasSize(5))
                 .body("findAll { it.key.startsWith('hair_back_long_') && it.unlocked }.size()", equalTo(5))
                 .body("find { it.key == 'hair_back_long' }", nullValue())
                 .body("findAll { it.category == 'HAIR_BACK' }[0].key", equalTo("hair_back_long_blond"));
@@ -215,7 +215,7 @@ class AvatarResourceTest {
     @Test
     void put_hairBackWithFrontThatAllowsIt_isSaved() {
         Map<String, String> parts = starterParts();
-        parts.put(HAIR, FRINGE_BROWN);
+        parts.put(HAIR, PARTED_BROWN);
         parts.put(HAIR_BACK, LONG_BACK);
 
         put(parts).statusCode(200).body(PARTS + "." + HAIR_BACK, equalTo(LONG_BACK));
