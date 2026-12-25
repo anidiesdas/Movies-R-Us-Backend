@@ -25,7 +25,8 @@ import jakarta.persistence.OptimisticLockException;
 import jakarta.transaction.Transactional;
 import java.math.BigDecimal;
 import java.time.Clock;
-import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -36,7 +37,7 @@ import org.jboss.logging.Logger;
  * Eigene Filmliste: Filme als gesehen oder auf der Watchlist speichern, ändern und löschen.
  *
  * <p>Jeder Eintrag merkt sich, wann er gespeichert wurde ({@code createdAt}) und bei gesehenen Filmen,
- * wann der Film geschaut wurde ({@code watchedAt}, Datum und Uhrzeit). Fremde Einträge antworten mit
+ * an welchem Tag der Film geschaut wurde ({@code watchedOn}, nur das Datum). Fremde Einträge antworten mit
  * {@code 404}, damit niemand erfährt, dass es sie gibt. Jede Änderung feuert ein {@link EntryChangedEvent},
  * jedes Löschen ein {@link EntryDeletedEvent}; darauf reagieren z. B. die Erfahrungspunkte.
  */
@@ -49,8 +50,8 @@ public class EntryService {
     private static final String CHANGED_ELSEWHERE =
             "Der Eintrag wurde inzwischen auf einem anderen Gerät geändert. Lade ihn neu und versuche es nochmal.";
     private static final String RATING_ONLY_WATCHED = "Bewerten kannst du nur Filme, die du gesehen hast.";
-    private static final String WATCHED_AT_ONLY_WATCHED = "Einen Gesehen-Zeitpunkt gibt es nur bei gesehenen Filmen.";
-    private static final String WATCHED_AT_IN_FUTURE = "Der Gesehen-Zeitpunkt darf nicht in der Zukunft liegen.";
+    private static final String WATCHED_ON_ONLY_WATCHED = "Ein Gesehen-Datum gibt es nur bei gesehenen Filmen.";
+    private static final String WATCHED_ON_IN_FUTURE = "Das Gesehen-Datum darf nicht in der Zukunft liegen.";
     private static final String REWATCH_ONLY_WATCHED =
             "Nochmal gesehen geht nur bei Filmen, die du schon als gesehen eingetragen hast.";
     private static final BigDecimal TWO = BigDecimal.valueOf(2);
@@ -83,7 +84,7 @@ public class EntryService {
     }
 
     /**
-     * Eigene Einträge, neueste zuerst: gesehene nach Gesehen-Zeitpunkt, die übrigen nach Speicherzeitpunkt.
+     * Eigene Einträge, neueste zuerst: gesehene nach Gesehen-Datum, die übrigen nach dem Tag des Speicherns.
      *
      * @param userId angemeldete Person
      * @param status nur dieser Status, oder {@code null} für alle
@@ -126,7 +127,7 @@ public class EntryService {
      * bietet dann an, den vorhandenen Eintrag zu öffnen.
      *
      * @param userId  angemeldete Person
-     * @param request Film, Status und optional Bewertung, Zeitpunkt und Tags
+     * @param request Film, Status und optional Bewertung, Datum und Tags
      * @return neuer Eintrag
      */
     @Transactional
@@ -137,7 +138,7 @@ public class EntryService {
         }
         final MovieSummaryResponse movie = catalog.getSummary(tmdbId);
         Entry entry = new Entry(userId, tmdbId);
-        apply(entry, request.status(), request.rating(), request.watchedAt(), request.tags());
+        apply(entry, request.status(), request.rating(), request.watchedOn(), request.tags());
         entries.persist(entry);
         entries.flush();
         LOG.infof("User %d added movie %d as %s", userId, tmdbId, entry.getStatus());
@@ -159,7 +160,7 @@ public class EntryService {
         if (entry.getVersion() != request.version()) {
             throw new ConflictException(CHANGED_ELSEWHERE);
         }
-        apply(entry, request.status(), request.rating(), request.watchedAt(), request.tags());
+        apply(entry, request.status(), request.rating(), request.watchedOn(), request.tags());
         flushOrConflict();
         fireChanged(entry);
         return toResponse(entry);
@@ -167,12 +168,12 @@ public class EntryService {
 
     /**
      * Einen schon gesehenen Film nochmal gesehen: zählt {@code rewatchCount} hoch und setzt den
-     * Gesehen-Zeitpunkt auf das letzte Schauen. Es bleibt ein Eintrag, und es gibt keine neuen
+     * Gesehen-Datum auf das letzte Schauen. Es bleibt ein Eintrag, und es gibt keine neuen
      * Erfahrungspunkte für das Eintragen.
      *
      * @param userId  angemeldete Person
      * @param id      ID des Eintrags
-     * @param request Zeitpunkt und zuletzt gelesene Version
+     * @param request Datum und zuletzt gelesene Version
      * @return geänderter Eintrag
      */
     @Transactional
@@ -184,10 +185,10 @@ public class EntryService {
         if (entry.getStatus() != EntryStatus.WATCHED) {
             throw new InvalidInputException(REWATCH_ONLY_WATCHED);
         }
-        Instant now = clock.instant();
-        Instant watchedAt = request.watchedAt() == null ? now : request.watchedAt();
-        checkNotInFuture(watchedAt, now);
-        entry.markRewatched(watchedAt);
+        LocalDate today = today();
+        LocalDate watchedOn = request.watchedOn() == null ? today : request.watchedOn();
+        checkNotInFuture(watchedOn, today);
+        entry.markRewatched(watchedOn);
         flushOrConflict();
         LOG.infof("User %d rewatched entry %d", userId, id);
         fireChanged(entry);
@@ -243,7 +244,7 @@ public class EntryService {
         return rating.multiply(TWO).stripTrailingZeros().scale() <= 0;
     }
 
-    private void apply(Entry entry, EntryStatus status, BigDecimal rating, Instant watchedAt, List<String> tags) {
+    private void apply(Entry entry, EntryStatus status, BigDecimal rating, LocalDate watchedOn, List<String> tags) {
         boolean watched = status == EntryStatus.WATCHED;
         if (rating != null && !watched) {
             throw new InvalidInputException(RATING_ONLY_WATCHED);
@@ -251,28 +252,32 @@ public class EntryService {
         if (rating != null && !isHalfStep(rating)) {
             throw new InvalidInputException(EntryRules.RATING_MESSAGE);
         }
-        if (watchedAt != null && !watched) {
-            throw new InvalidInputException(WATCHED_AT_ONLY_WATCHED);
+        if (watchedOn != null && !watched) {
+            throw new InvalidInputException(WATCHED_ON_ONLY_WATCHED);
         }
-        Instant now = clock.instant();
-        if (watchedAt != null) {
-            checkNotInFuture(watchedAt, now);
+        LocalDate today = today();
+        if (watchedOn != null) {
+            checkNotInFuture(watchedOn, today);
         }
         entry.setTags(normalizeTags(tags));
         entry.setStatus(status);
         entry.setRating(rating);
         if (!watched) {
-            entry.setWatchedAt(null);
-        } else if (watchedAt != null) {
-            entry.setWatchedAt(watchedAt);
-        } else if (entry.getWatchedAt() == null) {
-            entry.setWatchedAt(now);
+            entry.setWatchedOn(null);
+        } else if (watchedOn != null) {
+            entry.setWatchedOn(watchedOn);
+        } else if (entry.getWatchedOn() == null) {
+            entry.setWatchedOn(today);
         }
     }
 
-    private void checkNotInFuture(Instant watchedAt, Instant now) {
-        if (watchedAt.isAfter(now.plusSeconds(config.entry().clockSkewSeconds()))) {
-            throw new InvalidInputException(WATCHED_AT_IN_FUTURE);
+    private LocalDate today() {
+        return LocalDate.now(clock.withZone(ZoneId.of(config.timeZone())));
+    }
+
+    private static void checkNotInFuture(LocalDate watchedOn, LocalDate today) {
+        if (watchedOn.isAfter(today)) {
+            throw new InvalidInputException(WATCHED_ON_IN_FUTURE);
         }
     }
 
@@ -319,7 +324,7 @@ public class EntryService {
 
     private static EntryResponse toResponseWith(Entry entry, MovieSummaryResponse movie) {
         return new EntryResponse(entry.getId(), entry.getTmdbId(), entry.getStatus(), entry.getRating(),
-                entry.getWatchedAt(), entry.getRewatchCount(), List.copyOf(entry.getTags()), entry.getVersion(),
+                entry.getWatchedOn(), entry.getRewatchCount(), List.copyOf(entry.getTags()), entry.getVersion(),
                 entry.getCreatedAt(), entry.getUpdatedAt(), movie);
     }
 }

@@ -203,15 +203,6 @@ public interface MoviesRusConfig {
          */
         @WithDefault("100")
         int maxPageSize();
-
-        /**
-         * So viele Sekunden darf ein Gesehen-Zeitpunkt in der Zukunft liegen, weil Uhren von Geräten leicht
-         * abweichen.
-         *
-         * @return Sekunden
-         */
-        @WithDefault("120")
-        int clockSkewSeconds();
     }
 
     /** Erfahrungspunkte je Aktion und Level. */
