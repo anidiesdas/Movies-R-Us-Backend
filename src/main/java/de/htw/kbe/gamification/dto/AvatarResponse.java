@@ -15,7 +15,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
  * @param xpAwarded Erfahrungspunkte, die dieses Speichern gebracht hat; nur beim ersten Avatar mehr als 0
  */
 @Schema(description = "Eigener Avatar", example = """
-        {"parts": {"BACKGROUND": "background_cinema", "BODY": "body_base", "FACE": "eyes_dot",
+        {"parts": {"BACKGROUND": "background_cinema", "BODY": "body_base", "FACE": "eyes_wide",
          "MOUTH": "mouth_smile", "OUTFIT": "outfit_sweater_blue_jeans", "HAIR_FRONT": "hair_parted",
          "HAIR_BACK": "hair_back_long", "FRAME": "frame_simple"},
          "skinTone": "SKIN_3", "hairColor": "CHESTNUT",

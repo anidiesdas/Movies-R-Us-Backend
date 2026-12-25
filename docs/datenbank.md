@@ -103,6 +103,8 @@ Die Datenbank im Dev-Modus lässt sich in der Dev UI unter `http://localhost:808
 |---|---|---|
 | `avatars` | neue Spalten `skin_tone` (`SKIN_1` bis `SKIN_6`, Standard `SKIN_3`) und `hair_color` (`BLACK`, `DARK_BROWN`, `CHESTNUT`, `BLOND`, `GINGER`, `PINK`, `TEAL`, `SILVER`, Standard `DARK_BROWN`) | per `check` auf diese Werte begrenzt; bestehende Avatare übernehmen die Farbe aus ihrer bisherigen Figur und Frisur und bekommen die Teile ohne Farbe |
 | `cosmetics` | eine Figur `body_base`, fünf Frisuren `hair_shaggy`, `hair_quiff`, `hair_swept`, `hair_wavy` und `hair_parted` ohne Farbe; `hair_back_long` wird wieder eingeschaltet | die Teile je Farbe (`body_1` bis `body_5`, `hair_*_blond` usw., `hair_back_long_*`) werden gelöscht, ihre Bilder mit; die Studio-Hintergründe werden ausgeschaltet, Avatare damit bekommen den Kinosaal |
+| `cosmetics` (Augen) | zehn Augenpaare in der Reihenfolge des Design-Bogens: neu `eyes_annoyed`, `eyes_lashes`, `eyes_bored`; `sort_order` 10 bis 100 | `eyes_dot`, `eyes_hearts` und `eyes_worried` werden gelöscht; Avatare damit bekommen `eyes_wide` bzw. `eyes_sparkle` (Verliebt) |
+| `cosmetics` (Nasen) | fünf Nasen `nose_hook`, `nose_dot`, `nose_arch`, `nose_u`, `nose_curve`, `sort_order` 10 bis 50 | `nose_round` und `nose_oval` werden gelöscht; Avatare damit bekommen `nose_dot` bzw. `nose_u` |
 
 ### V16 – Meilensteine aus dem Google Sheet
 

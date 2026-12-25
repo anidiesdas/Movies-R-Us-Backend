@@ -67,3 +67,47 @@ where key ~ '^body_[1-5]$'
 update cosmetics set enabled = false where key like 'background_studio_%';
 update avatars set parts = parts || jsonb_build_object('BACKGROUND', 'background_cinema')
 where parts ->> 'BACKGROUND' like 'background_studio_%';
+
+-- Zehn Augenpaare im 2D-Stil in der Reihenfolge des Bogens vom Design-Team. Punktaugen, Verliebt und Besorgt
+-- gibt es darin nicht; Avatare damit bekommen Kulleraugen bzw. Funkelnd.
+insert into cosmetics (key, category, rarity, unlock_type, name_de, name_en, sort_order) values
+    ('eyes_annoyed', 'FACE', 'COMMON', 'STARTER', 'Genervt', 'Annoyed', 10),
+    ('eyes_lashes', 'FACE', 'COMMON', 'STARTER', 'Wimpern', 'Lashes', 20),
+    ('eyes_bored', 'FACE', 'COMMON', 'STARTER', 'Gelangweilt', 'Bored', 70);
+
+update cosmetics set sort_order = case key
+        when 'eyes_happy' then 30
+        when 'eyes_wink' then 40
+        when 'eyes_sparkle' then 50
+        when 'eyes_sleepy' then 60
+        when 'eyes_wide' then 80
+        when 'eyes_skeptical' then 90
+        when 'eyes_fierce' then 100
+        else sort_order
+    end
+where category = 'FACE';
+
+update avatars set parts = parts || jsonb_build_object('FACE', case parts ->> 'FACE'
+        when 'eyes_hearts' then 'eyes_sparkle'
+        else 'eyes_wide'
+    end)
+where parts ->> 'FACE' in ('eyes_dot', 'eyes_hearts', 'eyes_worried');
+
+delete from cosmetics where key in ('eyes_dot', 'eyes_hearts', 'eyes_worried');
+
+-- Fünf Nasen im 2D-Stil: nur schwarze Linien, die Hautfarbe kommt vom Gesicht darunter. Rund und Oval
+-- gibt es darin nicht; Avatare damit bekommen Punkt bzw. U-Form.
+insert into cosmetics (key, category, rarity, unlock_type, name_de, name_en, sort_order) values
+    ('nose_hook', 'NOSE', 'COMMON', 'STARTER', 'Haken', 'Hook', 10),
+    ('nose_dot', 'NOSE', 'COMMON', 'STARTER', 'Punkt', 'Dot', 20),
+    ('nose_arch', 'NOSE', 'COMMON', 'STARTER', 'Bogen', 'Arch', 30),
+    ('nose_u', 'NOSE', 'COMMON', 'STARTER', 'U-Form', 'U shape', 40),
+    ('nose_curve', 'NOSE', 'COMMON', 'STARTER', 'Schwung', 'Curve', 50);
+
+update avatars set parts = parts || jsonb_build_object('NOSE', case parts ->> 'NOSE'
+        when 'nose_oval' then 'nose_u'
+        else 'nose_dot'
+    end)
+where parts ->> 'NOSE' in ('nose_round', 'nose_oval');
+
+delete from cosmetics where key in ('nose_round', 'nose_oval');
