@@ -41,6 +41,10 @@ public class MilestoneAdminService {
     private static final String NAMES_MISSING = "Ein Abzeichen braucht einen deutschen und einen englischen Namen.";
     private static final String IN_USE =
             "Dieser Meilenstein ist schon erreicht oder schaltet Teile frei. Schalte ihn stattdessen aus.";
+    private static final String SPECIAL_ONLY_FROM_SHEET =
+            "Eigene Regeln gibt es nur für Meilensteine aus dem Google Sheet.";
+    private static final String RULE_FROM_SHEET =
+            "Regel und Zielwert dieses Meilensteins kommen aus dem Google Sheet.";
     private static final String ORDER_INCOMPLETE = "Bitte jeden Meilenstein genau einmal angeben.";
 
     private final MilestoneRepository milestones;
@@ -80,10 +84,13 @@ public class MilestoneAdminService {
      * @param request Daten
      * @return angelegter Meilenstein
      * @throws ConflictException     wenn es den Schlüssel schon gibt
-     * @throws InvalidInputException wenn einem Abzeichen ein Name fehlt
+     * @throws InvalidInputException wenn einem Abzeichen ein Name fehlt oder die Regel nur für das Sheet ist
      */
     @Transactional
     public MilestoneAdminResponse create(MilestoneCreateRequest request) {
+        if (request.type() == MilestoneType.SPECIAL) {
+            throw new InvalidInputException(SPECIAL_ONLY_FROM_SHEET);
+        }
         if (milestones.findByKey(request.key()).isPresent()) {
             throw new ConflictException(TAKEN);
         }
@@ -103,11 +110,18 @@ public class MilestoneAdminService {
      * @param request Daten
      * @return geänderter Meilenstein
      * @throws ResourceNotFoundException wenn es ihn nicht gibt
-     * @throws InvalidInputException     wenn einem Abzeichen ein Name fehlt
+     * @throws InvalidInputException     wenn einem Abzeichen ein Name fehlt oder die Regel aus dem Sheet kommt
      */
     @Transactional
     public MilestoneAdminResponse update(String key, MilestoneUpdateRequest request) {
         Milestone milestone = find(key);
+        boolean ruleChanged = milestone.getType() != request.type() || milestone.getTarget() != request.target();
+        if (ruleChanged && milestone.isFromSheet()) {
+            throw new InvalidInputException(RULE_FROM_SHEET);
+        }
+        if (ruleChanged && request.type() == MilestoneType.SPECIAL) {
+            throw new InvalidInputException(SPECIAL_ONLY_FROM_SHEET);
+        }
         apply(milestone, request.type(), request.target(), request.badgeCategory(), request.nameDe(),
                 request.nameEn(), request.enabled(), clock.instant());
         LOG.infof("Updated milestone %s", key);
@@ -171,7 +185,8 @@ public class MilestoneAdminService {
         List<String> rewards = cosmetics.findByMilestone(milestone.getId()).stream().map(Cosmetic::getKey).toList();
         return new MilestoneAdminResponse(milestone.getKey(), milestone.getType(), milestone.getTarget(),
                 milestone.getBadgeCategory(), milestone.getNameDe(), milestone.getNameEn(), milestone.isEnabled(),
-                milestone.getType().available(), milestone.getSortOrder(), badges.countByKey(milestone.getKey()),
-                rewards);
+                MilestoneRules.available(milestone.getType(), milestone.getKey()), milestone.getSortOrder(),
+                badges.countByKey(milestone.getKey()), rewards, milestone.isHidden(),
+                milestone.getDescriptionDe(), milestone.getDescriptionEn());
     }
 }

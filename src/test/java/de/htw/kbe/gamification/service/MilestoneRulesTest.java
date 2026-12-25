@@ -7,8 +7,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.htw.kbe.catalog.dto.CollectionFacts;
 import de.htw.kbe.catalog.dto.MovieFacts;
-import de.htw.kbe.entry.dto.WatchedMovie;
+import de.htw.kbe.entry.dto.EntryStatus;
+import de.htw.kbe.entry.dto.ListedMovie;
 import de.htw.kbe.gamification.dto.MilestoneType;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
@@ -33,7 +35,7 @@ class MilestoneRulesTest {
 
     @Test
     void progress_twelveMovies_countsAndCapsAtTarget() {
-        List<WatchedMovie> watched = movies(12);
+        List<ListedMovie> watched = movies(12);
 
         assertTrue(watched(1, watched).reached());
         assertEquals(1, watched(1, watched).progress());
@@ -44,8 +46,8 @@ class MilestoneRulesTest {
 
     @Test
     void progress_ratedMovies_countsOnlyRatedOnes() {
-        List<WatchedMovie> watched = List.of(new WatchedMovie(1, null, true), new WatchedMovie(2, null, false),
-                new WatchedMovie(3, DAY, true));
+        List<ListedMovie> watched = List.of(rated(1, null), watchedOn(2, null),
+                rated(3, DAY));
 
         MilestoneRules.Progress rated = progress(MilestoneType.MOVIES_RATED, 5, watched, List.of(), List.of(), 1);
 
@@ -57,7 +59,7 @@ class MilestoneRulesTest {
     void progress_moviesFromSixDecades_reachesSixDecades() {
         int[] years = {1955, 1959, 1968, 1977, 1985, 1994, 2014};
         List<MovieFacts> facts = LongStream.range(0, years.length)
-                .mapToObj(id -> new MovieFacts(id, years[(int) id], Set.of(), null)).toList();
+                .mapToObj(id -> facts(id, years[(int) id], Set.of())).toList();
 
         MilestoneRules.Progress decades = progress(MilestoneType.DECADES_WATCHED, 6, movies(years.length), facts,
                 List.of(), 1);
@@ -68,8 +70,8 @@ class MilestoneRulesTest {
 
     @Test
     void progress_moviesWithoutYear_doNotCountAsDecade() {
-        List<WatchedMovie> watched = List.of(new WatchedMovie(1, null, false));
-        List<MovieFacts> facts = List.of(new MovieFacts(1, null, Set.of(18), null));
+        List<ListedMovie> watched = List.of(watchedOn(1, null));
+        List<MovieFacts> facts = List.of(facts(1, null, Set.of(18)));
 
         assertEquals(0, progress(MilestoneType.DECADES_WATCHED, 6, watched, facts, List.of(), 1).progress());
         assertEquals(1, progress(MilestoneType.GENRES_WATCHED, 10, watched, facts, List.of(), 1).progress());
@@ -78,26 +80,26 @@ class MilestoneRulesTest {
     @Test
     void progress_genresOverSeveralMovies_countsEachGenreOnce() {
         List<MovieFacts> facts = List.of(
-                new MovieFacts(1, 2000, Set.of(12, 18, 878), null),
-                new MovieFacts(2, 2001, Set.of(18, 35), null));
+                facts(1, 2000, Set.of(12, 18, 878)),
+                facts(2, 2001, Set.of(18, 35)));
 
         assertEquals(4, progress(MilestoneType.GENRES_WATCHED, 10, movies(2), facts, List.of(), 1).progress());
     }
 
     @Test
     void progress_threeMoviesOnOneDay_isMarathon() {
-        List<WatchedMovie> watched = List.of(
-                new WatchedMovie(1, DAY, false), new WatchedMovie(2, DAY, false), new WatchedMovie(3, DAY, false),
-                new WatchedMovie(4, DAY.minusDays(1), false));
+        List<ListedMovie> watched = List.of(
+                watchedOn(1, DAY), watchedOn(2, DAY), watchedOn(3, DAY),
+                watchedOn(4, DAY.minusDays(1)));
 
         assertTrue(progress(MilestoneType.MOVIES_ON_ONE_DAY, 3, watched, List.of(), List.of(), 1).reached());
     }
 
     @Test
     void progress_twoMoviesPerDayAndUndated_isNoMarathon() {
-        List<WatchedMovie> watched = List.of(
-                new WatchedMovie(1, DAY, false), new WatchedMovie(2, DAY, false),
-                new WatchedMovie(3, null, false), new WatchedMovie(4, null, false));
+        List<ListedMovie> watched = List.of(
+                watchedOn(1, DAY), watchedOn(2, DAY),
+                watchedOn(3, null), watchedOn(4, null));
 
         MilestoneRules.Progress marathon = progress(MilestoneType.MOVIES_ON_ONE_DAY, 3, watched, List.of(),
                 List.of(), 1);
@@ -108,8 +110,8 @@ class MilestoneRulesTest {
 
     @Test
     void progress_allReleasedPartsOfCollection_completesIt() {
-        List<WatchedMovie> watched = List.of(new WatchedMovie(11, null, false), new WatchedMovie(1891, null, false));
-        CollectionFacts starWars = new CollectionFacts(10, STAR_WARS, Set.of(11L, 1891L));
+        List<ListedMovie> watched = List.of(watchedOn(11, null), watchedOn(1891, null));
+        CollectionFacts starWars = new CollectionFacts(10, STAR_WARS, List.of(11L, 1891L));
 
         MilestoneRules.Progress complete = progress(MilestoneType.COLLECTIONS_COMPLETED, 1, watched, List.of(),
                 List.of(starWars), 1);
@@ -120,10 +122,10 @@ class MilestoneRulesTest {
 
     @Test
     void progress_severalCollections_showsTheFurthestOne() {
-        List<WatchedMovie> watched = List.of(
-                new WatchedMovie(1, null, false), new WatchedMovie(4, null, false), new WatchedMovie(5, null, false));
-        CollectionFacts ironMan = new CollectionFacts(1, "Iron Man", Set.of(1L, 2L, 3L));
-        CollectionFacts avengers = new CollectionFacts(2, "Avengers", Set.of(4L, 5L, 6L, 7L));
+        List<ListedMovie> watched = List.of(
+                watchedOn(1, null), watchedOn(4, null), watchedOn(5, null));
+        CollectionFacts ironMan = new CollectionFacts(1, "Iron Man", List.of(1L, 2L, 3L));
+        CollectionFacts avengers = new CollectionFacts(2, "Avengers", List.of(4L, 5L, 6L, 7L));
 
         MilestoneRules.Progress best = progress(MilestoneType.COLLECTIONS_COMPLETED, 1, watched, List.of(),
                 List.of(ironMan, avengers), 1);
@@ -135,9 +137,9 @@ class MilestoneRulesTest {
 
     @Test
     void progress_twoCollectionsAsTarget_countsCompleteCollections() {
-        List<WatchedMovie> watched = movies(4);
-        CollectionFacts first = new CollectionFacts(1, STAR_WARS, Set.of(1L, 2L));
-        CollectionFacts second = new CollectionFacts(2, "Matrix", Set.of(3L, 5L));
+        List<ListedMovie> watched = movies(4);
+        CollectionFacts first = new CollectionFacts(1, STAR_WARS, List.of(1L, 2L));
+        CollectionFacts second = new CollectionFacts(2, "Matrix", List.of(3L, 5L));
 
         MilestoneRules.Progress progress = progress(MilestoneType.COLLECTIONS_COMPLETED, 2, watched, List.of(),
                 List.of(first, second), 1);
@@ -149,8 +151,8 @@ class MilestoneRulesTest {
 
     @Test
     void progress_collectionWithOneReleasedPart_doesNotCount() {
-        List<WatchedMovie> watched = movies(1);
-        CollectionFacts single = new CollectionFacts(1, "Neu", Set.of(1L));
+        List<ListedMovie> watched = movies(1);
+        CollectionFacts single = new CollectionFacts(1, "Neu", List.of(1L));
 
         MilestoneRules.Progress complete = progress(MilestoneType.COLLECTIONS_COMPLETED, 1, watched, List.of(),
                 List.of(single), 1);
@@ -173,16 +175,30 @@ class MilestoneRulesTest {
         assertEquals(0, quiz.progress());
     }
 
-    private static MilestoneRules.Progress watched(int target, List<WatchedMovie> watched) {
+    private static MilestoneRules.Progress watched(int target, List<ListedMovie> watched) {
         return progress(MilestoneType.MOVIES_WATCHED, target, watched, List.of(), List.of(), 1);
     }
 
-    private static MilestoneRules.Progress progress(MilestoneType type, int target, Collection<WatchedMovie> watched,
+    private static MilestoneRules.Progress progress(MilestoneType type, int target, Collection<ListedMovie> watched,
             Collection<MovieFacts> facts, Collection<CollectionFacts> collections, int level) {
         return MilestoneRules.progress(type, target, MilestoneRules.stats(watched, facts, collections, level));
     }
 
-    private static List<WatchedMovie> movies(int count) {
-        return LongStream.rangeClosed(1, count).mapToObj(id -> new WatchedMovie(id, null, false)).toList();
+    private static List<ListedMovie> movies(int count) {
+        return LongStream.rangeClosed(1, count).mapToObj(id -> watchedOn(id, null)).toList();
+    }
+
+    private static ListedMovie watchedOn(long tmdbId, LocalDate day) {
+        return new ListedMovie(tmdbId, EntryStatus.WATCHED, day, null, 0, List.of());
+    }
+
+    private static ListedMovie rated(long tmdbId, LocalDate day) {
+        return new ListedMovie(tmdbId, EntryStatus.WATCHED, day, BigDecimal.valueOf(4), 0, List.of());
+    }
+
+    private static MovieFacts facts(long tmdbId, Integer year, Set<Integer> genreIds) {
+        LocalDate released = year == null ? null : LocalDate.of(year, 1, 1);
+        return new MovieFacts(tmdbId, released, Set.of(), null, genreIds, null, null, Set.of(), Set.of(), false,
+                Set.of(), null, null);
     }
 }

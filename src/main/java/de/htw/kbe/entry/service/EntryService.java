@@ -14,7 +14,7 @@ import de.htw.kbe.entry.dto.EntryRewatchRequest;
 import de.htw.kbe.entry.dto.EntryRules;
 import de.htw.kbe.entry.dto.EntryStatus;
 import de.htw.kbe.entry.dto.EntryUpdateRequest;
-import de.htw.kbe.entry.dto.WatchedMovie;
+import de.htw.kbe.entry.dto.ListedMovie;
 import de.htw.kbe.entry.entity.Entry;
 import de.htw.kbe.entry.event.EntryChangedEvent;
 import de.htw.kbe.entry.event.EntryDeletedEvent;
@@ -28,10 +28,12 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.jboss.logging.Logger;
 
 /**
@@ -85,16 +87,30 @@ public class EntryService {
     }
 
     /**
-     * Alle gesehenen Filme einer Person, z. B. für Abzeichen.
+     * Alle Filme aus der Liste einer Person, z. B. für Meilensteine.
      *
      * @param userId Person
-     * @return gesehene Filme mit dem Tag des letzten Sehens
+     * @return Filme mit Status, Bewertung und Tag des letzten Sehens
      */
     @Transactional
-    public List<WatchedMovie> watchedMovies(long userId) {
-        return entries.findByUser(userId, EntryStatus.WATCHED).list().stream()
-                .map(entry -> new WatchedMovie(entry.getTmdbId(), entry.getWatchedOn(), entry.getRating() != null))
+    public List<ListedMovie> listedMovies(long userId) {
+        return entries.findByUser(userId, null).list().stream()
+                .map(entry -> new ListedMovie(entry.getTmdbId(), entry.getStatus(), entry.getWatchedOn(),
+                        entry.getRating(), entry.getRewatchCount(), List.copyOf(entry.getTags())))
                 .toList();
+    }
+
+    /**
+     * Filme, die mindestens eine der Personen höchstens so bewertet hat.
+     *
+     * @param userIds Personen
+     * @param rating  höchste Bewertung
+     * @return TMDB-IDs
+     */
+    @Transactional
+    public Set<Long> moviesRatedAtMost(Collection<Long> userIds, BigDecimal rating) {
+        return userIds.isEmpty() ? Set.of() : entries.findRatedAtMost(userIds, rating).stream()
+                .map(Entry::getTmdbId).collect(Collectors.toSet());
     }
 
     /**
@@ -156,7 +172,7 @@ public class EntryService {
         entries.persist(entry);
         entries.flush();
         LOG.infof("User %d added movie %d as %s", userId, tmdbId, entry.getStatus());
-        fireChanged(entry);
+        fireChanged(entry, false);
         return toResponseWith(entry, movie);
     }
 
@@ -174,9 +190,10 @@ public class EntryService {
         if (entry.getVersion() != request.version()) {
             throw new ConflictException(CHANGED_ELSEWHERE);
         }
+        final boolean onWatchlist = entry.getStatus() == EntryStatus.WATCHLIST;
         apply(entry, request.status(), request.rating(), request.watchedOn(), request.tags());
         flushOrConflict();
-        fireChanged(entry);
+        fireChanged(entry, onWatchlist);
         return toResponse(entry);
     }
 
@@ -205,7 +222,7 @@ public class EntryService {
         entry.markRewatched(watchedOn);
         flushOrConflict();
         LOG.infof("User %d rewatched entry %d", userId, id);
-        fireChanged(entry);
+        fireChanged(entry, false);
         return toResponse(entry);
     }
 
@@ -303,9 +320,9 @@ public class EntryService {
         }
     }
 
-    private void fireChanged(Entry entry) {
+    private void fireChanged(Entry entry, boolean fromWatchlist) {
         changed.fire(new EntryChangedEvent(entry.getUserId(), entry.getId(), entry.getTmdbId(), entry.getStatus(),
-                entry.getRating() != null, entry.getRewatchCount()));
+                entry.getRating() != null, entry.getRewatchCount(), fromWatchlist));
     }
 
     private int pageSize(Integer size) {

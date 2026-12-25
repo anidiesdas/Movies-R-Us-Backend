@@ -2,6 +2,7 @@ package de.htw.kbe.gamification.entity;
 
 import de.htw.kbe.gamification.dto.BadgeCategory;
 import de.htw.kbe.gamification.dto.MilestoneType;
+import de.htw.kbe.gamification.dto.SheetMilestone;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -49,6 +50,18 @@ public class Milestone {
 
     @Column(nullable = false)
     private boolean enabled;
+
+    @Column(nullable = false)
+    private boolean hidden;
+
+    @Column(name = "from_sheet", nullable = false)
+    private boolean fromSheet;
+
+    @Column(name = "description_de")
+    private String descriptionDe;
+
+    @Column(name = "description_en")
+    private String descriptionEn;
 
     @Column(name = "sort_order", nullable = false)
     private int sortOrder;
@@ -104,6 +117,33 @@ public class Milestone {
     }
 
     /**
+     * Übernimmt einen Meilenstein aus dem Google Sheet. War er noch nicht aus dem Sheet, wird er eingeschaltet;
+     * sonst bleibt er so, wie ihn die Verwaltung geschaltet hat.
+     *
+     * @param sheet Zeile aus dem Sheet mit ihrer Regel
+     * @param now   Zeitpunkt
+     */
+    public void applySheet(SheetMilestone sheet, Instant now) {
+        update(sheet.type(), sheet.target(), sheet.category(), sheet.titleDe(), sheet.titleEn(),
+                enabled || !fromSheet, now);
+        this.fromSheet = true;
+        this.hidden = sheet.hidden();
+        this.descriptionDe = sheet.requirementDe();
+        this.descriptionEn = sheet.requirementEn();
+    }
+
+    /**
+     * Schaltet einen Meilenstein aus, der nicht mehr im Google Sheet steht.
+     *
+     * @param now Zeitpunkt
+     */
+    public void leaveSheet(Instant now) {
+        this.fromSheet = false;
+        this.enabled = false;
+        this.updatedAt = now;
+    }
+
+    /**
      * Setzt die Stelle in der Anzeige.
      *
      * @param sortOrder Stelle, kleinere zuerst
@@ -148,6 +188,22 @@ public class Milestone {
 
     public boolean isEnabled() {
         return enabled;
+    }
+
+    public boolean isHidden() {
+        return hidden;
+    }
+
+    public boolean isFromSheet() {
+        return fromSheet;
+    }
+
+    public String getDescriptionDe() {
+        return descriptionDe;
+    }
+
+    public String getDescriptionEn() {
+        return descriptionEn;
     }
 
     public int getSortOrder() {

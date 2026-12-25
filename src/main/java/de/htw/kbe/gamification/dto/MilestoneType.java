@@ -26,7 +26,12 @@ public enum MilestoneType {
     /** So vielen Filmabenden beigetreten; kommt mit den Filmabenden. */
     MOVIE_NIGHTS_JOINED(false),
     /** So oft das Poster-Quiz gewonnen; kommt mit dem Großbild-Modus. */
-    QUIZZES_WON(false);
+    QUIZZES_WON(false),
+    /**
+     * Eigene Regel im Code, passend zum Schlüssel des Meilensteins (z. B. {@code HALLOWEEN}). Nur für
+     * Meilensteine aus dem Google Sheet; ob sie sich schon erreichen lassen, hängt vom Schlüssel ab.
+     */
+    SPECIAL(true);
 
     private final boolean available;
 

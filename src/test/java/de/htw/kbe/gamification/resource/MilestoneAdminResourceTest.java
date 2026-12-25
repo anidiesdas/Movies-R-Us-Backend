@@ -122,6 +122,25 @@ class MilestoneAdminResourceTest {
     }
 
     @Test
+    void create_specialRule_isRejected() {
+        Map<String, Object> body = milestone(uniqueKey(), null);
+        body.put(TYPE, "SPECIAL");
+
+        create(body).statusCode(400);
+    }
+
+    @Test
+    void update_ruleOfSheetMilestone_isRejected() {
+        Map<String, Object> body = milestone(FIRST_MOVIE, "MOVIES");
+        body.remove(KEY);
+        body.put(TARGET, 2);
+
+        as(admin).contentType(ContentType.JSON).body(body).when().put(ONE, FIRST_MOVIE)
+                .then().statusCode(400)
+                .body(MESSAGE, equalTo("Regel und Zielwert dieses Meilensteins kommen aus dem Google Sheet."));
+    }
+
+    @Test
     void update_unknownMilestone_returnsNotFound() {
         Map<String, Object> body = milestone("UNBEKANNT", null);
         body.remove(KEY);

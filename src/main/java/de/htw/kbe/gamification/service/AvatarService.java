@@ -161,7 +161,7 @@ public class AvatarService {
         return cosmetics.listSorted().stream()
                 .filter(Cosmetic::isEnabled)
                 .map(cosmetic -> new CosmeticResponse(cosmetic.getKey(), cosmetic.getCategory(), cosmetic.getRarity(),
-                        cosmetic.getUnlockType(), summary(cosmetic.getMilestone()), cosmetic.getNameDe(),
+                        cosmetic.getUnlockType(), summary(cosmetic.getMilestone(), earned), cosmetic.getNameDe(),
                         cosmetic.getNameEn(), imageUrl(cosmetic.getKey(), versions.get(cosmetic.getId())),
                         unlocked(cosmetic, level, earned), cosmetic.isBlockingHairBack()))
                 .toList();
@@ -199,9 +199,15 @@ public class AvatarService {
         };
     }
 
-    private static MilestoneSummaryResponse summary(Milestone milestone) {
-        return milestone == null ? null : new MilestoneSummaryResponse(milestone.getKey(), milestone.getType(),
-                milestone.getTarget(), milestone.getNameDe(), milestone.getNameEn());
+    /** Versteckte Meilensteine verrät auch ein gesperrtes Teil nicht. */
+    private static MilestoneSummaryResponse summary(Milestone milestone, Set<String> earned) {
+        boolean secret = milestone != null && milestone.isHidden() && !earned.contains(milestone.getKey());
+        if (milestone == null || secret) {
+            return null;
+        }
+        return new MilestoneSummaryResponse(milestone.getKey(), milestone.getType(), milestone.getTarget(),
+                milestone.getNameDe(), milestone.getNameEn(), milestone.getDescriptionDe(),
+                milestone.getDescriptionEn());
     }
 
     private static AvatarResponse toResponse(Avatar avatar, int xpAwarded) {

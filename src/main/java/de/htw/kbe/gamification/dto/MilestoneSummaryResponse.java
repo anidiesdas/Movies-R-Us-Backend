@@ -11,8 +11,12 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
  * @param target Zielwert
  * @param nameDe deutscher Name des Abzeichens oder {@code null}
  * @param nameEn englischer Name des Abzeichens oder {@code null}
+ * @param descriptionDe Voraussetzung aus dem Google Sheet oder {@code null}
+ * @param descriptionEn englische Voraussetzung oder {@code null}
  */
 @Schema(description = "Meilenstein in Kurzform", example = """
-        {"key": "MOVIES_10", "type": "MOVIES_WATCHED", "target": 10, "nameDe": "10 Filme", "nameEn": "10 movies"}""")
-public record MilestoneSummaryResponse(String key, MilestoneType type, int target, String nameDe, String nameEn) {
+        {"key": "MOVIES_10", "type": "MOVIES_WATCHED", "target": 10, "nameDe": "10 Filme", "nameEn": "10 movies",
+         "descriptionDe": null, "descriptionEn": null}""")
+public record MilestoneSummaryResponse(String key, MilestoneType type, int target, String nameDe, String nameEn,
+        String descriptionDe, String descriptionEn) {
 }

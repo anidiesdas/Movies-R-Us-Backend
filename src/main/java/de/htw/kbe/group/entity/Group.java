@@ -34,6 +34,9 @@ public class Group {
     @Column(name = "scoring_mode", nullable = false)
     private ScoringMode scoringMode = ScoringMode.ALL_MOVIES;
 
+    @Column(name = "founded_by", updatable = false)
+    private Long foundedBy;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -54,10 +57,16 @@ public class Group {
      *
      * @param name       Name
      * @param inviteCode Einladungscode
+     * @param foundedBy  Person, die sie gründet
      */
-    public Group(String name, String inviteCode) {
+    public Group(String name, String inviteCode, long foundedBy) {
         this.name = name;
         this.inviteCode = inviteCode;
+        this.foundedBy = foundedBy;
+    }
+
+    public Long getFoundedBy() {
+        return foundedBy;
     }
 
     public Long getId() {

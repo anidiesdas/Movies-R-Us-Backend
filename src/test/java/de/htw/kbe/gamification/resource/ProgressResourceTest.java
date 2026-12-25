@@ -33,8 +33,8 @@ class ProgressResourceTest {
     private static final String VERSION = "version";
     private static final String WATCHED = "WATCHED";
     private static final String WATCHLIST = "WATCHLIST";
-    /** XP für das Abzeichen „Erster Film“, das der erste gesehene Film mitbringt. */
-    private static final int FIRST_MOVIE_BADGE = 25;
+    /** XP je Abzeichen: der erste gesehene, bewertete, wiederholte oder von der Watchlist geholte Film. */
+    private static final int BADGE = 25;
 
     @Inject
     XpService xpService;
@@ -62,10 +62,10 @@ class ProgressResourceTest {
     }
 
     @Test
-    void createEntry_watchedAndRated_gives15XpPlusFirstMovieBadge() {
+    void createEntry_watchedAndRated_gives15XpPlusTwoBadges() {
         createEntry(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHED, RATING, 4));
 
-        assertEquals(15 + FIRST_MOVIE_BADGE, xp());
+        assertEquals(15 + 2 * BADGE, xp());
     }
 
     @Test
@@ -82,7 +82,7 @@ class ProgressResourceTest {
         put(id, Map.of(STATUS, WATCHLIST, VERSION, 1));
         put(id, Map.of(STATUS, WATCHED, VERSION, 2));
 
-        assertEquals(10 + FIRST_MOVIE_BADGE, xp());
+        assertEquals(10 + 2 * BADGE, xp());
     }
 
     @Test
@@ -90,7 +90,7 @@ class ProgressResourceTest {
         long id = createEntry(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHED, RATING, 3));
         put(id, Map.of(STATUS, WATCHED, RATING, 4, VERSION, 0));
 
-        assertEquals(15 + FIRST_MOVIE_BADGE, xp());
+        assertEquals(15 + 2 * BADGE, xp());
     }
 
     @Test
@@ -100,7 +100,7 @@ class ProgressResourceTest {
         rewatch(id, 0);
         rewatch(id, 1);
 
-        assertEquals(14 + FIRST_MOVIE_BADGE, xp());
+        assertEquals(14 + 2 * BADGE, xp());
     }
 
     @Test
@@ -110,7 +110,7 @@ class ProgressResourceTest {
 
         put(id, Map.of(STATUS, WATCHED, VERSION, 1));
 
-        assertEquals(12 + FIRST_MOVIE_BADGE, xp());
+        assertEquals(12 + 2 * BADGE, xp());
     }
 
     @Test
@@ -120,7 +120,7 @@ class ProgressResourceTest {
 
         as(token).when().delete(ENTRY, id).then().statusCode(204);
 
-        assertEquals(FIRST_MOVIE_BADGE, xp());
+        assertEquals(3 * BADGE, xp());
     }
 
     @Test
@@ -128,9 +128,10 @@ class ProgressResourceTest {
         long userId = as(token).when().get("/api/me").then().statusCode(200).extract().<Integer>path("id");
 
         for (long entryId = 1; entryId <= 25; entryId++) {
-            xpService.onEntryChanged(new EntryChangedEvent(userId, entryId, entryId, EntryStatus.WATCHED, false, 0));
+            xpService.onEntryChanged(
+                    new EntryChangedEvent(userId, entryId, entryId, EntryStatus.WATCHED, false, 0, false));
         }
-        xpService.onEntryChanged(new EntryChangedEvent(userId, 1, 1, EntryStatus.WATCHED, false, 0));
+        xpService.onEntryChanged(new EntryChangedEvent(userId, 1, 1, EntryStatus.WATCHED, false, 0, false));
 
         assertEquals(250, xp());
     }

@@ -220,13 +220,14 @@ src/main/resources/db/migration/
 ├── V13__hintergruende_und_frisuren.sql Studio-Hintergründe und Frisuren in fünf Farben     (umgesetzt)
 ├── V14__haare_hinten.sql            Haare hinten und Mittelscheitel                          (umgesetzt)
 ├── V15__avatar_2d_mit_farben.sql    avatars: skin_tone, hair_color; Teile ohne Farbvarianten (umgesetzt)
+├── V16__meilensteine_aus_dem_sheet.sql milestones: hidden, Voraussetzung; groups.founded_by (umgesetzt)
 ├── V…__discovery.sql                swipes, taste_profiles, duels, duel_ratings, trailer_signals, match_sessions
 ├── V…__gamification.sql             user_cosmetics, timeline_highlights, challenges, quiz_results
 ├── V…__statistiken.sql              recaps
 └── V…__events_und_kalender.sql      events, event_rsvps, availabilities, calendar_connections, calendar_feed_tokens
 ```
 
-`V1` bis `V14` gibt es bereits; die übrigen folgen mit den jeweiligen Modulen und bekommen dann die nächste freie Nummer. Tabellen, Spalten, Schlüssel und Regeln beschreibt [`docs/datenbank.md`](docs/datenbank.md) mit einem ER-Diagramm.
+`V1` bis `V16` gibt es bereits; die übrigen folgen mit den jeweiligen Modulen und bekommen dann die nächste freie Nummer. Tabellen, Spalten, Schlüssel und Regeln beschreibt [`docs/datenbank.md`](docs/datenbank.md) mit einem ER-Diagramm.
 
 Regeln:
 
@@ -320,10 +321,10 @@ Endpunkte je Modul. Umgesetzt sind bisher `auth`, `user`, `catalog` und `group` 
 | gamification | `GET`, `PUT` | `/api/me/avatar` | Eigenen Avatar lesen und zusammenstellen: Teile je Ebene, Hautfarbe (`skinTone`, `SKIN_1`–`SKIN_6`), Haarfarbe (`hairColor`) und Gesicht (`face`) |
 | gamification | `GET` | `/api/cosmetics` | Alle eingeschalteten Cosmetics nach Ebene und Reihenfolge, mit Namen, Bildpfad (`imageUrl`), Meilenstein (`milestone`) und Freischaltstatus für die angemeldete Person |
 | gamification | `GET` | `/api/cosmetics/{key}/image` | Hochgeladenes Bild eines Cosmetics (WebP oder PNG), öffentlich, mit `ETag` |
-| gamification | `GET` | `/api/me/badges` | Alle eingeschalteten Abzeichen mit Namen, Regel, Ziel, Fortschritt und Avatar-Teilen als Belohnung (`rewards`); erreichte Meilensteine werden dabei verliehen |
+| gamification | `GET` | `/api/me/badges` | Alle eingeschalteten Abzeichen in der Reihenfolge des Google Sheets mit Namen, Voraussetzung (`descriptionDe`, `descriptionEn`), Regel, Ziel, Fortschritt und Avatar-Teilen als Belohnung (`rewards`); versteckte (`hidden`) erst, wenn man sie erreicht hat; erreichte Meilensteine werden dabei verliehen |
 | admin | `POST` | `/api/admin/auth/login` | Zur Verwaltung anmelden (Zugang aus `ADMIN_EMAIL` und `ADMIN_PASSWORD_HASH`), JWT mit der Rolle `admin` |
 | admin | `GET`, `POST` | `/api/admin/milestones` | Meilensteine lesen (auch ausgeschaltete) und anlegen |
-| admin | `PUT`, `DELETE` | `/api/admin/milestones/{key}` | Meilenstein ändern; löschen nur, solange ihn niemand erreicht hat und kein Teil an ihm hängt |
+| admin | `PUT`, `DELETE` | `/api/admin/milestones/{key}` | Meilenstein ändern (Regel und Zielwert nur, wenn er nicht aus dem Google Sheet kommt); löschen nur, solange ihn niemand erreicht hat und kein Teil an ihm hängt |
 | admin | `PUT` | `/api/admin/milestones/order` | Reihenfolge aller Meilensteine setzen |
 | admin | `GET`, `POST` | `/api/admin/cosmetics` | Cosmetics lesen (auch ausgeschaltete) und anlegen |
 | admin | `PUT` | `/api/admin/cosmetics/{key}` | Cosmetic ändern, an- oder ausschalten, mit einem Meilenstein verbinden |
@@ -424,6 +425,7 @@ Ein Laptop oder Fernseher zeigt Gruppen-Match oder Poster-Quiz groß an; alle st
 ### Gamification
 
 - **Meilensteine und Abzeichen:** Ein Meilenstein ist eine Regel mit Zielwert, z. B. „100 Filme gesehen“ oder „Level 5 erreicht“. Er wird bei jedem neuen Eintrag geprüft. Mit Namen und Gruppe ist er ein Abzeichen (25 XP); jeder Meilenstein kann Avatar-Teile freischalten.
+- **Meilensteine aus dem Google Sheet:** Titel, Voraussetzung, Hidden und Reihenfolge der Meilensteine legt das Team in einem Google Sheet fest. Der letzte Stand liegt als `src/main/resources/gamification/meilensteine.csv` im Projekt, die Regeln dazu in `meilenstein-regeln.csv`; die Anwendung braucht also weder Internet noch einen Google-Zugang. So kommt ein neuer Stand in die App: im Sheet „Datei → Herunterladen → CSV“ wählen, `meilensteine.csv` ersetzen und die Anwendung neu starten. Titel, Hidden und Reihenfolge lassen sich frei ändern. Eine neue oder geänderte Voraussetzung braucht zuerst eine Zeile in `meilenstein-regeln.csv` (bei eigenen Regeln auch eine in `SpecialRules`); fehlt sie, schlägt `MilestoneSheetTest` fehl und nennt die Voraussetzung.
 - **Verwaltung:** Unter `/api/admin` pflegt das Team Meilensteine, Abzeichen und Cosmetics: anlegen, ändern, verbinden, an- und ausschalten, sortieren und Bilder hochladen. Der Zugang kommt aus `ADMIN_EMAIL` und `ADMIN_PASSWORD_HASH`; ohne diese Werte ist die Verwaltung abgeschaltet.
 - **Gruppen-Challenges:** Gemeinsame Ziele, z. B. „ein Film je Jahrzehnt“. Der Fortschritt wird aus den Einträgen der Mitglieder berechnet.
 - **Poster-Quiz:** Der Server wählt Filme, die die Gruppe kennt, und gibt das Poster schrittweise schärfer frei. Wer zuerst richtig rät, bekommt die meisten Punkte. Läuft in einem Raum, also auch im Großbild-Modus.

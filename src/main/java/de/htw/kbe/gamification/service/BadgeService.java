@@ -7,28 +7,38 @@ import de.htw.kbe.common.ExternalServiceException;
 import de.htw.kbe.common.ResourceNotFoundException;
 import de.htw.kbe.common.config.MoviesRusConfig;
 import de.htw.kbe.entry.dto.EntryStatus;
-import de.htw.kbe.entry.dto.WatchedMovie;
+import de.htw.kbe.entry.dto.ListedMovie;
 import de.htw.kbe.entry.event.EntryChangedEvent;
 import de.htw.kbe.entry.service.EntryService;
 import de.htw.kbe.gamification.dto.BadgeResponse;
+import de.htw.kbe.gamification.dto.MilestoneType;
 import de.htw.kbe.gamification.dto.XpSource;
 import de.htw.kbe.gamification.entity.Badge;
 import de.htw.kbe.gamification.entity.Cosmetic;
 import de.htw.kbe.gamification.entity.Milestone;
+import de.htw.kbe.gamification.repository.AvatarRepository;
 import de.htw.kbe.gamification.repository.BadgeRepository;
 import de.htw.kbe.gamification.repository.CosmeticRepository;
 import de.htw.kbe.gamification.repository.MilestoneRepository;
+import de.htw.kbe.group.dto.GroupFacts;
+import de.htw.kbe.group.service.GroupService;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 import jakarta.transaction.Transactional;
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.jboss.logging.Logger;
 
@@ -36,7 +46,7 @@ import org.jboss.logging.Logger;
  * Meilensteine und Abzeichen: Fortschritt berechnen, erreichte Meilensteine speichern und für Abzeichen XP
  * gutschreiben.
  *
- * <p>Welche Meilensteine es gibt, pflegt das Team in der Verwaltung ({@code milestones}). Geprüft wird bei
+ * <p>Welche Meilensteine es gibt, legt das Team im Google Sheet fest ({@link MilestoneSheetService}). Geprüft wird bei
  * jedem gesehenen Film und beim Abruf der Abzeichen; so bekommen auch ältere Konten ihre Meilensteine. Ein
  * erreichter Meilenstein bleibt, auch wenn später Einträge gelöscht werden oder das Team ihn ausschaltet;
  * die 25 XP eines Abzeichens bleiben ebenfalls. Meilensteine schalten außerdem Avatar-Teile frei.
@@ -45,12 +55,15 @@ import org.jboss.logging.Logger;
 public class BadgeService {
 
     private static final Logger LOG = Logger.getLogger(BadgeService.class);
+    private static final BigDecimal ONE_STAR = BigDecimal.ONE;
 
     private final BadgeRepository badges;
     private final MilestoneRepository milestones;
     private final CosmeticRepository cosmetics;
     private final EntryService entries;
     private final CatalogService catalog;
+    private final GroupService groups;
+    private final AvatarRepository avatars;
     private final XpService xp;
     private final MoviesRusConfig config;
     private final Clock clock;
@@ -63,17 +76,22 @@ public class BadgeService {
      * @param cosmetics  Avatar-Teile (Belohnungen)
      * @param entries    Filmliste
      * @param catalog    Katalog (Jahr, Genres und Filmreihen)
+     * @param groups     Gruppen (Größe, Gründung und Mitglieder)
+     * @param avatars    gespeicherte Avatare
      * @param xp         Erfahrungspunkte und Level
      * @param config     Einstellungen
      * @param clock      Uhr
      */
     public BadgeService(BadgeRepository badges, MilestoneRepository milestones, CosmeticRepository cosmetics,
-            EntryService entries, CatalogService catalog, XpService xp, MoviesRusConfig config, Clock clock) {
+            EntryService entries, CatalogService catalog, GroupService groups, AvatarRepository avatars, XpService xp,
+            MoviesRusConfig config, Clock clock) {
         this.badges = badges;
         this.milestones = milestones;
         this.cosmetics = cosmetics;
         this.entries = entries;
         this.catalog = catalog;
+        this.groups = groups;
+        this.avatars = avatars;
         this.xp = xp;
         this.config = config;
         this.clock = clock;
@@ -81,16 +99,16 @@ public class BadgeService {
 
     /**
      * Alle eingeschalteten Abzeichen mit Fortschritt; noch nicht gespeicherte, aber erreichte Meilensteine
-     * werden dabei verliehen.
+     * werden dabei verliehen. Versteckte stehen erst in der Liste, wenn die Person sie erreicht hat.
      *
      * @param userId angemeldete Person
-     * @return Abzeichen in der Reihenfolge der Verwaltung
+     * @return Abzeichen in der Reihenfolge der Verwaltung, also der des Google Sheets
      */
     @Transactional
     public List<BadgeResponse> list(long userId) {
         List<Milestone> all = milestones.listSorted();
-        MilestoneRules.Stats stats = stats(userId);
-        awardReached(userId, all, stats);
+        Status status = status(userId, false);
+        awardReached(userId, all, status);
         Map<String, Instant> earned = badges.findByUser(userId).stream()
                 .collect(Collectors.toMap(Badge::getKey, Badge::getEarnedAt));
         Map<Long, List<String>> rewards = cosmetics.listSorted().stream()
@@ -101,9 +119,9 @@ public class BadgeService {
         return all.stream()
                 .filter(Milestone::isBadge)
                 .filter(Milestone::isEnabled)
-                .map(milestone -> toResponse(milestone, MilestoneRules.progress(milestone.getType(),
-                        milestone.getTarget(), stats), earned.get(milestone.getKey()),
-                        rewards.getOrDefault(milestone.getId(), List.of())))
+                .filter(milestone -> !milestone.isHidden() || earned.containsKey(milestone.getKey()))
+                .map(milestone -> toResponse(milestone, progress(milestone, all, earned.keySet(), status),
+                        earned.get(milestone.getKey()), rewards.getOrDefault(milestone.getId(), List.of())))
                 .toList();
     }
 
@@ -127,13 +145,18 @@ public class BadgeService {
     @Transactional
     public void onEntryChanged(@Observes EntryChangedEvent event) {
         if (event.status() == EntryStatus.WATCHED) {
-            awardReached(event.userId(), milestones.listSorted(), stats(event.userId()));
+            awardReached(event.userId(), milestones.listSorted(), status(event.userId(), event.fromWatchlist()));
         }
     }
 
-    private MilestoneRules.Stats stats(long userId) {
-        List<WatchedMovie> watched = entries.watchedMovies(userId);
-        List<MovieFacts> facts = catalog.movieFacts(watched.stream().map(WatchedMovie::tmdbId).toList());
+    /** Stand einer Person: einfache Kennzahlen und die Daten für eigene Regeln. */
+    private record Status(MilestoneRules.Stats stats, MilestoneData data) {
+    }
+
+    private Status status(long userId, boolean fromWatchlist) {
+        List<ListedMovie> list = entries.listedMovies(userId);
+        List<ListedMovie> watched = list.stream().filter(movie -> movie.status() == EntryStatus.WATCHED).toList();
+        List<MovieFacts> facts = catalog.movieFacts(watched.stream().map(ListedMovie::tmdbId).toList());
         List<CollectionFacts> collections = facts.stream()
                 .map(MovieFacts::collectionId)
                 .filter(Objects::nonNull)
@@ -141,7 +164,30 @@ public class BadgeService {
                 .map(this::collectionFacts)
                 .flatMap(Optional::stream)
                 .toList();
-        return MilestoneRules.stats(watched, facts, collections, xp.level(userId));
+        GroupFacts groupFacts = groups.facts(userId);
+        MilestoneData data = new MilestoneData(list,
+                facts.stream().collect(Collectors.toMap(MovieFacts::tmdbId, Function.identity())), collections,
+                groupFacts, entries.moviesRatedAtMost(groupFacts.otherMemberIds(), ONE_STAR),
+                avatars.findByUser(userId).isPresent(), fromWatchlist,
+                LocalDate.now(clock.withZone(ZoneId.of(config.timeZone()))));
+        return new Status(MilestoneRules.stats(watched, facts, collections, xp.level(userId)), data);
+    }
+
+    private static MilestoneRules.Progress progress(Milestone milestone, List<Milestone> all, Set<String> earned,
+            Status status) {
+        if (milestone.getType() != MilestoneType.SPECIAL) {
+            return MilestoneRules.progress(milestone.getType(), milestone.getTarget(), status.stats());
+        }
+        if (SpecialRules.ALL_MILESTONES.equals(milestone.getKey())) {
+            List<String> others = all.stream()
+                    .filter(other -> other.isFromSheet() && other.isEnabled())
+                    .map(Milestone::getKey)
+                    .filter(key -> !key.equals(milestone.getKey()))
+                    .toList();
+            return MilestoneRules.capped((int) others.stream().filter(earned::contains).count(),
+                    Math.max(1, others.size()));
+        }
+        return SpecialRules.progress(milestone.getKey(), milestone.getTarget(), status.data());
     }
 
     private Optional<CollectionFacts> collectionFacts(long collectionId) {
@@ -153,17 +199,25 @@ public class BadgeService {
         }
     }
 
-    private void awardReached(long userId, List<Milestone> all, MilestoneRules.Stats stats) {
+    private void awardReached(long userId, List<Milestone> all, Status status) {
         Instant now = clock.instant();
+        Set<String> earned = new HashSet<>(earnedKeys(userId));
         List<String> awarded = new ArrayList<>();
-        for (Milestone milestone : all) {
-            boolean reached = milestone.isEnabled() && milestone.getType().available()
-                    && MilestoneRules.progress(milestone.getType(), milestone.getTarget(), stats).reached();
-            if (reached && badges.insertIfMissing(userId, milestone.getKey(), now)) {
+        // „Alle anderen“ zuletzt, damit gerade erreichte Meilensteine schon zählen
+        List<Milestone> ordered = all.stream()
+                .sorted(Comparator.comparing(milestone -> SpecialRules.ALL_MILESTONES.equals(milestone.getKey())))
+                .toList();
+        for (Milestone milestone : ordered) {
+            String key = milestone.getKey();
+            boolean reached = milestone.isEnabled() && !earned.contains(key)
+                    && MilestoneRules.available(milestone.getType(), key)
+                    && progress(milestone, all, earned, status).reached();
+            if (reached && badges.insertIfMissing(userId, key, now)) {
                 if (milestone.isBadge()) {
-                    xp.awardOnce(userId, XpSource.BADGE_EARNED, milestone.getKey(), config.xp().badgeEarned());
+                    xp.awardOnce(userId, XpSource.BADGE_EARNED, key, config.xp().badgeEarned());
                 }
-                awarded.add(milestone.getKey());
+                earned.add(key);
+                awarded.add(key);
             }
         }
         if (!awarded.isEmpty()) {
@@ -178,6 +232,7 @@ public class BadgeService {
         int current = earned ? goal : progress.progress();
         return new BadgeResponse(milestone.getKey(), milestone.getBadgeCategory(), milestone.getType(),
                 milestone.getNameDe(), milestone.getNameEn(), earned, earnedAt, current, goal, progress.detail(),
-                milestone.getType().available(), rewards);
+                MilestoneRules.available(milestone.getType(), milestone.getKey()), rewards, milestone.isHidden(),
+                milestone.getDescriptionDe(), milestone.getDescriptionEn());
     }
 }

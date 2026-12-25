@@ -2,7 +2,7 @@ package de.htw.kbe.gamification.service;
 
 import de.htw.kbe.catalog.dto.CollectionFacts;
 import de.htw.kbe.catalog.dto.MovieFacts;
-import de.htw.kbe.entry.dto.WatchedMovie;
+import de.htw.kbe.entry.dto.ListedMovie;
 import de.htw.kbe.gamification.dto.MilestoneType;
 import java.time.LocalDate;
 import java.util.Collection;
@@ -69,12 +69,12 @@ final class MilestoneRules {
      * @param level       aktuelles Level
      * @return Kennzahlen
      */
-    static Stats stats(Collection<WatchedMovie> watched, Collection<MovieFacts> facts,
+    static Stats stats(Collection<ListedMovie> watched, Collection<MovieFacts> facts,
             Collection<CollectionFacts> collections, int level) {
         Map<Long, MovieFacts> byId = facts.stream()
                 .collect(Collectors.toMap(MovieFacts::tmdbId, Function.identity(), (first, second) -> first));
-        Set<Long> watchedIds = watched.stream().map(WatchedMovie::tmdbId).collect(Collectors.toSet());
-        Set<Long> ratedIds = watched.stream().filter(WatchedMovie::rated).map(WatchedMovie::tmdbId)
+        Set<Long> watchedIds = watched.stream().map(ListedMovie::tmdbId).collect(Collectors.toSet());
+        Set<Long> ratedIds = watched.stream().filter(movie -> movie.rating() != null).map(ListedMovie::tmdbId)
                 .collect(Collectors.toSet());
         int completed = (int) collections.stream()
                 .filter(collection -> collection.releasedPartIds().size() >= 2)
@@ -106,11 +106,30 @@ final class MilestoneRules {
             case COLLECTIONS_COMPLETED -> target == 1
                     ? stats.bestCollection().orElse(capped(0, target))
                     : capped(stats.completedCollections(), target);
-            case ONBOARDING_FINISHED, MOVIE_NIGHTS_JOINED, QUIZZES_WON -> capped(0, target);
+            // Eigene Regeln brauchen den Schlüssel, siehe SpecialRules
+            case SPECIAL, ONBOARDING_FINISHED, MOVIE_NIGHTS_JOINED, QUIZZES_WON -> capped(0, target);
         };
     }
 
-    private static Progress capped(int progress, int goal) {
+    /**
+     * Ob sich ein Meilenstein schon erreichen lässt.
+     *
+     * @param type Regel
+     * @param key  Schlüssel; bei eigenen Regeln entscheidet er
+     * @return {@code false}, solange die nötige Funktion der App fehlt
+     */
+    static boolean available(MilestoneType type, String key) {
+        return type == MilestoneType.SPECIAL ? SpecialRules.isKnown(key) : type.available();
+    }
+
+    /**
+     * Fortschritt, der höchstens das Ziel erreicht.
+     *
+     * @param progress bisheriger Stand
+     * @param goal     Ziel
+     * @return Fortschritt ohne Zusatz
+     */
+    static Progress capped(int progress, int goal) {
         return new Progress(Math.min(progress, goal), goal, null);
     }
 
@@ -135,9 +154,9 @@ final class MilestoneRules {
     }
 
     /** Meiste Filme an einem Tag; Einträge ohne Datum zählen nicht. */
-    private static int bestDay(Collection<WatchedMovie> watched) {
+    private static int bestDay(Collection<ListedMovie> watched) {
         Map<LocalDate, Long> perDay = watched.stream()
-                .map(WatchedMovie::watchedOn)
+                .map(ListedMovie::watchedOn)
                 .filter(Objects::nonNull)
                 .collect(Collectors.groupingBy(Function.identity(), Collectors.counting()));
         return perDay.values().stream().mapToInt(Long::intValue).max().orElse(0);

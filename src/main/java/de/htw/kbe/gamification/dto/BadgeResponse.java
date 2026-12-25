@@ -19,11 +19,15 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
  * @param detail    Zusatz, bei Filmreihen der Name der Reihe, die am weitesten ist; sonst {@code null}
  * @param available ob es sich schon verdienen lässt
  * @param rewards   Schlüssel der Avatar-Teile, die das Abzeichen freischaltet
+ * @param hidden        ob er versteckt ist, bis man ihn erreicht hat
+ * @param descriptionDe Voraussetzung aus dem Google Sheet; {@code null}, wenn das Frontend sie aus Regel und Ziel baut
+ * @param descriptionEn englische Voraussetzung oder {@code null}
  */
 @Schema(description = "Abzeichen mit Fortschritt", example = """
         {"key": "MOVIES_10", "category": "MOVIES", "type": "MOVIES_WATCHED", "nameDe": "10 Filme",
          "nameEn": "10 movies", "earned": false, "earnedAt": null, "progress": 7, "goal": 10, "detail": null,
-         "available": true, "rewards": ["outfit_usher_vest"]}""")
+         "available": true, "rewards": ["outfit_usher_vest"], "hidden": false,
+         "descriptionDe": "10 Filme gesehen", "descriptionEn": "10 movies watched"}""")
 public record BadgeResponse(
         String key,
         BadgeCategory category,
@@ -36,5 +40,8 @@ public record BadgeResponse(
         int goal,
         String detail,
         boolean available,
-        List<String> rewards) {
+        List<String> rewards,
+        boolean hidden,
+        String descriptionDe,
+        String descriptionEn) {
 }

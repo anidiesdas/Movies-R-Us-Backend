@@ -6,6 +6,7 @@ import de.htw.kbe.common.ConflictException;
 import de.htw.kbe.common.ExternalServiceException;
 import de.htw.kbe.common.ForbiddenActionException;
 import de.htw.kbe.common.ResourceNotFoundException;
+import de.htw.kbe.group.dto.GroupFacts;
 import de.htw.kbe.group.dto.GroupMovieResponse;
 import de.htw.kbe.group.dto.GroupResponse;
 import de.htw.kbe.group.dto.GroupRole;
@@ -86,7 +87,7 @@ public class GroupService {
     @Transactional
     public GroupResponse create(long userId, String name) {
         String code = inviteCodes.generate(candidate -> groups.findByInviteCode(candidate).isEmpty());
-        Group group = new Group(name.trim(), code);
+        Group group = new Group(name.trim(), code, userId);
         groups.persist(group);
         members.persist(new GroupMember(group.getId(), userId, GroupRole.ADMIN, clock.instant()));
         LOG.infof("User %d created group %d", userId, group.getId());
@@ -116,6 +117,30 @@ public class GroupService {
                 .filter(Objects::nonNull)
                 .map(group -> toResponse(group, userId, membersByGroup.getOrDefault(group.getId(), List.of()), names))
                 .toList();
+    }
+
+    /**
+     * Kennzahlen zu den Gruppen einer Person, z. B. für Meilensteine.
+     *
+     * @param userId Person
+     * @return Kennzahlen
+     */
+    @Transactional
+    public GroupFacts facts(long userId) {
+        List<Long> groupIds = members.listByUser(userId).stream().map(GroupMember::getGroupId).toList();
+        if (groupIds.isEmpty()) {
+            return GroupFacts.NONE;
+        }
+        List<GroupMember> all = members.listByGroups(groupIds);
+        Map<Long, Long> sizes = all.stream()
+                .collect(Collectors.groupingBy(GroupMember::getGroupId, Collectors.counting()));
+        boolean founded = groups.list("id in ?1", groupIds).stream()
+                .filter(group -> Objects.equals(group.getFoundedBy(), userId))
+                .anyMatch(group -> sizes.getOrDefault(group.getId(), 0L) > 1);
+        Set<Long> others = all.stream().map(GroupMember::getUserId).filter(id -> id != userId)
+                .collect(Collectors.toSet());
+        int largest = sizes.values().stream().mapToInt(Long::intValue).max().orElse(0);
+        return new GroupFacts(largest, founded, others);
     }
 
     /**

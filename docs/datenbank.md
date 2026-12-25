@@ -103,3 +103,11 @@ Die Datenbank im Dev-Modus lässt sich in der Dev UI unter `http://localhost:808
 |---|---|---|
 | `avatars` | neue Spalten `skin_tone` (`SKIN_1` bis `SKIN_6`, Standard `SKIN_3`) und `hair_color` (`BLACK`, `DARK_BROWN`, `CHESTNUT`, `BLOND`, `GINGER`, `PINK`, `TEAL`, `SILVER`, Standard `DARK_BROWN`) | per `check` auf diese Werte begrenzt; bestehende Avatare übernehmen die Farbe aus ihrer bisherigen Figur und Frisur und bekommen die Teile ohne Farbe |
 | `cosmetics` | eine Figur `body_base`, fünf Frisuren `hair_shaggy`, `hair_quiff`, `hair_swept`, `hair_wavy` und `hair_parted` ohne Farbe; `hair_back_long` wird wieder eingeschaltet | die Teile je Farbe (`body_1` bis `body_5`, `hair_*_blond` usw., `hair_back_long_*`) werden gelöscht, ihre Bilder mit; die Studio-Hintergründe werden ausgeschaltet, Avatare damit bekommen den Kinosaal |
+
+### V16 – Meilensteine aus dem Google Sheet
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `milestones` | neue Spalten `hidden` (erst nach dem Erreichen sichtbar), `description_de` und `description_en` (Voraussetzung) und `from_sheet` (kommt aus dem Google Sheet); neuer Typ `SPECIAL` für eigene Regeln, die der Code über den Schlüssel findet | Meilensteine aus dem Sheet sind immer Abzeichen mit Voraussetzung in beiden Sprachen; die 100 Zeilen schreibt nicht die Migration, sondern `MilestoneSheetService` beim Start. Fehlt eine Zeile im Sheet, wird der Meilenstein ausgeschaltet, nicht gelöscht |
+| `milestone_sheet_imports` | Übertragungen des Sheets mit Prüfsumme der Dateien (`checksum`) | übertragen wird nur, wenn sich die Prüfsumme geändert hat |
+| `groups` | neue Spalte `founded_by` (wer die Gruppe gegründet hat) | bei bestehenden Gruppen das am längsten dabei gewesene Mitglied; wird `null`, wenn das Konto gelöscht wird |

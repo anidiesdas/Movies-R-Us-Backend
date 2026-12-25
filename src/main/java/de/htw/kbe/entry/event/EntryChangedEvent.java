@@ -12,7 +12,8 @@ import de.htw.kbe.entry.dto.EntryStatus;
  * @param status       neuer Status
  * @param rated        {@code true}, wenn der Eintrag jetzt eine Bewertung hat
  * @param rewatchCount wie oft der Film inzwischen erneut gesehen wurde
+ * @param fromWatchlist ob der Film vor dieser Änderung auf der Watchlist stand
  */
 public record EntryChangedEvent(long userId, long entryId, long tmdbId, EntryStatus status, boolean rated,
-        int rewatchCount) {
+        int rewatchCount, boolean fromWatchlist) {
 }
