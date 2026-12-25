@@ -21,7 +21,7 @@
         <spotbugs-plugin.version>4.10.5.0</spotbugs-plugin.version>
         <jacoco.version>0.8.16</jacoco.version>
         <archunit.version>1.5.1</archunit.version>
-        <checkstyle.version>10.26.1</checkstyle.version>
+        <checkstyle.version>14.5.0</checkstyle.version>
         <editorconfig-plugin.version>0.2.0</editorconfig-plugin.version>
         <commons-csv.version>1.14.1</commons-csv.version>
         <wiremock.version>3.13.3</wiremock.version>
