@@ -15,6 +15,7 @@ import de.htw.kbe.gamification.dto.BadgeResponse;
 import de.htw.kbe.gamification.dto.XpSource;
 import de.htw.kbe.gamification.entity.Badge;
 import de.htw.kbe.gamification.repository.BadgeRepository;
+import de.htw.kbe.gamification.repository.CosmeticRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 import jakarta.transaction.Transactional;
@@ -26,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 import org.jboss.logging.Logger;
 
@@ -34,7 +36,8 @@ import org.jboss.logging.Logger;
  *
  * <p>Geprüft wird bei jedem gesehenen Film und beim Abruf der Liste; so bekommen auch Konten, die schon
  * vor den Abzeichen Filme eingetragen hatten, ihre Abzeichen. Ein Abzeichen bleibt, auch wenn später
- * Einträge gelöscht werden; die 25 XP dafür bleiben ebenfalls.
+ * Einträge gelöscht werden; die 25 XP dafür bleiben ebenfalls. Jedes Abzeichen schaltet außerdem ein
+ * Avatar-Teil frei (Spalte {@code cosmetics.unlock_badge}).
  */
 @ApplicationScoped
 public class BadgeService {
@@ -42,6 +45,7 @@ public class BadgeService {
     private static final Logger LOG = Logger.getLogger(BadgeService.class);
 
     private final BadgeRepository badges;
+    private final CosmeticRepository cosmetics;
     private final EntryService entries;
     private final CatalogService catalog;
     private final XpService xp;
@@ -51,16 +55,18 @@ public class BadgeService {
     /**
      * Erstellt den Service; Quarkus übergibt die Abhängigkeiten.
      *
-     * @param badges  erhaltene Abzeichen
-     * @param entries Filmliste
-     * @param catalog Katalog (Jahr, Genres und Filmreihen)
-     * @param xp      Erfahrungspunkte
-     * @param config  Einstellungen
-     * @param clock   Uhr
+     * @param badges    erhaltene Abzeichen
+     * @param cosmetics Avatar-Teile (Belohnung je Abzeichen)
+     * @param entries   Filmliste
+     * @param catalog   Katalog (Jahr, Genres und Filmreihen)
+     * @param xp        Erfahrungspunkte
+     * @param config    Einstellungen
+     * @param clock     Uhr
      */
-    public BadgeService(BadgeRepository badges, EntryService entries, CatalogService catalog, XpService xp,
-            MoviesRusConfig config, Clock clock) {
+    public BadgeService(BadgeRepository badges, CosmeticRepository cosmetics, EntryService entries,
+            CatalogService catalog, XpService xp, MoviesRusConfig config, Clock clock) {
         this.badges = badges;
+        this.cosmetics = cosmetics;
         this.entries = entries;
         this.catalog = catalog;
         this.xp = xp;
@@ -80,9 +86,21 @@ public class BadgeService {
         awardReached(userId, progress);
         Map<BadgeKey, Instant> earned = badges.findByUser(userId).stream()
                 .collect(Collectors.toMap(Badge::getKey, Badge::getEarnedAt));
+        Map<BadgeKey, String> rewards = cosmetics.keysByBadge();
         return Arrays.stream(BadgeKey.values())
-                .map(key -> toResponse(key, progress.get(key), earned.get(key)))
+                .map(key -> toResponse(key, progress.get(key), earned.get(key), rewards.get(key)))
                 .toList();
+    }
+
+    /**
+     * Abzeichen, die eine Person schon hat, z. B. um ihre Avatar-Teile freizuschalten.
+     *
+     * @param userId Person
+     * @return erhaltene Abzeichen
+     */
+    @Transactional
+    public Set<BadgeKey> earnedKeys(long userId) {
+        return badges.findByUser(userId).stream().map(Badge::getKey).collect(Collectors.toSet());
     }
 
     /**
@@ -134,11 +152,12 @@ public class BadgeService {
         }
     }
 
-    private static BadgeResponse toResponse(BadgeKey key, BadgeRules.Progress progress, Instant earnedAt) {
+    private static BadgeResponse toResponse(BadgeKey key, BadgeRules.Progress progress, Instant earnedAt,
+            String reward) {
         boolean earned = earnedAt != null;
         int goal = progress.goal();
         int current = earned ? goal : progress.progress();
         return new BadgeResponse(key, key.category(), earned, earnedAt, current, goal, progress.detail(),
-                key.available());
+                key.available(), reward);
     }
 }

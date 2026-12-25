@@ -62,6 +62,12 @@ Die Datenbank im Dev-Modus lässt sich in der Dev UI unter `http://localhost:808
 |---|---|---|
 | `badges` | Verdiente Abzeichen mit Schlüssel (`badge_key`, z. B. `MOVIES_10`) und Zeitpunkt (`earned_at`) | eindeutig je `user_id` + `badge_key`; die Regeln stehen im Code (`BadgeKey`, `BadgeRules`); bleibt, wenn Einträge gelöscht werden; jedes Abzeichen bringt einmal 25 XP (`BADGE_EARNED`, Referenz ist der Schlüssel); wird mit dem Konto gelöscht |
 
+### V10 – Cosmetics für Abzeichen
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `cosmetics` | neue Spalte `unlock_badge` (Schlüssel aus `BadgeKey`) und je Abzeichen ein Teil (Platzhalter, z. B. `accessory_ticket_stub` für „Erster Film“) | gesetzt genau dann, wenn `unlock_type = 'BADGE'`; eindeutig, also ein Teil je Abzeichen; frei, sobald die Person das Abzeichen in `badges` hat |
+
 ## ER-Diagramm
 
 ```mermaid
@@ -149,6 +155,7 @@ erDiagram
         text rarity
         text unlock_type
         integer unlock_value
+        text unlock_badge
         timestamptz created_at
     }
     groups {

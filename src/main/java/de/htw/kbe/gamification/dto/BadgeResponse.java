@@ -14,10 +14,11 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
  * @param goal      Ziel
  * @param detail    Zusatz, bei Filmreihen der Name der Reihe, die am weitesten ist; sonst {@code null}
  * @param available ob es sich schon verdienen lässt
+ * @param reward    Schlüssel des Avatar-Teils, das das Abzeichen freischaltet, sonst {@code null}
  */
 @Schema(description = "Abzeichen mit Fortschritt", example = """
         {"key": "MOVIES_10", "category": "MOVIES", "earned": false, "earnedAt": null, "progress": 7, "goal": 10,
-         "detail": null, "available": true}""")
+         "detail": null, "available": true, "reward": "outfit_usher_vest"}""")
 public record BadgeResponse(
         BadgeKey key,
         BadgeCategory category,
@@ -26,5 +27,6 @@ public record BadgeResponse(
         int progress,
         int goal,
         String detail,
-        boolean available) {
+        boolean available,
+        String reward) {
 }
