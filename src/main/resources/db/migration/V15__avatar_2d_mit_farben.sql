@@ -1,15 +1,20 @@
--- Avatar im 2D-Stil: Haut und Haare färbt die App selbst.
+-- Avatar im 2D-Stil: Haut, Haare und Augen färbt die App selbst.
 --
--- Statt eines Teils je Farbe gibt es jedes Teil nur einmal; Hautfarbe und Haarfarbe stehen am Avatar.
--- Die Hautfarbe färbt Körper und Nase, die Haarfarbe Frisur und Haare hinten. Die Farbwerte stehen im
--- Frontend, hier nur ihre Schlüssel: sechs Hautfarben von hell nach dunkel, acht Haarfarben.
+-- Statt eines Teils je Farbe gibt es jedes Teil nur einmal; Haut-, Haar- und Augenfarbe stehen am Avatar.
+-- Die Hautfarbe färbt Körper und Nase, die Haarfarbe Frisur und Haare hinten, die Augenfarbe die Iris.
+-- Die Farbwerte stehen im Frontend, hier nur ihre Schlüssel: sechs Hautfarben von hell nach dunkel, acht
+-- Haarfarben und neun Augenfarben.
 alter table avatars
     add column skin_tone  varchar(20) not null default 'SKIN_3',
     add column hair_color varchar(20) not null default 'DARK_BROWN',
+    add column eye_color  varchar(20) not null default 'DARK_BROWN',
     add constraint avatars_skin_tone_check
         check (skin_tone in ('SKIN_1', 'SKIN_2', 'SKIN_3', 'SKIN_4', 'SKIN_5', 'SKIN_6')),
     add constraint avatars_hair_color_check
-        check (hair_color in ('BLACK', 'DARK_BROWN', 'CHESTNUT', 'BLOND', 'GINGER', 'PINK', 'TEAL', 'SILVER'));
+        check (hair_color in ('BLACK', 'DARK_BROWN', 'CHESTNUT', 'BLOND', 'GINGER', 'PINK', 'TEAL', 'SILVER')),
+    add constraint avatars_eye_color_check
+        check (eye_color in ('BLACK', 'GREY', 'LIGHT_BLUE', 'DARK_BLUE', 'LIGHT_GREEN', 'DARK_GREEN',
+                             'LIGHT_BROWN', 'DARK_BROWN', 'RED'));
 
 -- Farben aus den bisherigen Teilen übernehmen: Figur in fünf Hautfarben, Haare in fünf Farben
 update avatars set skin_tone = case parts ->> 'BODY'

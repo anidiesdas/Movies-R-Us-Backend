@@ -224,7 +224,8 @@ class CosmeticAdminResourceTest {
         parts.put("OUTFIT", "outfit_sweater_blue_jeans");
         parts.put(HAIR_FRONT, "hair_wavy");
         parts.put(HAND_ITEM, handItem);
-        Map<String, Object> body = Map.of("parts", parts, "skinTone", "SKIN_2", "hairColor", "BLOND");
+        Map<String, Object> body = Map.of("parts", parts, "skinTone", "SKIN_2", "hairColor", "BLOND",
+                "eyeColor", "GREY");
         return as(token).contentType(ContentType.JSON).body(body).when().put("/api/me/avatar")
                 .then();
     }

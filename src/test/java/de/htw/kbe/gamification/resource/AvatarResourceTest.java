@@ -2,6 +2,7 @@ package de.htw.kbe.gamification.resource;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -53,6 +54,8 @@ class AvatarResourceTest {
     private static final String PARTED = "hair_parted";
     private static final String SKIN_TONE = "skinTone";
     private static final String HAIR_COLOR = "hairColor";
+    private static final String EYE_COLOR = "eyeColor";
+    private static final String LIGHT_BLUE = "LIGHT_BLUE";
     private static final String SKIN_4 = "SKIN_4";
     private static final String TEAL = "TEAL";
     private static final String BODY = "body_base";
@@ -89,7 +92,8 @@ class AvatarResourceTest {
         as(token).when().get(AVATAR).then().statusCode(200)
                 .body(PARTS + ".BODY", equalTo(BODY))
                 .body(SKIN_TONE, equalTo(SKIN_4))
-                .body(HAIR_COLOR, equalTo(TEAL));
+                .body(HAIR_COLOR, equalTo(TEAL))
+                .body(EYE_COLOR, equalTo(LIGHT_BLUE));
         assertEquals(25, xp());
     }
 
@@ -242,19 +246,30 @@ class AvatarResourceTest {
 
     @Test
     void put_unknownColor_returnsBadRequest() {
-        Map<String, Object> body = Map.of(PARTS, starterParts(), SKIN_TONE, "SKIN_7", HAIR_COLOR, TEAL);
+        Map<String, Object> body = Map.of(PARTS, starterParts(), SKIN_TONE, "SKIN_7", HAIR_COLOR, TEAL,
+                EYE_COLOR, LIGHT_BLUE);
 
         as(token).contentType(ContentType.JSON).body(body).when().put(AVATAR).then().statusCode(400);
     }
 
     @Test
+    void put_withoutEyeColor_returnsBadRequest() {
+        Map<String, Object> body = Map.of(PARTS, starterParts(), SKIN_TONE, SKIN_4, HAIR_COLOR, TEAL);
+
+        as(token).contentType(ContentType.JSON).body(body).when().put(AVATAR).then().statusCode(400)
+                .body("fields.message", hasItem("Bitte wähle eine Augenfarbe."));
+    }
+
+    @Test
     void put_otherColors_keepsPartsAndChangesOnlyColors() {
         put(starterParts()).statusCode(200);
-        Map<String, Object> body = Map.of(PARTS, starterParts(), SKIN_TONE, "SKIN_1", HAIR_COLOR, "PINK");
+        Map<String, Object> body = Map.of(PARTS, starterParts(), SKIN_TONE, "SKIN_1", HAIR_COLOR, "PINK",
+                EYE_COLOR, "RED");
 
         as(token).contentType(ContentType.JSON).body(body).when().put(AVATAR).then().statusCode(200)
                 .body(SKIN_TONE, equalTo("SKIN_1"))
                 .body(HAIR_COLOR, equalTo("PINK"))
+                .body(EYE_COLOR, equalTo("RED"))
                 .body(PARTS + "." + HAIR, equalTo(WAVY));
     }
 
@@ -363,12 +378,13 @@ class AvatarResourceTest {
     }
 
     private ValidatableResponse putWithFace(Map<String, Integer> face) {
-        Map<String, Object> body = Map.of(PARTS, starterParts(), SKIN_TONE, SKIN_4, HAIR_COLOR, TEAL, FACE, face);
+        Map<String, Object> body = Map.of(PARTS, starterParts(), SKIN_TONE, SKIN_4, HAIR_COLOR, TEAL,
+                EYE_COLOR, LIGHT_BLUE, FACE, face);
         return as(token).contentType(ContentType.JSON).body(body).when().put(AVATAR).then();
     }
 
     private ValidatableResponse put(Map<String, String> parts) {
-        Map<String, Object> body = Map.of(PARTS, parts, SKIN_TONE, SKIN_4, HAIR_COLOR, TEAL);
+        Map<String, Object> body = Map.of(PARTS, parts, SKIN_TONE, SKIN_4, HAIR_COLOR, TEAL, EYE_COLOR, LIGHT_BLUE);
         return as(token).contentType(ContentType.JSON).body(body).when().put(AVATAR).then();
     }
 

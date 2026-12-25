@@ -1,6 +1,7 @@
 package de.htw.kbe.gamification.entity;
 
 import de.htw.kbe.gamification.dto.AvatarFace;
+import de.htw.kbe.gamification.dto.EyeColor;
 import de.htw.kbe.gamification.dto.HairColor;
 import de.htw.kbe.gamification.dto.SkinTone;
 import jakarta.persistence.Column;
@@ -44,6 +45,10 @@ public class Avatar {
     @Enumerated(EnumType.STRING)
     @Column(name = "hair_color", nullable = false)
     private HairColor hairColor = HairColor.DARK_BROWN;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "eye_color", nullable = false)
+    private EyeColor eyeColor = EyeColor.DARK_BROWN;
 
     @Column(name = "eye_height", nullable = false)
     private int eyeHeight;
@@ -110,14 +115,16 @@ public class Avatar {
     }
 
     /**
-     * Wählt Haut- und Haarfarbe.
+     * Wählt Haut-, Haar- und Augenfarbe.
      *
      * @param skinTone  Hautfarbe für Körper und Nase
      * @param hairColor Haarfarbe für Frisur und Haare hinten
+     * @param eyeColor  Augenfarbe für die Iris der Augen
      */
-    public void color(SkinTone skinTone, HairColor hairColor) {
+    public void color(SkinTone skinTone, HairColor hairColor, EyeColor eyeColor) {
         this.skinTone = skinTone;
         this.hairColor = hairColor;
+        this.eyeColor = eyeColor;
     }
 
     /**
@@ -136,6 +143,15 @@ public class Avatar {
      */
     public HairColor getHairColor() {
         return hairColor;
+    }
+
+    /**
+     * Augenfarbe.
+     *
+     * @return Augenfarbe für die Iris der Augen
+     */
+    public EyeColor getEyeColor() {
+        return eyeColor;
     }
 
     /**
