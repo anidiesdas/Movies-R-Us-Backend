@@ -3,8 +3,8 @@ package de.htw.kbe.gamification.dto;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 /**
- * Kurzform eines Meilensteins, z. B. für gesperrte Teile („Freischaltbar: 100 Filme gesehen“). Den Text baut
- * das Frontend aus Regel und Zielwert; Namen haben nur Abzeichen.
+ * Kurzform eines Meilensteins, z. B. für gesperrte Teile („Schalte „Erster Film – 1 Film gesehen“ frei“). Die
+ * Voraussetzung baut das Frontend aus Regel und Zielwert, den Titel aus dem Namen; Namen haben nur Abzeichen.
  *
  * @param key    Schlüssel
  * @param type   Regel

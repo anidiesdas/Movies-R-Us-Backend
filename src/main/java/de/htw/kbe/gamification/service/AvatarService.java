@@ -139,7 +139,7 @@ public class AvatarService {
             throw new InvalidInputException(NO_HAIR_BACK);
         }
         avatar.replaceParts(stored, clock.instant());
-        avatar.color(request.skinTone(), request.hairColor());
+        avatar.color(request.skinTone(), request.hairColor(), request.eyeColor());
         avatar.adjustFace(AvatarFace.complete(request.face()));
         avatars.persist(avatar);
         int awarded = xp.awardOnce(userId, XpSource.AVATAR_CREATED, XP_REF, config.xp().avatarCreated());
@@ -213,7 +213,7 @@ public class AvatarService {
     private static AvatarResponse toResponse(Avatar avatar, int xpAwarded) {
         Map<CosmeticCategory, String> parts = new EnumMap<>(CosmeticCategory.class);
         avatar.getParts().forEach((category, key) -> parts.put(CosmeticCategory.valueOf(category), key));
-        return new AvatarResponse(parts, avatar.getSkinTone(), avatar.getHairColor(), avatar.getFace(),
-                avatar.getUpdatedAt(), xpAwarded);
+        return new AvatarResponse(parts, avatar.getSkinTone(), avatar.getHairColor(), avatar.getEyeColor(),
+                avatar.getFace(), avatar.getUpdatedAt(), xpAwarded);
     }
 }
