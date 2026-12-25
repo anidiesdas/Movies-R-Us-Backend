@@ -3,9 +3,9 @@
 -- Der Körper ist eine einheitliche 3D-Figur auf einem Podest in fünf Hautfarben. Farben sind
 -- keine eigenen Kategorien: Jede Farbvariante ist ein eigenes Teil. Die Kopfform (BASE) und der Hautton
 -- (SKIN_TONE) entfallen, die Frisur (HAIR) teilt sich in vorne und hinten. Die Ebene Gesicht (FACE) sind
--- Augen mit Brauen, dazu kommt der Mund (MOUTH). Wie bei einer Spielfigur stellt man Höhe, Abstand und
--- Größe der Augen und Höhe und Größe des Munds unabhängig voneinander in drei Stufen ein: 1 tiefer, enger
--- oder kleiner, 2 wie gezeichnet, 3 höher, weiter oder größer.
+-- Augen mit Brauen, dazu kommt der Mund (MOUTH). Wie bei einer Spielfigur stellt man Größe, Höhe und
+-- Abstand der Augen und Größe und Höhe des Munds unabhängig voneinander in drei Stufen ein: 1 kleiner,
+-- tiefer oder enger, 2 wie gezeichnet, 3 größer, höher oder weiter.
 
 -- 1. Bestehende Avatare übertragen, solange die alten Schlüssel noch gelten.
 --    Der alte Hautton wählt die nächstliegende Hautfarbe der Figur.
@@ -70,7 +70,7 @@ alter table avatars
     add column mouth_height smallint not null default 2 check (mouth_height between 1 and 3),
     add column mouth_size smallint not null default 2 check (mouth_size between 1 and 3);
 
--- 3. Neues Starter-Set: eine Figur in fünf Hautfarben, Pulli mit blauer,
+-- 3. Neues Starter-Set: eine Figur in fünf Hautfarben, Pulli mit dunkelblauer, hellblauer,
 --    schwarzer oder grauer Jeans, hintere Haarform, zehn Augenpaare, acht Münder und eine Alltagsbrille
 insert into cosmetics (key, category, rarity, unlock_type, unlock_value) values
     ('body_1', 'BODY', 'COMMON', 'STARTER', null),
@@ -79,6 +79,7 @@ insert into cosmetics (key, category, rarity, unlock_type, unlock_value) values
     ('body_4', 'BODY', 'COMMON', 'STARTER', null),
     ('body_5', 'BODY', 'COMMON', 'STARTER', null),
     ('outfit_sweater_blue_jeans', 'OUTFIT', 'COMMON', 'STARTER', null),
+    ('outfit_sweater_light_blue_jeans', 'OUTFIT', 'COMMON', 'STARTER', null),
     ('outfit_sweater_black_jeans', 'OUTFIT', 'COMMON', 'STARTER', null),
     ('outfit_sweater_grey_jeans', 'OUTFIT', 'COMMON', 'STARTER', null),
     ('hair_back_long', 'HAIR_BACK', 'COMMON', 'STARTER', null),
