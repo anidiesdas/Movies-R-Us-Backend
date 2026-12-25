@@ -55,7 +55,7 @@ import org.jboss.logging.Logger;
 public class BadgeService {
 
     private static final Logger LOG = Logger.getLogger(BadgeService.class);
-    private static final BigDecimal ONE_STAR = BigDecimal.ONE;
+    private static final BigDecimal DISLIKED = BigDecimal.valueOf(4);
 
     private final BadgeRepository badges;
     private final MilestoneRepository milestones;
@@ -167,7 +167,7 @@ public class BadgeService {
         GroupFacts groupFacts = groups.facts(userId);
         MilestoneData data = new MilestoneData(list,
                 facts.stream().collect(Collectors.toMap(MovieFacts::tmdbId, Function.identity())), collections,
-                groupFacts, entries.moviesRatedAtMost(groupFacts.otherMemberIds(), ONE_STAR),
+                groupFacts, entries.moviesRatedAtMost(groupFacts.otherMemberIds(), DISLIKED),
                 avatars.findByUser(userId).isPresent(), fromWatchlist,
                 LocalDate.now(clock.withZone(ZoneId.of(config.timeZone()))));
         return new Status(MilestoneRules.stats(watched, facts, collections, xp.level(userId)), data);
@@ -180,7 +180,7 @@ public class BadgeService {
         }
         if (SpecialRules.ALL_MILESTONES.equals(milestone.getKey())) {
             List<String> others = all.stream()
-                    .filter(other -> other.isFromSheet() && other.isEnabled())
+                    .filter(other -> other.isFromSheet() && other.isEnabled() && !other.isHidden())
                     .map(Milestone::getKey)
                     .filter(key -> !key.equals(milestone.getKey()))
                     .toList();
@@ -203,7 +203,7 @@ public class BadgeService {
         Instant now = clock.instant();
         Set<String> earned = new HashSet<>(earnedKeys(userId));
         List<String> awarded = new ArrayList<>();
-        // „Alle anderen“ zuletzt, damit gerade erreichte Meilensteine schon zählen
+        // „Abspann“ zuletzt, damit gerade erreichte Meilensteine schon zählen
         List<Milestone> ordered = all.stream()
                 .sorted(Comparator.comparing(milestone -> SpecialRules.ALL_MILESTONES.equals(milestone.getKey())))
                 .toList();

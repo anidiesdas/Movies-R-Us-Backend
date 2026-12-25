@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
 
 class SpecialRulesTest {
 
+    private static final String PERFECT = "10";
     private static final String EVERY_MONTH = "EVERY_MONTH";
     private static final String WRONG_ORDER = "WRONG_ORDER";
     private static final String MIDDLE_EARTH = "MIDDLE_EARTH";
@@ -83,14 +84,14 @@ class SpecialRulesTest {
     void runtime_countsRewatchesAndRespectsLimits() {
         Person person = new Person()
                 .entry(new ListedMovie(1, EntryStatus.WATCHED, SATURDAY, null, 1, List.of()), facts(1).runtime(180))
-                .entry(watched(2, SATURDAY, null), facts(2).runtime(39))
+                .entry(watched(2, SATURDAY, null), facts(2).runtime(20))
                 .entry(watched(3, SATURDAY, null), facts(3).runtime(150));
 
-        assertEquals(9, person.progress("HOURS_24", 24));
+        assertEquals(8, person.progress("HOURS_24", 24));
         assertTrue(person.reached("LONG_MOVIE", 1));
         assertEquals(2, person.progress("LONG_MOVIES_10", 10));
         assertFalse(person.reached("SHORT_MOVIE", 1));
-        assertTrue(person.entry(watched(4, null, null), facts(4).runtime(80)).reached("SHORT_MOVIE", 1));
+        assertTrue(person.entry(watched(4, null, null), facts(4).runtime(19)).reached("SHORT_MOVIE", 1));
     }
 
     @Test
@@ -103,8 +104,8 @@ class SpecialRulesTest {
 
         assertEquals(2, person.progress("BEFORE_1930", 5));
         assertEquals(1, person.progress("CENTURY_OLD", 5));
-        assertEquals(1, person.progress("EIGHTIES_10", 10));
-        assertEquals(1, person.progress("NINETIES_10", 10));
+        assertEquals(1, person.progress("EIGHTIES_20", 20));
+        assertEquals(1, person.progress("NINETIES_20", 20));
         assertEquals(2, person.progress("EVERY_DECADE", 8));
         assertTrue(person.reached("RELEASE_DAY", 1));
     }
@@ -177,7 +178,7 @@ class SpecialRulesTest {
         assertEquals(2, person.progress("DIRECTOR_5", 5));
         assertEquals(2, person.progress("ACTOR_10", 10));
         assertEquals(2, person.progress("WOMEN_DIRECTORS_10", 10));
-        assertEquals(1, person.progress("FOREIGN_LANGUAGE", 5));
+        assertEquals(1, person.progress("FOREIGN_LANGUAGE_5", 5));
         assertEquals(7, person.progress("COUNTRIES_10", 10));
         assertTrue(person.reached("SIX_CONTINENTS", 6));
         assertEquals(1, person.progress("GERMAN_10", 10));
@@ -186,13 +187,13 @@ class SpecialRulesTest {
     @Test
     void ratings_scaleGemsAndUnpopularMovies() {
         Person person = new Person()
-                .entry(watched(1, null, "5.0"), facts(1).votes(8, 99))
-                .entry(watched(2, null, "5"), facts(2).votes(4.9, 5000))
-                .entry(watched(3, null, "4.5"), facts(3).votes(0, 0))
-                .entry(watched(4, null, "0.5"), facts(4).votes(3, 5000));
+                .entry(watched(1, null, PERFECT), facts(1).votes(8, 99))
+                .entry(watched(2, null, "10.0"), facts(2).votes(4.9, 5000))
+                .entry(watched(3, null, "8.5"), facts(3).votes(0, 0))
+                .entry(watched(4, null, "0"), facts(4).votes(3, 5000));
 
-        assertEquals(2, person.progress("FIVE_STARS_10", 10));
-        assertTrue(person.reached("HALF_STAR", 1));
+        assertEquals(2, person.progress("TEN_POINTS_10", 10));
+        assertTrue(person.reached("ZERO_POINTS", 1));
         assertEquals(3, person.progress("NINE_RATINGS", 9));
         assertEquals(2, person.progress("HIDDEN_GEM", 5));
         assertEquals(1, person.progress("AGAINST_THE_TIDE", 5));
@@ -200,7 +201,7 @@ class SpecialRulesTest {
 
     @Test
     void groups_foundedSizeAndDebate() {
-        Person person = new Person().entry(watched(1, null, "5"));
+        Person person = new Person().entry(watched(1, null, PERFECT));
         person.groups = new GroupFacts(3, true, Set.of(2L, 3L));
         assertEquals(3, person.progress("GROUP_OF_5", 5));
         assertTrue(person.reached("GROUP_FOUNDED", 1));
@@ -225,9 +226,8 @@ class SpecialRulesTest {
     @Test
     void singleMovies_fightClubTitanicAndAnswer() {
         assertTrue(new Person().entry(watched(550, null, null)).reached("FIGHT_CLUB", 1));
-        assertFalse(new Person().entry(watched(550, null, "5")).reached("FIGHT_CLUB", 1));
-        assertTrue(new Person().entry(new ListedMovie(597, EntryStatus.WATCHED, null, null, 2, List.of()))
-                .reached("TITANIC_3", 3));
+        assertFalse(new Person().entry(watched(550, null, PERFECT)).reached("FIGHT_CLUB", 1));
+        assertTrue(new Person().entry(watched(597, null, null)).reached("TITANIC", 1));
 
         Person person = new Person();
         for (int id = 1; id <= 50; id++) {

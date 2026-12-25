@@ -59,6 +59,8 @@ class MilestoneSheetServiceTest {
         service.synchronize(SHEET, RULES);
 
         assertFalse(find("MOVIES_10").isEnabled());
+        // Stand schon vor dem Sheet in der Datenbank, hat eine Regel, aber keine Zeile
+        assertFalse(find("TEN_GENRES").isEnabled());
         assertTrue(find("LEVEL_5").isEnabled());
     }
 
@@ -81,6 +83,19 @@ class MilestoneSheetServiceTest {
 
         entityManager.clear();
         assertEquals("Klappe, die Erste!", find(FIRST_MOVIE).getNameDe());
+    }
+
+    @Test
+    @TestTransaction
+    void synchronize_hiddenEmptiedAndFilledAgain_switchesOffAndOn() {
+        service.synchronize(SHEET, RULES);
+
+        service.synchronize(SHEET.replace("gesehen,Nein", "gesehen,"), RULES);
+        assertFalse(find(FIRST_MOVIE).isEnabled());
+
+        // Eine leere Zeile dazu, damit sich die Prüfsumme vom ersten Stand unterscheidet
+        service.synchronize(SHEET + "\n", RULES);
+        assertTrue(find(FIRST_MOVIE).isEnabled());
     }
 
     private Milestone find(String key) {

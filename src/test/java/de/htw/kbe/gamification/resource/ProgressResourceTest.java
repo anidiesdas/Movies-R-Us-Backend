@@ -33,7 +33,7 @@ class ProgressResourceTest {
     private static final String VERSION = "version";
     private static final String WATCHED = "WATCHED";
     private static final String WATCHLIST = "WATCHLIST";
-    /** XP je Abzeichen: der erste gesehene, bewertete, wiederholte oder von der Watchlist geholte Film. */
+    /** XP je Abzeichen: der erste gesehene, bewertete oder wiederholte Film. */
     private static final int BADGE = 25;
 
     @Inject
@@ -82,7 +82,7 @@ class ProgressResourceTest {
         put(id, Map.of(STATUS, WATCHLIST, VERSION, 1));
         put(id, Map.of(STATUS, WATCHED, VERSION, 2));
 
-        assertEquals(10 + 2 * BADGE, xp());
+        assertEquals(10 + BADGE, xp());
     }
 
     @Test

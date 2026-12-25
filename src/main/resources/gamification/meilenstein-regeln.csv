@@ -18,35 +18,35 @@ Einen Film zum zweiten Mal sehen,FIRST_REWATCH,SPECIAL,1,MOVIES,Rewind,Watch a m
 Insgesamt 24 Stunden Laufzeit gesehen,HOURS_24,SPECIAL,24,MOVIES,A day in the dark,24 hours of running time watched in total
 Insgesamt 168 Stunden Laufzeit gesehen,HOURS_168,SPECIAL,168,MOVIES,A week without daylight,168 hours of running time watched in total
 3 Filme an einem Tag gesehen,MARATHON,MOVIES_ON_ONE_DAY,3,MOMENTS,Marathon,3 movies watched on one day
-5 Filme an einem Wochenende gesehen (Samstag und Sonntag),WEEKEND_5,SPECIAL,5,MOMENTS,Weekend fully booked,5 movies watched on one weekend (Saturday and Sunday)
+5 Filme an einem Wochenende gesehen,WEEKEND_5,SPECIAL,5,MOMENTS,Weekend fully booked,5 movies watched on one weekend
 In jedem Monat eines Kalenderjahres mindestens einen Film gesehen,EVERY_MONTH,SPECIAL,12,MOMENTS,Twelve takes,At least one movie watched in every month of a calendar year
-Einen Spielfilm mit 40 bis 80 Minuten Laufzeit gesehen,SHORT_MOVIE,SPECIAL,1,VARIETY,Short and sweet,A feature film with a running time of 40 to 80 minutes watched
+Einen Film unter 20 Minuten Laufzeit gesehen,SHORT_MOVIE,SPECIAL,1,VARIETY,Short and sweet,A movie with a running time of less than 20 minutes watched
 Einen Film mit mindestens 180 Minuten Laufzeit gesehen,LONG_MOVIE,SPECIAL,1,VARIETY,Built to sit,A movie with a running time of at least 180 minutes watched
 10 Filme mit mindestens 150 Minuten Laufzeit gesehen,LONG_MOVIES_10,SPECIAL,10,VARIETY,Director's cut,10 movies with a running time of at least 150 minutes watched
 Einen Film am Tag seines Kinostarts gesehen,RELEASE_DAY,SPECIAL,1,MOMENTS,Premiere fever,A movie watched on the day of its cinema release
-"Einen Film gesehen, der vor 1930 erschienen ist",BEFORE_1930,SPECIAL,1,VARIETY,Without words,A movie released before 1930 watched
+"Einen Film gesehen, der vor 1930 erschienen ist",BEFORE_1930,SPECIAL,1,VARIETY,Colourless,A movie released before 1930 watched
 "Einen Film gesehen, der mindestens 100 Jahre alt ist",CENTURY_OLD,SPECIAL,1,VARIETY,Work of the century,A movie that is at least 100 years old watched
-10 Filme aus den 1980ern gesehen,EIGHTIES_10,SPECIAL,10,VARIETY,Neon lights and synthesizers,10 movies from the 1980s watched
-10 Filme aus den 1990ern gesehen,NINETIES_10,SPECIAL,10,VARIETY,Video store around the corner,10 movies from the 1990s watched
+20 Filme aus den 1980ern gesehen,EIGHTIES_20,SPECIAL,20,VARIETY,Neon lights and synthesizers,20 movies from the 1980s watched
+20 Filme aus den 1990ern gesehen,NINETIES_20,SPECIAL,20,VARIETY,Video store around the corner,20 movies from the 1990s watched
 Filme aus 6 verschiedenen Jahrzehnten gesehen,SIX_DECADES,DECADES_WATCHED,6,VARIETY,Time traveller,Movies from 6 different decades watched
 Aus jedem Jahrzehnt von den 1950ern bis zu den 2020ern mindestens einen Film gesehen,EVERY_DECADE,SPECIAL,8,VARIETY,No gaps,At least one movie from every decade from the 1950s to the 2020s watched
 Filme aus 10 verschiedenen Genres gesehen,TEN_GENRES,GENRES_WATCHED,10,VARIETY,Pick and mix,Movies from 10 different genres watched
-"Aus jedem Genre, das TMDB für Filme kennt, mindestens einen Film gesehen",ALL_GENRES,GENRES_WATCHED,19,VARIETY,"One of everything, please",At least one movie from every TMDB movie genre watched
+Aus jedem Genre mindestens einen Film gesehen,ALL_GENRES,GENRES_WATCHED,19,VARIETY,"One of everything, please",At least one movie from every genre watched
 25 Komödien gesehen,COMEDY_25,SPECIAL,25,VARIETY,Laughter workout,25 comedies watched
 25 Actionfilme gesehen,ACTION_25,SPECIAL,25,VARIETY,Danger of explosion,25 action movies watched
 25 Dramen gesehen,DRAMA_25,SPECIAL,25,VARIETY,Tissues at the ready,25 dramas watched
-10 Horrorfilme gesehen,HORROR_10,SPECIAL,10,VARIETY,The light stays on,10 horror movies watched
+25 Horrorfilme gesehen,HORROR_25,SPECIAL,25,VARIETY,The light stays on,25 horror movies watched
 50 Horrorfilme gesehen,HORROR_50,SPECIAL,50,VARIETY,Final girl,50 horror movies watched
-20 Science-Fiction-Filme gesehen,SCIFI_20,SPECIAL,20,VARIETY,To infinite worlds,20 science fiction movies watched
-15 Krimis gesehen,CRIME_15,SPECIAL,15,VARIETY,The butler did it,15 crime movies watched
-20 Thriller gesehen,THRILLER_20,SPECIAL,20,VARIETY,Nail-biter,20 thrillers watched
-10 Western gesehen,WESTERN_10,SPECIAL,10,VARIETY,High noon,10 westerns watched
-15 Liebesfilme gesehen,ROMANCE_15,SPECIAL,15,VARIETY,Butterflies,15 romance movies watched
+25 Science-Fiction-Filme gesehen,SCIFI_25,SPECIAL,25,VARIETY,To infinite worlds,25 science fiction movies watched
+25 Krimis gesehen,CRIME_25,SPECIAL,25,VARIETY,The butler did it,25 crime movies watched
+25 Thriller gesehen,THRILLER_25,SPECIAL,25,VARIETY,Nail-biter,25 thrillers watched
+25 Western gesehen,WESTERN_25,SPECIAL,25,VARIETY,High noon,25 westerns watched
+25 Liebesfilme gesehen,ROMANCE_25,SPECIAL,25,VARIETY,Butterflies,25 romance movies watched
 25 Animationsfilme gesehen,ANIMATION_25,SPECIAL,25,VARIETY,Never too old for this,25 animated movies watched
-15 Fantasyfilme gesehen,FANTASY_15,SPECIAL,15,VARIETY,Advanced dragon training,15 fantasy movies watched
-10 Dokumentarfilme gesehen,DOCUMENTARY_10,SPECIAL,10,VARIETY,You learn something new,10 documentaries watched
+25 Fantasyfilme gesehen,FANTASY_25,SPECIAL,25,VARIETY,Advanced dragon training,25 fantasy movies watched
+25 Dokumentarfilme gesehen,DOCUMENTARY_25,SPECIAL,25,VARIETY,You learn something new,25 documentaries watched
 10 Musikfilme gesehen,MUSIC_10,SPECIAL,10,VARIETY,Earworm,10 music movies watched
-"Eine Komödie, einen Horrorfilm und einen Liebesfilm am selben Tag gesehen",MOOD_SWINGS,SPECIAL,1,MOMENTS,Mood swings,"A comedy, a horror movie and a romance watched on the same day"
+"Die Genre Romanze, Horror und Komödie am selben Tag gesehen",MOOD_SWINGS,SPECIAL,1,MOMENTS,Mood swings,"A romance, a horror movie and a comedy watched on the same day"
 Alle erschienenen Teile einer Filmreihe gesehen,COLLECTION_COMPLETE,COLLECTIONS_COMPLETED,1,MOMENTS,Series complete,All released parts of a movie series watched
 5 Filmreihen mit jeweils mindestens 3 Teilen komplett gesehen,COLLECTIONS_5,SPECIAL,5,MOMENTS,Serial offender,5 movie series with at least 3 parts each watched completely
 10 Filmreihen mit jeweils mindestens 3 Teilen komplett gesehen,COLLECTIONS_10,SPECIAL,10,MOMENTS,Franchise pro,10 movie series with at least 3 parts each watched completely
@@ -68,16 +68,16 @@ Den zweiten Teil einer Filmreihe vor dem ersten gesehen,WRONG_ORDER,SPECIAL,1,MO
 10 Filme derselben Regieperson gesehen,DIRECTOR_10,SPECIAL,10,VARIETY,Signature recognised,10 movies by the same director watched
 10 Filme mit derselben Person in der Besetzung gesehen,ACTOR_10,SPECIAL,10,VARIETY,Favourite face,10 movies with the same person in the cast watched
 "10 Filme gesehen, bei denen eine Frau Regie geführt hat",WOMEN_DIRECTORS_10,SPECIAL,10,VARIETY,Directed by women,10 movies directed by a woman watched
-"Einen Film gesehen, dessen Originalsprache weder Deutsch noch Englisch ist",FOREIGN_LANGUAGE,SPECIAL,1,VARIETY,Subtitles on,A movie watched whose original language is neither German nor English
+"5 Film gesehen, dessen Originalsprache weder Deutsch noch Englisch ist",FOREIGN_LANGUAGE_5,SPECIAL,5,VARIETY,Subtitles on,5 movies watched whose original language is neither German nor English
 Filme aus 10 verschiedenen Produktionsländern gesehen,COUNTRIES_10,SPECIAL,10,VARIETY,Around the world,Movies from 10 different production countries watched
 "Je einen Film aus Afrika, Asien, Europa, Nordamerika, Südamerika und Ozeanien gesehen",SIX_CONTINENTS,SPECIAL,6,VARIETY,"Six continents, one sofa","One movie each from Africa, Asia, Europe, North America, South America and Oceania watched"
 10 deutsche Produktionen gesehen,GERMAN_10,SPECIAL,10,VARIETY,Home game,10 German productions watched
 50 Filme bewertet,RATINGS_50,MOVIES_RATED,50,MOVIES,Strict jury,50 movies rated
-10 Filme mit 5 Sternen bewertet,FIVE_STARS_10,SPECIAL,10,MOVIES,Five-star deluxe,10 movies rated with 5 stars
-"Einen Film mit 0,5 Sternen bewertet",HALF_STAR,SPECIAL,1,MOVIES,Pure waste of time,A movie rated with 0.5 stars
-"Mindestens 9 verschiedene Sternwerte vergeben (0,5 bis 5)",NINE_RATINGS,SPECIAL,9,MOVIES,Full scale,At least 9 different star ratings given (0.5 to 5)
-"Einen Film mit mindestens 4,5 Sternen bewertet, der bei TMDB weniger als 100 Stimmen hat",HIDDEN_GEM,SPECIAL,1,MOVIES,Hidden gem,A movie with fewer than 100 votes on TMDB rated with at least 4.5 stars
-"Einen Film mit mindestens 4,5 Sternen bewertet, dessen TMDB-Wertung unter 5 von 10 liegt",AGAINST_THE_TIDE,SPECIAL,1,MOVIES,Against the tide,A movie with a TMDB score below 5 out of 10 rated with at least 4.5 stars
+10 Filme mit 10 Punkten bewertet,TEN_POINTS_10,SPECIAL,10,MOVIES,Five-star deluxe,10 movies rated with 10 points
+Einen Film mit 0 Punkten bewertet,ZERO_POINTS,SPECIAL,1,MOVIES,Pure waste of time,A movie rated with 0 points
+Mindestens 9 verschiedene Punktzahlen vergeben (0 bis 10),NINE_RATINGS,SPECIAL,9,MOVIES,Full scale,At least 9 different scores given (0 to 10)
+"Einen Film mit mindestens 8,5 Punkten bewertet, der bei TMDB weniger als 100 Stimmen hat",HIDDEN_GEM,SPECIAL,1,MOVIES,Hidden gem,A movie with fewer than 100 votes on TMDB rated with at least 8.5 points
+"Einen Film mit mindestens 8,5 bewertet, dessen TMDB-Wertung unter 5 liegt",AGAINST_THE_TIDE,SPECIAL,1,MOVIES,Against the tide,A movie with a TMDB score below 5 rated with at least 8.5 points
 100 Filme in „Entdecken“ geswipt,SWIPES_100,SPECIAL,100,MOMENTS,Swipe finger,"100 movies swiped in ""Discover"""
 50 Duelle entschieden,DUELS_50,SPECIAL,50,MOMENTS,Spoilt for choice,50 duels decided
 25 Filme aus dem Trailer-Feed gemerkt,TRAILERS_25,SPECIAL,25,MOMENTS,Just one more trailer,25 movies saved from the trailer feed
@@ -85,17 +85,17 @@ Filme aus 10 verschiedenen Produktionsländern gesehen,COUNTRIES_10,SPECIAL,10,V
 In einer Gruppe mit mindestens 5 Mitgliedern sein,GROUP_OF_5,SPECIAL,5,SOCIAL,Full house,Be in a group with at least 5 members
 Den ersten Film im Gruppen-Match finden,FIRST_MATCH,SPECIAL,1,SOCIAL,Common ground,Find the first movie in a group match
 Mindestens 90 % Geschmacks-Match mit einer Person aus einer eigenen Gruppe,TASTE_MATCH_90,SPECIAL,1,SOCIAL,Soulmates,At least 90% taste match with someone from one of your groups
-"Einen Film mit 5 Sternen bewertet, den jemand aus der Gruppe mit höchstens 1 Stern bewertet hat",HEATED_DEBATE,SPECIAL,1,SOCIAL,Heated debate,A movie rated with 5 stars that someone in your group rated with 1 star at most
+"Einen Film mit 10 Punkten bewertet, den jemand aus der Gruppe mit höchstens 4 Punkte bewertet hat",HEATED_DEBATE,SPECIAL,1,SOCIAL,Heated debate,A movie rated with 10 points that someone in your group rated with 4 points at most
 Eine Gruppen-Challenge schaffen,CHALLENGE_DONE,SPECIAL,1,SOCIAL,Teamwork,Complete a group challenge
 Am ersten Filmabend teilnehmen,FIRST_MOVIE_NIGHT,MOVIE_NIGHTS_JOINED,1,SOCIAL,"Lights out, film on",Join your first movie night
 An 10 Filmabenden teilnehmen,MOVIE_NIGHTS_10,MOVIE_NIGHTS_JOINED,10,SOCIAL,Regular date,Join 10 movie nights
 Das erste Poster-Quiz gewinnen,FIRST_QUIZ_WIN,QUIZZES_WON,1,SOCIAL,Pixel oracle,Win your first poster quiz
 In einem Poster-Quiz alle 10 Runden richtig beantworten,QUIZ_PERFECT,SPECIAL,1,SOCIAL,Eagle eye,Answer all 10 rounds of a poster quiz correctly
 "An einem Freitag, dem 13., einen Horrorfilm gesehen",FRIDAY_13,SPECIAL,1,MOMENTS,Friday the 13th,A horror movie watched on a Friday the 13th
-An Halloween (31. Oktober) einen Horrorfilm gesehen,HALLOWEEN,SPECIAL,1,MOMENTS,Trick or treat,A horror movie watched on Halloween (31 October)
+An Halloween einen Horrorfilm gesehen,HALLOWEEN,SPECIAL,1,MOMENTS,Trick or treat,A horror movie watched on Halloween
 „Stirb langsam“ zwischen dem 24. und 26. Dezember gesehen,DIE_HARD_CHRISTMAS,SPECIAL,1,MOMENTS,Welcome to the party,"""Die Hard"" watched between 24 and 26 December"
 „Und täglich grüßt das Murmeltier“ am 2. Februar gesehen,GROUNDHOG_DAY,SPECIAL,1,MOMENTS,"Same day, every day","""Groundhog Day"" watched on 2 February"
 "„Fight Club“ als gesehen eintragen, ohne ihn zu bewerten",FIGHT_CLUB,SPECIAL,1,MOMENTS,The first rule,"Log ""Fight Club"" as watched without rating it"
 "42 Filme gesehen, darunter „Per Anhalter durch die Galaxis“",ANSWER_42,SPECIAL,42,MOMENTS,The answer to everything,"42 movies watched, including ""The Hitchhiker's Guide to the Galaxy"""
-„Titanic“ dreimal gesehen,TITANIC_3,SPECIAL,3,MOMENTS,Next door to the iceberg,"""Titanic"" watched three times"
+„Titanic“ gesehen,TITANIC,SPECIAL,1,MOMENTS,Next door to the iceberg,"""Titanic"" watched"
 Alle anderen Meilensteine freischalten,ALL_MILESTONES,SPECIAL,99,MOMENTS,End credits,Unlock all other milestones

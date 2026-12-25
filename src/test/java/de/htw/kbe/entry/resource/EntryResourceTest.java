@@ -24,6 +24,8 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @QuarkusTest
 @WithTestResource(value = TmdbWireMock.class, scope = TestResourceScope.GLOBAL)
@@ -117,9 +119,24 @@ class EntryResourceTest {
 
     @Test
     void create_ratingOutOfRange_returnsBadRequest() {
-        createWith(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHED, RATING, 5.5))
+        createWith(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHED, RATING, 10.5))
 
                 .then().statusCode(400);
+    }
+
+    @Test
+    void create_ratingBelowZero_returnsBadRequest() {
+        createWith(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHED, RATING, -0.5))
+
+                .then().statusCode(400);
+    }
+
+    @ParameterizedTest
+    @ValueSource(doubles = {0, 0.5, 10})
+    void create_ratingFromZeroToTen_isSaved(double rating) {
+        createWith(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHED, RATING, rating))
+
+                .then().statusCode(201).body(RATING, equalTo((float) rating));
     }
 
     @Test
@@ -171,12 +188,12 @@ class EntryResourceTest {
         ExtractableResponse<Response> created = create(WATCHLIST);
         long id = ((Number) created.path(ID)).longValue();
 
-        update(id, WATCHED, created.path(VERSION), Map.of(RATING, 4.5))
+        update(id, WATCHED, created.path(VERSION), Map.of(RATING, 6.5))
 
                 .then().statusCode(200)
                 .body(ID, equalTo((int) id))
                 .body(STATUS, equalTo(WATCHED))
-                .body(RATING, equalTo(4.5f))
+                .body(RATING, equalTo(6.5f))
                 .body(WATCHED_ON, notNullValue());
         as(token).when().get(ENTRIES).then().statusCode(200).body(ITEMS, hasSize(1));
         as(token).queryParam(STATUS, WATCHLIST).when().get(ENTRIES).then().body(ITEMS, hasSize(0));

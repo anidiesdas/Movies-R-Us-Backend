@@ -24,8 +24,8 @@ class MilestoneSheetTest {
             2 Filme gesehen,TWO,MOVIES_WATCHED,2,MOVIES,Two,2 movies watched
             """;
     /** Meilensteine, deren Funktion es in der App noch nicht gibt. */
-    private static final Set<String> NOT_AVAILABLE = Set.of("LIST_IMPORTED", "MOVIE_SCANNED", "SWIPES_100",
-            "DUELS_50", "TRAILERS_25", "FIRST_MATCH", "TASTE_MATCH_90", "CHALLENGE_DONE", "QUIZ_PERFECT");
+    private static final Set<String> NOT_AVAILABLE = Set.of("FIRST_MATCH", "TASTE_MATCH_90",
+            "QUIZ_PERFECT");
 
     @Test
     void read_projectFiles_haveRuleForEveryRow() throws IOException {
@@ -48,6 +48,14 @@ class MilestoneSheetTest {
         assertEquals("Zwei", milestones.get(0).titleDe());
         assertTrue(milestones.get(0).hidden());
         assertFalse(milestones.get(1).hidden());
+    }
+
+    @Test
+    void read_rowWithoutHidden_isLeftOut() {
+        List<SheetMilestone> milestones = MilestoneSheet.read(
+                HEADER + "Zwei,2 Filme gesehen,\nEins,1 Film gesehen,Nein\nIdee,Noch ohne Regel,\n", RULES);
+
+        assertEquals(List.of("ONE"), milestones.stream().map(SheetMilestone::key).toList());
     }
 
     @Test

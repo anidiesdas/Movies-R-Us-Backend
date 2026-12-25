@@ -37,7 +37,7 @@ Die Datenbank im Dev-Modus lässt sich in der Dev UI unter `http://localhost:808
 | `movies` | Zwischenspeicher der Filmdetails von TMDB, 7 Tage gültig | `tmdb_id` eindeutig; `payload` ist die Roh-Antwort, damit bei einem Ausfall von TMDB der letzte Stand gezeigt werden kann |
 | `genres`, `keywords` | Genres und Stichwörter von TMDB | `tmdb_id` eindeutig; Grundlage für Geschmacksprofil und Statistiken |
 | `movie_genres`, `movie_keywords` | Zuordnung Film ↔ Genre bzw. Stichwort | Paar eindeutig |
-| `entries` | Filmliste einer Person (gesehen, Watchlist, abgebrochen) | eindeutig je `user_id` + `tmdb_id`; Bewertung 0,5–5 in 0,5er-Schritten und nur bei `WATCHED`; höchstens 10 Tags; `version` für Optimistic Locking; `watched_on` (`date`, seit `V6` wieder ohne Uhrzeit), `created_at` ist der Zeitpunkt des Speicherns. Endpunkte unter `/api/me/entries` |
+| `entries` | Filmliste einer Person (gesehen, Watchlist, abgebrochen) | eindeutig je `user_id` + `tmdb_id`; Bewertung 0–10 Punkte in 0,5er-Schritten und nur bei `WATCHED`; höchstens 10 Tags; `version` für Optimistic Locking; `watched_on` (`date`, seit `V6` wieder ohne Uhrzeit), `created_at` ist der Zeitpunkt des Speicherns. Endpunkte unter `/api/me/entries` |
 
 ### V3 – Gruppen
 
@@ -110,6 +110,13 @@ Die Datenbank im Dev-Modus lässt sich in der Dev UI unter `http://localhost:808
 
 | Tabelle | Inhalt | Wichtige Regeln |
 |---|---|---|
-| `milestones` | neue Spalten `hidden` (erst nach dem Erreichen sichtbar), `description_de` und `description_en` (Voraussetzung) und `from_sheet` (kommt aus dem Google Sheet); neuer Typ `SPECIAL` für eigene Regeln, die der Code über den Schlüssel findet | Meilensteine aus dem Sheet sind immer Abzeichen mit Voraussetzung in beiden Sprachen; die 100 Zeilen schreibt nicht die Migration, sondern `MilestoneSheetService` beim Start. Fehlt eine Zeile im Sheet, wird der Meilenstein ausgeschaltet, nicht gelöscht |
+| `milestones` | neue Spalten `hidden` (erst nach dem Erreichen sichtbar), `description_de` und `description_en` (Voraussetzung) und `from_sheet` (kommt aus dem Google Sheet); neuer Typ `SPECIAL` für eigene Regeln, die der Code über den Schlüssel findet | Meilensteine aus dem Sheet sind immer Abzeichen mit Voraussetzung in beiden Sprachen; die Zeilen schreibt nicht die Migration, sondern `MilestoneSheetService` beim Start. Fehlt eine Zeile im Sheet oder ist Hidden dort leer, wird der Meilenstein ausgeschaltet, nicht gelöscht |
 | `milestone_sheet_imports` | Übertragungen des Sheets mit Prüfsumme der Dateien (`checksum`) | übertragen wird nur, wenn sich die Prüfsumme geändert hat |
 | `groups` | neue Spalte `founded_by` (wer die Gruppe gegründet hat) | bei bestehenden Gruppen das am längsten dabei gewesene Mitglied; wird `null`, wenn das Konto gelöscht wird |
+
+### V17 – Bewertung in Punkten
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `entries` | `rating` ist jetzt `numeric(3, 1)`: 0 bis 10 Punkte in halben Schritten | vorhandene Sterne werden verdoppelt; `null` heißt ohne Bewertung, 0 ist eine Bewertung |
+| `milestones`, `badges`, `xp_events` | `FIVE_STARS_10` heißt `TEN_POINTS_10`, `HALF_STAR` heißt `ZERO_POINTS` | erreichte Abzeichen und ihre XP bleiben |

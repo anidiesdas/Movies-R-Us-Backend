@@ -87,6 +87,7 @@ public class MilestoneSheetService {
             return false;
         }
         List<SheetMilestone> rows = MilestoneSheet.read(sheet, rules);
+        Set<String> ruleKeys = MilestoneSheet.ruleKeys(rules);
         Instant now = clock.instant();
         Set<String> keys = new HashSet<>();
         int position = 0;
@@ -105,7 +106,7 @@ public class MilestoneSheetService {
             if (!keys.contains(other.getKey())) {
                 position += SortOrder.STEP;
                 other.moveTo(position, now);
-                if (other.isFromSheet()) {
+                if (other.isFromSheet() || ruleKeys.contains(other.getKey())) {
                     other.leaveSheet(now);
                 }
             }

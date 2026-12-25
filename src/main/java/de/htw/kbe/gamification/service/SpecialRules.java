@@ -34,7 +34,7 @@ import java.util.stream.Stream;
  */
 final class SpecialRules {
 
-    /** Alle anderen Meilensteine; diese Regel braucht den Stand der übrigen und steht im {@code BadgeService}. */
+    /** Alle nicht versteckten Meilensteine; die Regel braucht den Stand der übrigen, siehe {@code BadgeService}. */
     static final String ALL_MILESTONES = "ALL_MILESTONES";
 
     private static final int COMEDY = 35;
@@ -51,8 +51,7 @@ final class SpecialRules {
     private static final long HITCHHIKERS_GUIDE = 7453;
     private static final long TITANIC = 597;
 
-    private static final int SHORT_MIN_MINUTES = 40;
-    private static final int SHORT_MAX_MINUTES = 80;
+    private static final int SHORT_MINUTES = 20;
     private static final int LONG_MINUTES = 150;
     private static final int VERY_LONG_MINUTES = 180;
     private static final int MINUTES_PER_HOUR = 60;
@@ -67,9 +66,9 @@ final class SpecialRules {
     private static final int FEW_VOTES = 100;
     private static final double LOW_AVERAGE = 5;
     private static final int UNLUCKY_DAY = 13;
-    private static final BigDecimal HALF_STAR = new BigDecimal("0.5");
-    private static final BigDecimal GREAT = new BigDecimal("4.5");
-    private static final BigDecimal FIVE_STARS = BigDecimal.valueOf(5);
+    private static final BigDecimal WORST = BigDecimal.ZERO;
+    private static final BigDecimal GREAT = new BigDecimal("8.5");
+    private static final BigDecimal PERFECT = BigDecimal.TEN;
     private static final MonthDay HALLOWEEN = MonthDay.of(Month.OCTOBER, 31);
     private static final MonthDay GROUNDHOG = MonthDay.of(Month.FEBRUARY, 2);
     private static final MonthDay CHRISTMAS_START = MonthDay.of(Month.DECEMBER, 24);
@@ -133,8 +132,7 @@ final class SpecialRules {
         rules.put("WEEKEND_5", count(SpecialRules::bestWeekend));
         rules.put("EVERY_MONTH", count(SpecialRules::monthsInBestYear));
         rules.put("FIGHT_CLUB", entries(entry -> entry.tmdbId() == FIGHT_CLUB && entry.rating() == null));
-        rules.put("TITANIC_3", count(data -> data.watched().stream()
-                .filter(entry -> entry.tmdbId() == TITANIC).mapToInt(entry -> entry.rewatchCount() + 1).sum()));
+        rules.put("TITANIC", entries(entry -> entry.tmdbId() == TITANIC));
         rules.put("ANSWER_42", SpecialRules::answer);
     }
 
@@ -144,7 +142,7 @@ final class SpecialRules {
                 / MINUTES_PER_HOUR);
         rules.put("HOURS_24", hours);
         rules.put("HOURS_168", hours);
-        rules.put("SHORT_MOVIE", runtime(minutes -> minutes >= SHORT_MIN_MINUTES && minutes <= SHORT_MAX_MINUTES));
+        rules.put("SHORT_MOVIE", runtime(minutes -> minutes > 0 && minutes < SHORT_MINUTES));
         rules.put("LONG_MOVIE", runtime(minutes -> minutes >= VERY_LONG_MINUTES));
         rules.put("LONG_MOVIES_10", runtime(minutes -> minutes >= LONG_MINUTES));
         rules.put("RELEASE_DAY", movies(seen -> seen.entry().watchedOn() != null
@@ -153,8 +151,8 @@ final class SpecialRules {
         rules.put("CENTURY_OLD", count(data -> (int) data.seen().stream()
                 .map(seen -> seen.facts().releaseDate()).filter(Objects::nonNull)
                 .filter(date -> !date.isAfter(data.today().minusYears(CENTURY))).count()));
-        rules.put("EIGHTIES_10", year(year -> decade(year) == EIGHTIES));
-        rules.put("NINETIES_10", year(year -> decade(year) == NINETIES));
+        rules.put("EIGHTIES_20", year(year -> decade(year) == EIGHTIES));
+        rules.put("NINETIES_20", year(year -> decade(year) == NINETIES));
         rules.put("EVERY_DECADE", count(data -> (int) data.seen().stream()
                 .map(seen -> seen.facts().year()).filter(Objects::nonNull).map(SpecialRules::decade)
                 .filter(decade -> decade >= FIRST_DECADE && decade <= LAST_DECADE).distinct().count()));
@@ -165,16 +163,16 @@ final class SpecialRules {
         rules.put("COMEDY_25", genre(COMEDY));
         rules.put("ACTION_25", genre(28));
         rules.put("DRAMA_25", genre(18));
-        rules.put("HORROR_10", genre(HORROR));
+        rules.put("HORROR_25", genre(HORROR));
         rules.put("HORROR_50", genre(HORROR));
-        rules.put("SCIFI_20", genre(878));
-        rules.put("CRIME_15", genre(80));
-        rules.put("THRILLER_20", genre(53));
-        rules.put("WESTERN_10", genre(37));
-        rules.put("ROMANCE_15", genre(ROMANCE));
+        rules.put("SCIFI_25", genre(878));
+        rules.put("CRIME_25", genre(80));
+        rules.put("THRILLER_25", genre(53));
+        rules.put("WESTERN_25", genre(37));
+        rules.put("ROMANCE_25", genre(ROMANCE));
         rules.put("ANIMATION_25", genre(16));
-        rules.put("FANTASY_15", genre(14));
-        rules.put("DOCUMENTARY_10", genre(99));
+        rules.put("FANTASY_25", genre(14));
+        rules.put("DOCUMENTARY_25", genre(99));
         rules.put("MUSIC_10", genre(10_402));
         rules.put("MOOD_SWINGS", once(SpecialRules::hasMoodSwing));
     }
@@ -210,7 +208,7 @@ final class SpecialRules {
         rules.put("ACTOR_10", count(data -> largest(data.seen().stream()
                 .flatMap(seen -> seen.facts().castIds().stream()))));
         rules.put("WOMEN_DIRECTORS_10", movies(seen -> seen.facts().directedByWoman()));
-        rules.put("FOREIGN_LANGUAGE", movies(seen -> seen.facts().language() != null
+        rules.put("FOREIGN_LANGUAGE_5", movies(seen -> seen.facts().language() != null
                 && !FAMILIAR_LANGUAGES.contains(seen.facts().language())));
         rules.put("COUNTRIES_10", count(data -> (int) countries(data).count()));
         rules.put("SIX_CONTINENTS", count(data -> (int) countries(data)
@@ -219,8 +217,8 @@ final class SpecialRules {
     }
 
     private static void addRatingAndGroupRules(Map<String, Rule> rules) {
-        rules.put("FIVE_STARS_10", entries(entry -> isRated(entry, FIVE_STARS)));
-        rules.put("HALF_STAR", entries(entry -> isRated(entry, HALF_STAR)));
+        rules.put("TEN_POINTS_10", entries(entry -> isRated(entry, PERFECT)));
+        rules.put("ZERO_POINTS", entries(entry -> isRated(entry, WORST)));
         rules.put("NINE_RATINGS", count(data -> (int) data.watched().stream()
                 .map(ListedMovie::rating).filter(Objects::nonNull).map(BigDecimal::stripTrailingZeros)
                 .distinct().count()));
@@ -230,7 +228,7 @@ final class SpecialRules {
         rules.put("GROUP_FOUNDED", once(data -> data.groups().foundedWithOthers()));
         rules.put("GROUP_OF_5", count(data -> data.groups().largestGroup()));
         rules.put("HEATED_DEBATE", count(data -> (int) data.watched().stream()
-                .filter(entry -> isRated(entry, FIVE_STARS))
+                .filter(entry -> isRated(entry, PERFECT))
                 .filter(entry -> data.dislikedByOthers().contains(entry.tmdbId())).count()));
     }
 

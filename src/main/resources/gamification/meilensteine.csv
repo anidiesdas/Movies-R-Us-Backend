@@ -1,13 +1,9 @@
 Titel,Voraussetzung,Hidden
 "Klappe, die Erste!",Den ersten Film als gesehen eintragen,Nein
-In der Maske,Den ersten Avatar speichern,Nein
 Vorspann vorbei,Das Onboarding abschließen,Nein
 Mein erstes Urteil,Den ersten Film bewerten,Nein
 Kommt noch dran,10 Filme gleichzeitig auf der Watchlist haben,Nein
-Versprochen ist versprochen,Einen Film von der Watchlist als gesehen markieren,Nein
-Umzugskartons,"Eine Filmliste aus Letterboxd, IMDb oder Netflix importieren",Nein
-"Einmal abscannen, bitte",Einen Film über den Scan zur eigenen Liste hinzufügen,Nein
-Ordnung im Regal,10 verschiedene Tags in der eigenen Filmliste verwenden,Nein
+"Einmal abscannen, bitte",Einen Film über den Scan zur eigenen Liste hinzufügen,
 Zurückspulen,Einen Film zum zweiten Mal sehen,Nein
 Kleine Tüte Popcorn,10 Filme gesehen,Nein
 Mittlere Tüte Popcorn,50 Filme gesehen,Nein
@@ -18,38 +14,30 @@ Tausendundein Film,1001 Filme gesehen,Nein
 Ein Tag im Dunkeln,Insgesamt 24 Stunden Laufzeit gesehen,Nein
 Eine Woche ohne Tageslicht,Insgesamt 168 Stunden Laufzeit gesehen,Nein
 Marathon,3 Filme an einem Tag gesehen,Nein
-Wochenende ausgebucht,5 Filme an einem Wochenende gesehen (Samstag und Sonntag),Nein
+Wochenende ausgebucht,5 Filme an einem Wochenende gesehen ,Nein
 Zwölf Klappen,In jedem Monat eines Kalenderjahres mindestens einen Film gesehen,Nein
-Kurz und schmerzlos,Einen Spielfilm mit 40 bis 80 Minuten Laufzeit gesehen,Nein
+Kurz und schmerzlos,Einen Film unter 20 Minuten Laufzeit gesehen,Nein
 Sitzfleisch,Einen Film mit mindestens 180 Minuten Laufzeit gesehen,Nein
-Director's Cut,10 Filme mit mindestens 150 Minuten Laufzeit gesehen,Nein
 Premierenfieber,Einen Film am Tag seines Kinostarts gesehen,Nein
-Ohne Worte,"Einen Film gesehen, der vor 1930 erschienen ist",Nein
+Farblos,"Einen Film gesehen, der vor 1930 erschienen ist",Nein
 Jahrhundertwerk,"Einen Film gesehen, der mindestens 100 Jahre alt ist",Ja
-Neonlicht und Synthesizer,10 Filme aus den 1980ern gesehen,Nein
-Videothek um die Ecke,10 Filme aus den 1990ern gesehen,Nein
+Neonlicht und Synthesizer,20 Filme aus den 1980ern gesehen,Nein
+Videothek um die Ecke,20 Filme aus den 1990ern gesehen,Nein
 Zeitreise,Filme aus 6 verschiedenen Jahrzehnten gesehen,Nein
-Lückenlos,Aus jedem Jahrzehnt von den 1950ern bis zu den 2020ern mindestens einen Film gesehen,Nein
-Bunte Mischung,Filme aus 10 verschiedenen Genres gesehen,Nein
-"Einmal alles, bitte","Aus jedem Genre, das TMDB für Filme kennt, mindestens einen Film gesehen",Nein
+"Einmal alles, bitte",Aus jedem Genre mindestens einen Film gesehen,Nein
 Lachmuskeltraining,25 Komödien gesehen,Nein
 Explosionsgefahr,25 Actionfilme gesehen,Nein
 Taschentücher bereit,25 Dramen gesehen,Nein
-Licht bleibt an,10 Horrorfilme gesehen,Nein
-Final Girl,50 Horrorfilme gesehen,Nein
-Unendliche Weiten,20 Science-Fiction-Filme gesehen,Nein
-Der Gärtner war's,15 Krimis gesehen,Nein
-Nägel ab,20 Thriller gesehen,Nein
-Zwölf Uhr mittags,10 Western gesehen,Nein
-Schmetterlinge im Bauch,15 Liebesfilme gesehen,Nein
+Licht bleibt an,25 Horrorfilme gesehen,Nein
+Unendliche Weiten,25 Science-Fiction-Filme gesehen,Nein
+Der Gärtner war's,25 Krimis gesehen,Nein
+Nägel ab,25 Thriller gesehen,Nein
+Zwölf Uhr mittags,25 Western gesehen,Nein
+Schmetterlinge im Bauch,25 Liebesfilme gesehen,Nein
 Nie zu alt dafür,25 Animationsfilme gesehen,Nein
-Drachenzähmen für Fortgeschrittene,15 Fantasyfilme gesehen,Nein
-Wieder was gelernt,10 Dokumentarfilme gesehen,Nein
-Ohrwurm,10 Musikfilme gesehen,Nein
-Wechselbad der Gefühle,"Eine Komödie, einen Horrorfilm und einen Liebesfilm am selben Tag gesehen",Ja
-Reihe komplett,Alle erschienenen Teile einer Filmreihe gesehen,Nein
-Serientäter,5 Filmreihen mit jeweils mindestens 3 Teilen komplett gesehen,Nein
-Franchise-Profi,10 Filmreihen mit jeweils mindestens 3 Teilen komplett gesehen,Nein
+Drachenzähmen für Fortgeschrittene,25 Fantasyfilme gesehen,Nein
+Wieder was gelernt,25 Dokumentarfilme gesehen,Nein
+Wechselbad der Gefühle,"Die Genre Romanze, Horror und Komödie am selben Tag gesehen",Ja
 "Ein Ring, sie zu binden",Alle Teile der Reihe „Der Herr der Ringe“ gesehen,Nein
 Hin und zurück,Alle Teile von „Der Hobbit“ und „Der Herr der Ringe“ gesehen,Nein
 Post von der Eule,Alle Teile der Reihe „Harry Potter“ gesehen,Nein
@@ -57,45 +45,33 @@ Möge das Popcorn mit dir sein,Alle Teile der Star-Wars-Hauptreihe gesehen,Nein
 Fluxkompensator,Alle Teile der Reihe „Zurück in die Zukunft“ gesehen,Nein
 "Ein Angebot, das man nicht ablehnt",Alle Teile der Reihe „Der Pate“ gesehen,Nein
 Rote oder blaue Pille,Alle erschienenen Teile der Reihe „Matrix“ gesehen,Nein
-Versammelt euch,Alle erschienenen Teile der Reihe „Avengers“ gesehen,Nein
+Versammelt euch,Alle erschienenen Teile der Reihe „Avengers“ gesehen,
 Das Leben findet einen Weg,Alle erschienenen Teile der Reihe „Jurassic Park“ gesehen,Nein
-Bis zur Unendlichkeit,Alle erschienenen Teile der Reihe „Toy Story“ gesehen,Nein
+Bis zur Unendlichkeit,Alle erschienenen Teile der Reihe „Toy Story“ gesehen,
 "Geschüttelt, nicht gerührt",10 Filme der Reihe „James Bond“ gesehen,Nein
-Lizenz zum Schauen,Alle erschienenen Teile der Reihe „James Bond“ gesehen,Ja
 In einem Rutsch,3 Teile derselben Filmreihe an einem Tag gesehen,Ja
-Falsche Reihenfolge,Den zweiten Teil einer Filmreihe vor dem ersten gesehen,Ja
-Stammgast am Set,5 Filme derselben Regieperson gesehen,Nein
 Handschrift erkannt,10 Filme derselben Regieperson gesehen,Nein
 Lieblingsgesicht,10 Filme mit derselben Person in der Besetzung gesehen,Nein
-Regie: Frauen,"10 Filme gesehen, bei denen eine Frau Regie geführt hat",Nein
-Untertitel an,"Einen Film gesehen, dessen Originalsprache weder Deutsch noch Englisch ist",Nein
+Regie: Frauen,"10 Filme gesehen, bei denen eine Frau Regie geführt hat",Ja
+Untertitel an,"5 Film gesehen, dessen Originalsprache weder Deutsch noch Englisch ist",Ja
 Weltreise,Filme aus 10 verschiedenen Produktionsländern gesehen,Nein
-"Sechs Kontinente, ein Sofa","Je einen Film aus Afrika, Asien, Europa, Nordamerika, Südamerika und Ozeanien gesehen",Nein
-Heimspiel,10 deutsche Produktionen gesehen,Nein
 Strenge Jury,50 Filme bewertet,Nein
-Fünf Sterne Deluxe,10 Filme mit 5 Sternen bewertet,Nein
-Reine Zeitverschwendung,"Einen Film mit 0,5 Sternen bewertet",Ja
-Alle Neune,"Mindestens 9 verschiedene Sternwerte vergeben (0,5 bis 5)",Nein
-Geheimtipp,"Einen Film mit mindestens 4,5 Sternen bewertet, der bei TMDB weniger als 100 Stimmen hat",Ja
-Gegen den Strom,"Einen Film mit mindestens 4,5 Sternen bewertet, dessen TMDB-Wertung unter 5 von 10 liegt",Ja
-Wischfinger,100 Filme in „Entdecken“ geswipt,Nein
-Qual der Wahl,50 Duelle entschieden,Nein
-Nur noch ein Trailer,25 Filme aus dem Trailer-Feed gemerkt,Nein
+Fünf Sterne Deluxe,10 Filme mit 10 Punkten bewertet,Nein
+Reine Zeitverschwendung,Einen Film mit 0 Punkten bewertet,Ja
+Gegen den Strom,"Einen Film mit mindestens 8,5 bewertet, dessen TMDB-Wertung unter 5 liegt",Ja
 Filmclub gegründet,"Eine Gruppe erstellen, der mindestens eine weitere Person beitritt",Nein
 Volles Haus,In einer Gruppe mit mindestens 5 Mitgliedern sein,Nein
 Gemeinsamer Nenner,Den ersten Film im Gruppen-Match finden,Nein
 Seelenverwandt,Mindestens 90 % Geschmacks-Match mit einer Person aus einer eigenen Gruppe,Nein
-Hitzige Diskussion,"Einen Film mit 5 Sternen bewertet, den jemand aus der Gruppe mit höchstens 1 Stern bewertet hat",Ja
-Teamwork,Eine Gruppen-Challenge schaffen,Nein
+Hitzige Diskussion,"Einen Film mit 10 Punkten bewertet, den jemand aus der Gruppe mit höchstens 4 Punkte bewertet hat",Ja
 "Licht aus, Film ab",Am ersten Filmabend teilnehmen,Nein
 Fester Termin,An 10 Filmabenden teilnehmen,Nein
 Pixel-Orakel,Das erste Poster-Quiz gewinnen,Nein
 Adlerauge,In einem Poster-Quiz alle 10 Runden richtig beantworten,Ja
 "Freitag, der 13.","An einem Freitag, dem 13., einen Horrorfilm gesehen",Ja
-Süßes oder Saures,An Halloween (31. Oktober) einen Horrorfilm gesehen,Ja
+Süßes oder Saures,An Halloween einen Horrorfilm gesehen,Ja
 "Yippie-Ya-Yeah, du Weihnachtsmann",„Stirb langsam“ zwischen dem 24. und 26. Dezember gesehen,Ja
 Täglich grüßt das Murmeltier,„Und täglich grüßt das Murmeltier“ am 2. Februar gesehen,Ja
 Die erste Regel,"„Fight Club“ als gesehen eintragen, ohne ihn zu bewerten",Ja
-Die Antwort auf alles,"42 Filme gesehen, darunter „Per Anhalter durch die Galaxis“",Ja
-Tür an Tür mit dem Eisberg,„Titanic“ dreimal gesehen,Ja
+Tür an Tür mit dem Eisberg,„Titanic“ gesehen,Ja
 Abspann,Alle anderen Meilensteine freischalten,Ja

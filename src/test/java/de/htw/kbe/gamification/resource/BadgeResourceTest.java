@@ -10,13 +10,18 @@ import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import de.htw.kbe.gamification.repository.BadgeRepository;
 import de.htw.kbe.support.TestAccounts;
 import de.htw.kbe.support.TmdbWireMock;
+import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.common.TestResourceScope;
 import io.quarkus.test.common.WithTestResource;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import io.restassured.specification.RequestSpecification;
+import jakarta.inject.Inject;
+import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -26,14 +31,15 @@ import org.junit.jupiter.api.Test;
 class BadgeResourceTest {
 
     private static final String BADGES = "/api/me/badges";
-    private static final int VISIBLE_BADGES = 82;
+    private static final int VISIBLE_BADGES = 57;
     private static final String ENTRIES = "/api/me/entries";
     private static final String FIRST = "find { it.key == 'FIRST_MOVIE' }";
     private static final String TEN = "find { it.key == 'MOVIES_10' }";
-    private static final String GENRES = "find { it.key == 'TEN_GENRES' }";
+    private static final String GENRES = "find { it.key == 'ALL_GENRES' }";
     private static final String QUIZ = "find { it.key == 'FIRST_QUIZ_WIN' }";
     private static final String KEYS = "key";
-    private static final String HALF_STAR = "HALF_STAR";
+    private static final String ZERO_POINTS = "ZERO_POINTS";
+    private static final String END_CREDITS = "ALL_MILESTONES";
     private static final String EARNED = ".earned";
     private static final String FOUNDED = "find { it.key == 'GROUP_FOUNDED' }.earned";
     private static final String PROGRESS = ".progress";
@@ -42,6 +48,9 @@ class BadgeResourceTest {
     private static final String WATCHED = "WATCHED";
 
     private String token;
+
+    @Inject
+    BadgeRepository badges;
 
     @BeforeEach
     void setUp() {
@@ -61,7 +70,7 @@ class BadgeResourceTest {
                 .body(QUIZ + ".available", equalTo(false))
                 .body(TEN + ".type", equalTo("MOVIES_WATCHED"))
                 .body(TEN + ".nameDe", equalTo("Kleine Tüte Popcorn"))
-                .body(GENRES + ".nameEn", equalTo("Pick and mix"))
+                .body(GENRES + ".nameEn", equalTo("One of everything, please"))
                 .body(FIRST + ".rewards", contains("hand_ticket_stub"))
                 .body(TEN + ".rewards", contains("outfit_usher_vest"));
     }
@@ -72,24 +81,39 @@ class BadgeResourceTest {
                 .then().statusCode(200)
                 .body("[0].key", equalTo("FIRST_MOVIE"))
                 .body("[0].descriptionDe", equalTo("Den ersten Film als gesehen eintragen"))
-                .body("[1].key", equalTo("AVATAR_SAVED"))
-                .body("[2].key", equalTo("ONBOARDING_DONE"))
+                .body("[1].key", equalTo("ONBOARDING_DONE"))
+                .body("[2].key", equalTo("FIRST_RATING"))
                 .body("hidden", not(hasItem(true)));
     }
 
     @Test
     void list_hiddenMilestone_appearsOnlyAfterItIsEarned() {
-        as(token).when().get(BADGES).then().statusCode(200).body(KEYS, not(hasItem(HALF_STAR)));
+        as(token).when().get(BADGES).then().statusCode(200).body(KEYS, not(hasItem(ZERO_POINTS)));
 
         as(token).contentType(ContentType.JSON)
-                .body(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHED, "rating", 0.5))
+                .body(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHED, "rating", 0))
                 .when().post(ENTRIES).then().statusCode(201);
 
         as(token).when().get(BADGES)
                 .then().statusCode(200)
                 .body("$", hasSize(VISIBLE_BADGES + 1))
-                .body("find { it.key == 'HALF_STAR' }.hidden", equalTo(true))
-                .body("find { it.key == 'HALF_STAR' }.earned", equalTo(true));
+                .body("find { it.key == 'ZERO_POINTS' }.hidden", equalTo(true))
+                .body("find { it.key == 'ZERO_POINTS' }.earned", equalTo(true));
+    }
+
+    @Test
+    void list_allVisibleMilestonesEarned_earnsEndCreditsWithoutHiddenOnes() {
+        long userId = as(token).when().get("/api/me").then().statusCode(200).extract().<Integer>path("id").longValue();
+        List<String> visible = as(token).when().get(BADGES).then().statusCode(200).extract().path(KEYS);
+
+        earn(userId, visible.subList(1, visible.size()));
+        as(token).when().get(BADGES).then().statusCode(200).body(KEYS, not(hasItem(END_CREDITS)));
+
+        earn(userId, visible.subList(0, 1));
+        as(token).when().get(BADGES)
+                .then().statusCode(200)
+                .body("$", hasSize(VISIBLE_BADGES + 1))
+                .body(KEYS, hasItem(END_CREDITS));
     }
 
     @Test
@@ -98,11 +122,9 @@ class BadgeResourceTest {
 
         as(token).when().get(BADGES)
                 .then().statusCode(200)
-                .body("find { it.key == 'DIRECTOR_5' }.progress", equalTo(1))
+                .body("find { it.key == 'DIRECTOR_10' }.progress", equalTo(1))
                 .body("find { it.key == 'ACTOR_10' }.progress", equalTo(1))
                 .body("find { it.key == 'COUNTRIES_10' }.progress", equalTo(2))
-                .body("find { it.key == 'SIX_CONTINENTS' }.progress", equalTo(2))
-                .body("find { it.key == 'LONG_MOVIES_10' }.progress", equalTo(1))
                 .body("find { it.key == 'HOURS_24' }.progress", equalTo(2));
     }
 
@@ -166,6 +188,11 @@ class BadgeResourceTest {
                 .body(FIRST + EARNED, equalTo(true))
                 .body(FIRST + PROGRESS, equalTo(1))
                 .body(TEN + PROGRESS, equalTo(0));
+    }
+
+    private void earn(long userId, List<String> keys) {
+        QuarkusTransaction.requiringNew()
+                .run(() -> keys.forEach(key -> badges.insertIfMissing(userId, key, Instant.now())));
     }
 
     private long watch() {

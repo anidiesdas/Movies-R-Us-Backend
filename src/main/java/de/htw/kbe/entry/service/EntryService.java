@@ -266,10 +266,10 @@ public class EntryService {
     }
 
     /**
-     * Prüft, ob eine Bewertung in halben Sternen angegeben ist.
+     * Prüft, ob eine Bewertung in halben Schritten angegeben ist.
      *
      * @param rating Bewertung
-     * @return {@code true} für 0,5, 1, 1,5 …
+     * @return {@code true} für 0, 0,5, 1, 1,5 …
      */
     static boolean isHalfStep(BigDecimal rating) {
         return rating.multiply(TWO).stripTrailingZeros().scale() <= 0;

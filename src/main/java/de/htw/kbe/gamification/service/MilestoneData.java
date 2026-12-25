@@ -17,7 +17,7 @@ import java.util.Set;
  * @param facts              Merkmale der gesehenen Filme nach TMDB-ID; einzelne können fehlen
  * @param collections        Filmreihen, zu denen mindestens ein gesehener Film gehört
  * @param groups             Kennzahlen der eigenen Gruppen
- * @param dislikedByOthers   Filme, die jemand aus den Gruppen höchstens mit einem Stern bewertet hat
+ * @param dislikedByOthers   Filme, die jemand aus den Gruppen mit höchstens vier Punkten bewertet hat
  * @param avatarSaved        ob es einen Avatar gibt
  * @param fromWatchlist      ob gerade ein Film von der Watchlist gesehen wurde
  * @param today              heutiger Tag
