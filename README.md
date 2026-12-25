@@ -262,9 +262,11 @@ Endpunkte je Modul. Umgesetzt sind bisher `auth`, `user`, `catalog` und `group` 
 | auth | `POST` | `/api/auth/logout?all=` | Refresh-Token ungültig machen; mit `all=true` auf allen Geräten |
 | user | `GET`, `PUT` | `/api/me` | Profil: Nutzername, Land und eigene Streamingdienste |
 | user | `GET` | `/api/users/username-available?username=` | Prüfen, ob ein Nutzername frei ist (öffentlich, für die Registrierung) |
+| user | `GET` | `/api/users/search?q=` | Andere Personen nach Nutzernamen suchen (mit oder ohne `@`); bis zu 20 Treffer, Namen mit diesem Anfang zuerst; nur angemeldet, ohne E-Mail |
 | user | `PUT` | `/api/me/password` | Passwort ändern |
 | user | `DELETE` | `/api/me` | Konto und alle eigenen Daten löschen |
 | catalog | `GET` | `/api/movies/search?q=&page=` | Filme suchen (TMDB); unter 2 Zeichen leere Seite ohne TMDB-Aufruf |
+| catalog | `GET` | `/api/people/search?q=&page=` | Schauspielerinnen, Regie und andere Personen suchen (TMDB) mit bis zu drei bekannten Filmen; unter 2 Zeichen leere Seite |
 | catalog | `GET` | `/api/movies/lists/{list}` | Startseiten-Listen: `trending`, `popular`, `top-rated`, `upcoming`, `now-playing` |
 | catalog | `GET` | `/api/movies/{tmdbId}` | Filmdetails mit Genres, Regie, Besetzung, Trailern, Altersfreigabe und Filmreihe |
 | catalog | `GET` | `/api/movies/{tmdbId}/providers?country=` | Streaming-Anbieter eines Landes (ohne `country` das Standardland) und Liste aller Länder mit Angebot |
