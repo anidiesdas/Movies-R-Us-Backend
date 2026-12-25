@@ -234,6 +234,14 @@ public interface MoviesRusConfig {
         int entryRewatched();
 
         /**
+         * Punkte für den ersten gespeicherten Avatar (Schritt im Onboarding), einmalig.
+         *
+         * @return XP
+         */
+        @WithDefault("25")
+        int avatarCreated();
+
+        /**
          * Faktor der Level-Formel: Level {@code n} braucht {@code levelStep × n × (n − 1)} XP.
          *
          * @return XP
