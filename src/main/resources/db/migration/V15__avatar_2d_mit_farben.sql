@@ -67,3 +67,30 @@ where key ~ '^body_[1-5]$'
 update cosmetics set enabled = false where key like 'background_studio_%';
 update avatars set parts = parts || jsonb_build_object('BACKGROUND', 'background_cinema')
 where parts ->> 'BACKGROUND' like 'background_studio_%';
+
+-- Zehn Augenpaare im 2D-Stil in der Reihenfolge des Bogens vom Design-Team. Punktaugen, Verliebt und Besorgt
+-- gibt es darin nicht; Avatare damit bekommen Kulleraugen bzw. Funkelnd.
+insert into cosmetics (key, category, rarity, unlock_type, name_de, name_en, sort_order) values
+    ('eyes_annoyed', 'FACE', 'COMMON', 'STARTER', 'Genervt', 'Annoyed', 10),
+    ('eyes_lashes', 'FACE', 'COMMON', 'STARTER', 'Wimpern', 'Lashes', 20),
+    ('eyes_bored', 'FACE', 'COMMON', 'STARTER', 'Gelangweilt', 'Bored', 70);
+
+update cosmetics set sort_order = case key
+        when 'eyes_happy' then 30
+        when 'eyes_wink' then 40
+        when 'eyes_sparkle' then 50
+        when 'eyes_sleepy' then 60
+        when 'eyes_wide' then 80
+        when 'eyes_skeptical' then 90
+        when 'eyes_fierce' then 100
+        else sort_order
+    end
+where category = 'FACE';
+
+update avatars set parts = parts || jsonb_build_object('FACE', case parts ->> 'FACE'
+        when 'eyes_hearts' then 'eyes_sparkle'
+        else 'eyes_wide'
+    end)
+where parts ->> 'FACE' in ('eyes_dot', 'eyes_hearts', 'eyes_worried');
+
+delete from cosmetics where key in ('eyes_dot', 'eyes_hearts', 'eyes_worried');

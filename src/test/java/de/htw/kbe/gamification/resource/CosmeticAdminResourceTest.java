@@ -219,7 +219,7 @@ class CosmeticAdminResourceTest {
         Map<String, String> parts = new HashMap<>();
         parts.put("BACKGROUND", "background_cinema");
         parts.put("BODY", BODY);
-        parts.put("FACE", "eyes_dot");
+        parts.put("FACE", "eyes_wide");
         parts.put("MOUTH", "mouth_smile");
         parts.put("OUTFIT", "outfit_sweater_blue_jeans");
         parts.put(HAIR_FRONT, "hair_wavy");

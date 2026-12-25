@@ -204,6 +204,16 @@ class AvatarResourceTest {
     }
 
     @Test
+    void cosmetics_tenEyesInOrderOfTheDesignSheet() {
+        given().auth().oauth2(token).when().get(COSMETICS)
+                .then().statusCode(200)
+                .body("findAll { it.category == 'FACE' }.key", equalTo(List.of("eyes_annoyed", "eyes_lashes",
+                        "eyes_happy", "eyes_wink", "eyes_sparkle", "eyes_sleepy", "eyes_bored", "eyes_wide",
+                        "eyes_skeptical", "eyes_fierce")))
+                .body("findAll { it.category == 'FACE' && !it.unlocked }", hasSize(0));
+    }
+
+    @Test
     void cosmetics_shortHairBlocksHairBackAndCentrePartAllowsLongHairBack() {
         given().auth().oauth2(token).when().get(COSMETICS)
                 .then().statusCode(200)
@@ -331,7 +341,7 @@ class AvatarResourceTest {
         Map<String, String> parts = new HashMap<>();
         parts.put("BACKGROUND", "background_cinema");
         parts.put("BODY", BODY);
-        parts.put("FACE", "eyes_dot");
+        parts.put("FACE", "eyes_wide");
         parts.put("MOUTH", "mouth_smile");
         parts.put("OUTFIT", "outfit_hoodie");
         parts.put(HAIR, WAVY);
