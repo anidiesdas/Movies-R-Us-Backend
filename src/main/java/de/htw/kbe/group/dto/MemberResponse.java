@@ -6,9 +6,9 @@ import java.time.Instant;
  * Ein Mitglied einer Gruppe.
  *
  * @param userId      Nutzer-ID
- * @param displayName Anzeigename
+ * @param username    Nutzername ohne @
  * @param role        Rolle in der Gruppe
  * @param joinedAt    Beitritt
  */
-public record MemberResponse(long userId, String displayName, GroupRole role, Instant joinedAt) {
+public record MemberResponse(long userId, String username, GroupRole role, Instant joinedAt) {
 }

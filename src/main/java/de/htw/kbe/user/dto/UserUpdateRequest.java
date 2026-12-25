@@ -10,15 +10,14 @@ import java.util.List;
 /**
  * Profil ändern. Alle Felder werden vollständig ersetzt.
  *
- * @param displayName       Anzeigename, 2 bis 30 Zeichen
+ * @param username          Nutzername ohne @, eindeutig (Regeln wie bei der Registrierung)
  * @param country           Land als ISO-3166-1-Code
  * @param streamingServices TMDB-Provider-IDs der eigenen Streamingdienste
  */
 public record UserUpdateRequest(
         @NotBlank(message = AccountRules.REQUIRED_MESSAGE)
-        @Size(min = AccountRules.DISPLAY_NAME_MIN, max = AccountRules.DISPLAY_NAME_MAX,
-                message = AccountRules.DISPLAY_NAME_SIZE_MESSAGE)
-        String displayName,
+        @Pattern(regexp = AccountRules.USERNAME_PATTERN, message = AccountRules.USERNAME_MESSAGE)
+        String username,
         @NotNull(message = AccountRules.REQUIRED_MESSAGE)
         @Pattern(regexp = "[A-Z]{2}", message = "Bitte ein Land als Code aus zwei Großbuchstaben angeben, z. B. DE.")
         String country,

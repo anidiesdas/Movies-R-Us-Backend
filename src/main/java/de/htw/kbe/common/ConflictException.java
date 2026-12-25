@@ -15,4 +15,15 @@ public class ConflictException extends ApiException {
     public ConflictException(String message) {
         super(Response.Status.CONFLICT, message);
     }
+
+    /**
+     * Erzeugt den Fehler mit Ursache.
+     *
+     * @param message Meldung auf Deutsch
+     * @param cause   ursprünglicher Fehler, nur für das Log
+     */
+    public ConflictException(String message, Throwable cause) {
+        super(Response.Status.CONFLICT, message);
+        initCause(cause);
+    }
 }

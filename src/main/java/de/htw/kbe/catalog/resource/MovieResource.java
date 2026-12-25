@@ -26,7 +26,7 @@ import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 @Path("/api/movies")
 @Produces(MediaType.APPLICATION_JSON)
 @PermitAll
-@Tag(name = "catalog", description = "Filme, Filmreihen und Streaming-Anbieter (Daten von TMDB)")
+@Tag(name = "catalog", description = "Filme, Filmreihen, Personen und Streaming-Anbieter (Daten von TMDB)")
 public class MovieResource {
 
     private final CatalogService catalog;

@@ -9,18 +9,18 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
  *
  * @param id                Nutzer-ID
  * @param email             E-Mail-Adresse
- * @param displayName       Anzeigename
+ * @param username          Nutzername ohne @, klein geschrieben
  * @param country           Land als ISO-3166-1-Code, z. B. für Streaming-Anbieter
  * @param streamingServices TMDB-Provider-IDs der eigenen Streamingdienste
  * @param createdAt         Zeitpunkt der Registrierung
  */
 @Schema(description = "Das eigene Profil", example = """
-        {"id": 1, "email": "ani@example.org", "displayName": "Ani", "country": "DE",
+        {"id": 1, "email": "ani@example.org", "username": "ani.kino", "country": "DE",
          "streamingServices": [8, 337], "createdAt": "2026-12-17T10:00:00Z"}""")
 public record UserResponse(
         long id,
         String email,
-        String displayName,
+        String username,
         String country,
         List<Integer> streamingServices,
         Instant createdAt) {

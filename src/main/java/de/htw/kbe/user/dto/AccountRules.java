@@ -11,11 +11,12 @@ public final class AccountRules {
     /** Höchstlänge eines Passworts. */
     public static final int PASSWORD_MAX = 128;
 
-    /** Mindestlänge des Anzeigenamens. */
-    public static final int DISPLAY_NAME_MIN = 2;
-
-    /** Höchstlänge des Anzeigenamens. */
-    public static final int DISPLAY_NAME_MAX = 30;
+    /**
+     * Erlaubter Nutzername: 3 bis 30 Zeichen aus Buchstaben ohne Umlaute und Akzente, Zahlen, Punkt und
+     * Unterstrich; kein Punkt am Anfang oder Ende, keine zwei Punkte hintereinander. Groß geschriebene Buchstaben
+     * sind erlaubt und werden klein gespeichert.
+     */
+    public static final String USERNAME_PATTERN = "^(?!\\.)(?!.*\\.\\.)(?!.*\\.$)[A-Za-z0-9._]{3,30}$";
 
     /** Höchstlänge einer E-Mail-Adresse. */
     public static final int EMAIL_MAX = 254;
@@ -23,8 +24,13 @@ public final class AccountRules {
     /** Meldung für ein zu kurzes oder zu langes Passwort. */
     public static final String PASSWORD_SIZE_MESSAGE = "Das Passwort muss 10 bis 128 Zeichen lang sein.";
 
-    /** Meldung für einen ungültigen Anzeigenamen. */
-    public static final String DISPLAY_NAME_SIZE_MESSAGE = "Der Anzeigename muss 2 bis 30 Zeichen lang sein.";
+    /** Meldung für einen ungültigen Nutzernamen. */
+    public static final String USERNAME_MESSAGE = "Der Nutzername darf nur Buchstaben ohne Umlaute, Zahlen, Punkte "
+            + "und Unterstriche enthalten (3 bis 30 Zeichen), nicht mit einem Punkt beginnen oder enden und keine "
+            + "zwei Punkte hintereinander haben.";
+
+    /** Meldung für einen Nutzernamen, den schon jemand hat. */
+    public static final String USERNAME_TAKEN_MESSAGE = "Dieser Nutzername ist schon vergeben.";
 
     /** Meldung für ein fehlendes Pflichtfeld. */
     public static final String REQUIRED_MESSAGE = "Bitte ausfüllen.";

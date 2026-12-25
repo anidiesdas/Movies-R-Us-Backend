@@ -6,10 +6,12 @@ import de.htw.kbe.catalog.dto.CollectionResponse;
 import de.htw.kbe.catalog.dto.MovieDetailResponse;
 import de.htw.kbe.catalog.dto.MovieListType;
 import de.htw.kbe.catalog.dto.MovieSummaryResponse;
+import de.htw.kbe.catalog.dto.PersonSummaryResponse;
 import de.htw.kbe.catalog.dto.ProvidersResponse;
 import de.htw.kbe.catalog.dto.TmdbGenre;
 import de.htw.kbe.catalog.dto.TmdbMovieDetails;
 import de.htw.kbe.catalog.dto.TmdbMoviePage;
+import de.htw.kbe.catalog.dto.TmdbPersonPage;
 import de.htw.kbe.catalog.entity.Genre;
 import de.htw.kbe.catalog.entity.Keyword;
 import de.htw.kbe.catalog.entity.Movie;
@@ -107,6 +109,29 @@ public class CatalogService {
         TmdbMoviePage result = tmdb.search(trimmed, page + 1);
         List<MovieSummaryResponse> items = result.results() == null ? List.of()
                 : result.results().stream().map(mapper::toSummary).toList();
+        return new PageResponse<>(items, page, PAGE_SIZE, result.totalResults());
+    }
+
+    /**
+     * Sucht Personen aus Film und Fernsehen, z. B. Schauspielerinnen oder Regisseure. Suchbegriffe unter
+     * {@value #MIN_QUERY_LENGTH} Zeichen liefern eine leere Seite, ohne TMDB aufzurufen.
+     *
+     * @param query Suchbegriff
+     * @param page  Seite, beginnt bei 0
+     * @return eine Seite mit Treffern
+     * @throws InvalidInputException wenn die Seite außerhalb von 0 bis {@value #MAX_PAGE} liegt
+     */
+    public PageResponse<PersonSummaryResponse> searchPeople(String query, int page) {
+        if (page < 0 || page > MAX_PAGE) {
+            throw new InvalidInputException("Die Seite muss zwischen 0 und " + MAX_PAGE + " liegen.");
+        }
+        String trimmed = query == null ? "" : query.trim();
+        if (trimmed.length() < MIN_QUERY_LENGTH) {
+            return PageResponse.empty(PAGE_SIZE);
+        }
+        TmdbPersonPage result = tmdb.searchPeople(trimmed, page + 1);
+        List<PersonSummaryResponse> items = result.results() == null ? List.of()
+                : result.results().stream().map(mapper::toPersonSummary).toList();
         return new PageResponse<>(items, page, PAGE_SIZE, result.totalResults());
     }
 

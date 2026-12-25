@@ -3,10 +3,12 @@ package de.htw.kbe.catalog.service;
 import de.htw.kbe.catalog.dto.CollectionResponse;
 import de.htw.kbe.catalog.dto.MovieDetailResponse;
 import de.htw.kbe.catalog.dto.MovieSummaryResponse;
+import de.htw.kbe.catalog.dto.PersonSummaryResponse;
 import de.htw.kbe.catalog.dto.ProvidersResponse;
 import de.htw.kbe.catalog.dto.TmdbCollection;
 import de.htw.kbe.catalog.dto.TmdbMovieDetails;
 import de.htw.kbe.catalog.dto.TmdbMovieSummary;
+import de.htw.kbe.catalog.dto.TmdbPersonPage;
 import de.htw.kbe.catalog.dto.TmdbWatchProviders;
 import de.htw.kbe.common.config.MoviesRusConfig;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -35,6 +37,8 @@ public class MovieMapper {
     private static final String BACKDROP_SIZE = "w1280";
     private static final String PROFILE_SIZE = "w185";
     private static final String LOGO_SIZE = "w92";
+    private static final String MEDIA_MOVIE = "movie";
+    private static final int MAX_KNOWN_FOR = 3;
     private static final String YOUTUBE = "YouTube";
     private static final String TRAILER = "Trailer";
     private static final String DIRECTOR = "Director";
@@ -187,6 +191,22 @@ public class MovieMapper {
                 .filter(release -> release.certification() != null && !release.certification().isBlank())
                 .min(Comparator.comparingInt(release -> release.type() == THEATRICAL_RELEASE ? 0 : 1))
                 .map(TmdbMovieDetails.Release::certification);
+    }
+
+    /**
+     * Kurzform einer Person aus der Suche; von den bekannten Werken bleiben bis zu drei Filme.
+     *
+     * @param person Person von TMDB
+     * @return Kurzform
+     */
+    public PersonSummaryResponse toPersonSummary(TmdbPersonPage.Person person) {
+        List<PersonSummaryResponse.KnownFor> knownFor = nullToEmpty(person.knownFor()).stream()
+                .filter(work -> MEDIA_MOVIE.equals(work.mediaType()) && work.title() != null)
+                .limit(MAX_KNOWN_FOR)
+                .map(work -> new PersonSummaryResponse.KnownFor(work.id(), work.title()))
+                .toList();
+        return new PersonSummaryResponse(person.id(), person.name(), person.knownForDepartment(),
+                imageUrl(PROFILE_SIZE, person.profilePath()), knownFor);
     }
 
     /**

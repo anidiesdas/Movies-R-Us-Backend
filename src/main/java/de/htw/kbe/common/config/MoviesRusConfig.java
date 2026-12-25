@@ -22,6 +22,14 @@ public interface MoviesRusConfig {
     String publicUrl();
 
     /**
+     * Zeitzone für Tagesgrenzen, z. B. „heute“ beim Gesehen-Datum.
+     *
+     * @return IANA-Name der Zeitzone
+     */
+    @WithDefault("Europe/Berlin")
+    String timeZone();
+
+    /**
      * Einstellungen für Anmeldung und Konten.
      *
      * @return Kontoeinstellungen
@@ -41,6 +49,20 @@ public interface MoviesRusConfig {
      * @return Gruppeneinstellungen
      */
     Group group();
+
+    /**
+     * Einstellungen für die eigene Filmliste.
+     *
+     * @return Einstellungen der Filmliste
+     */
+    Entry entry();
+
+    /**
+     * Erfahrungspunkte und Level.
+     *
+     * @return XP-Einstellungen
+     */
+    Xp xp();
 
     /**
      * Einstellungen für den Kalenderabgleich.
@@ -161,6 +183,79 @@ public interface MoviesRusConfig {
          */
         @WithDefault("8")
         int inviteCodeLength();
+    }
+
+    /** Eigene Filmliste. */
+    interface Entry {
+
+        /**
+         * Einträge je Seite, wenn die Anfrage keine Größe nennt.
+         *
+         * @return Anzahl Einträge
+         */
+        @WithDefault("20")
+        int pageSize();
+
+        /**
+         * Größte erlaubte Seite.
+         *
+         * @return Anzahl Einträge
+         */
+        @WithDefault("100")
+        int maxPageSize();
+    }
+
+    /** Erfahrungspunkte je Aktion und Level. */
+    interface Xp {
+
+        /**
+         * Punkte für einen Film, der als gesehen eingetragen wird.
+         *
+         * @return XP
+         */
+        @WithDefault("10")
+        int entryWatched();
+
+
+        /**
+         * Punkte für die erste Bewertung eines Films.
+         *
+         * @return XP
+         */
+        @WithDefault("5")
+        int entryRated();
+
+        /**
+         * Punkte für jedes erneute Sehen eines Films.
+         *
+         * @return XP
+         */
+        @WithDefault("2")
+        int entryRewatched();
+
+        /**
+         * Punkte für den ersten gespeicherten Avatar (Schritt im Onboarding), einmalig.
+         *
+         * @return XP
+         */
+        @WithDefault("25")
+        int avatarCreated();
+
+        /**
+         * Faktor der Level-Formel: Level {@code n} braucht {@code levelStep × n × (n − 1)} XP.
+         *
+         * @return XP
+         */
+        @WithDefault("50")
+        int levelStep();
+
+        /**
+         * Höchstes Level.
+         *
+         * @return Level
+         */
+        @WithDefault("100")
+        int maxLevel();
     }
 
     /** Zugangsdaten für Google Calendar und Microsoft Graph. */
