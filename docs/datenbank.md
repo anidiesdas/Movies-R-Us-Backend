@@ -27,7 +27,7 @@ Die Datenbank im Dev-Modus lässt sich in der Dev UI unter `http://localhost:808
 
 | Tabelle | Inhalt | Wichtige Regeln |
 |---|---|---|
-| `users` | Konto, Anzeigename, Land, eigene Streamingdienste (`integer[]` mit TMDB-Provider-IDs), Fehlversuche, Sperre | `email` eindeutig und klein geschrieben; `password_hash` nur BCrypt (Kosten 12); `display_name` 2–30 Zeichen; `country` zwei Großbuchstaben |
+| `users` | Konto, eindeutiger Nutzername (`username`, klein, nur `a–z`, `0–9`, `.`, `_`), Land, eigene Streamingdienste (`integer[]` mit TMDB-Provider-IDs), Fehlversuche, Sperre | `email` eindeutig und klein geschrieben; `password_hash` nur BCrypt (Kosten 12); `username` eindeutig, 3–30 Zeichen, kein Punkt am Rand und keine zwei Punkte hintereinander (`check`); `country` zwei Großbuchstaben |
 | `refresh_tokens` | Refresh-Tokens je Gerät | nur SHA-256-Hash gespeichert; `replaced_by_id` zeigt auf den Nachfolger nach einer Erneuerung |
 
 ### V2 – Katalog und Einträge
@@ -37,7 +37,7 @@ Die Datenbank im Dev-Modus lässt sich in der Dev UI unter `http://localhost:808
 | `movies` | Zwischenspeicher der Filmdetails von TMDB, 7 Tage gültig | `tmdb_id` eindeutig; `payload` ist die Roh-Antwort, damit bei einem Ausfall von TMDB der letzte Stand gezeigt werden kann |
 | `genres`, `keywords` | Genres und Stichwörter von TMDB | `tmdb_id` eindeutig; Grundlage für Geschmacksprofil und Statistiken |
 | `movie_genres`, `movie_keywords` | Zuordnung Film ↔ Genre bzw. Stichwort | Paar eindeutig |
-| `entries` | Filmliste einer Person (gesehen, Watchlist, abgebrochen) | eindeutig je `user_id` + `tmdb_id`; Bewertung 0,5–5 in 0,5er-Schritten und nur bei `WATCHED`; höchstens 10 Tags; `version` für Optimistic Locking. Die Endpunkte folgen in Meilenstein 3 |
+| `entries` | Filmliste einer Person (gesehen, Watchlist, abgebrochen) | eindeutig je `user_id` + `tmdb_id`; Bewertung 0,5–5 in 0,5er-Schritten und nur bei `WATCHED`; höchstens 10 Tags; `version` für Optimistic Locking; `watched_on` (`date`, seit `V6` wieder ohne Uhrzeit), `created_at` ist der Zeitpunkt des Speicherns. Endpunkte unter `/api/me/entries` |
 
 ### V3 – Gruppen
 
@@ -48,12 +48,22 @@ Die Datenbank im Dev-Modus lässt sich in der Dev UI unter `http://localhost:808
 | `group_movies` | Filme, die die Gruppe zusammen gesehen hat | eindeutig je Gruppe und Film |
 | `group_movie_proposals` | Vorschläge der Mitglieder | Zustand `OPEN`, `ACCEPTED`, `REJECTED`; Endpunkte folgen in Meilenstein 5 |
 
+### V5 – Erfahrungspunkte
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `xp_events` | Jede Gutschrift von Erfahrungspunkten mit Quelle (`ENTRY_WATCHED`, `ENTRY_RATED`, `ENTRY_REWATCHED`) und Referenz (ID des Eintrags, beim erneuten Sehen `ID:Nummer`) | eindeutig je `user_id` + `source` + `source_ref`, so zählt jede Quelle nur einmal; `points` ≥ 0; wird ein Eintrag gelöscht, verschwinden seine Gutschriften. Summe und Level unter `/api/me/progress`. `AVATAR_CREATED` (Referenz `avatar`) gibt es einmal für den ersten Avatar |
+| `cosmetics` | Teile für den Avatar mit Kategorie, Seltenheit und Art der Freischaltung (`STARTER`, `LEVEL`, `BADGE`, `CHALLENGE`) | Seed in `V7`: Starter-Set mit 22 Teilen und erste Level-Belohnungen; `key` eindeutig; wird nur gelesen |
+| `avatars` | Auswahl der Teile je Kategorie als JSON (`parts`) | eindeutig je `user_id`; nur freigeschaltete Teile; wird mit dem Konto gelöscht |
+
 ## ER-Diagramm
 
 ```mermaid
 erDiagram
     users ||--o{ refresh_tokens : "hat"
     users ||--o{ entries : "führt"
+    users ||--o{ xp_events : "sammelt"
+    users ||--o| avatars : "hat"
     users ||--o{ group_members : "ist"
     groups ||--o{ group_members : "hat"
     groups ||--o{ group_movies : "hat"
@@ -70,7 +80,7 @@ erDiagram
         bigint id PK
         text email UK
         text password_hash
-        text display_name
+        text username
         text country
         integer_array streaming_services
         integer failed_logins
@@ -99,7 +109,33 @@ erDiagram
         text status
         numeric rating
         date watched_on
+        integer rewatch_count
+        timestamptz created_at
         bigint version
+    }
+    xp_events {
+        bigint id PK
+        bigint user_id FK
+        text source
+        text source_ref
+        integer points
+        timestamptz created_at
+    }
+    avatars {
+        bigint id PK
+        bigint user_id FK
+        jsonb parts
+        timestamptz updated_at
+        timestamptz created_at
+    }
+    cosmetics {
+        bigint id PK
+        text key
+        text category
+        text rarity
+        text unlock_type
+        integer unlock_value
+        timestamptz created_at
     }
     groups {
         bigint id PK
@@ -134,9 +170,11 @@ erDiagram
 | `groups` | `de.htw.kbe.group.entity.Group` | `GroupRepository` |
 | `group_members` | `de.htw.kbe.group.entity.GroupMember` | `GroupMemberRepository` |
 | `group_movies` | `de.htw.kbe.group.entity.GroupMovie` | `GroupMovieRepository` |
+| `entries` | `de.htw.kbe.entry.entity.Entry` | `EntryRepository` |
+| `xp_events` | `de.htw.kbe.gamification.entity.XpEvent` | `XpEventRepository` |
 
-`entries` und `group_movie_proposals` bekommen ihre Entity mit dem Meilenstein, der sie benutzt. Entities verlassen nie ihr Modul: Services geben nur DTOs zurück, das prüft `ArchitectureTest`.
+`group_movie_proposals` bekommt seine Entity mit dem Meilenstein, der sie benutzt. Entities verlassen nie ihr Modul: Services geben nur DTOs zurück, das prüft `ArchitectureTest`.
 
 ## Konto löschen
 
-`DELETE /api/me` prüft das Passwort und feuert dann `UserDeletionRequestedEvent`. Das Gruppenmodul tritt daraufhin aus allen Gruppen aus (mit Übergabe der Admin-Rolle). Anschließend wird die Zeile in `users` gelöscht; `refresh_tokens`, `entries` und `group_members` verschwinden per `on delete cascade`. Ein Test (`UserResourceTest.delete_withPassword_removesAllPersonalData`) prüft das direkt in der Datenbank.
+`DELETE /api/me` prüft das Passwort und feuert dann `UserDeletionRequestedEvent`. Das Gruppenmodul tritt daraufhin aus allen Gruppen aus (mit Übergabe der Admin-Rolle). Anschließend wird die Zeile in `users` gelöscht; `refresh_tokens`, `entries`, `xp_events` und `group_members` verschwinden per `on delete cascade`. Ein Test (`UserResourceTest.delete_withPassword_removesAllPersonalData`) prüft das direkt in der Datenbank.

@@ -10,7 +10,7 @@ Alle Funktionen sind Pflicht, außer **KI-Funktionen** und **Benachrichtigungen*
 
 | Funktion | Modul | Kurz erklärt |
 |---|---|---|
-| Registrierung und Login | `auth`, `user` | Konto anlegen, Passwort sicher gespeichert (BCrypt), JWT mit Refresh-Token, Profil und eigene Streamingdienste |
+| Registrierung und Login | `auth`, `user` | Konto mit eindeutigem @-Nutzernamen anlegen, Passwort sicher gespeichert (BCrypt), JWT mit Refresh-Token, Profil und eigene Streamingdienste |
 | Onboarding-Swipe | `discovery` | Filmgeschmack in wenigen Minuten per Swipe erfassen, auch ganze Filmreihen |
 | Mitlernendes Geschmacksprofil | `discovery` | Swipes, Bewertungen, Duelle und Trailer-Feed schärfen das Profil laufend, ohne KI |
 | Duell-Bewertung | `discovery` | Extra-Modus: zwei Filme vergleichen, daraus entsteht eine persönliche Rangliste |
@@ -208,13 +208,18 @@ src/main/resources/db/migration/
 │                                    entries                                                (umgesetzt)
 ├── V3__gruppen.sql                  groups, group_members, group_movies,
 │                                    group_movie_proposals                                  (umgesetzt)
-├── V4__discovery.sql                swipes, taste_profiles, duels, duel_ratings, trailer_signals, match_sessions
-├── V5__gamification.sql             xp_events, avatars, cosmetics, user_cosmetics, timeline_highlights, badges, challenges, quiz_results
-├── V6__statistiken.sql              recaps
-└── V7__events_und_kalender.sql      events, event_rsvps, availabilities, calendar_connections, calendar_feed_tokens
+├── V4__eintraege_mit_zeitpunkt.sql  entries: watched_at mit Uhrzeit (von V6 zurückgenommen)  (umgesetzt)
+├── V5__erfahrungspunkte.sql         xp_events                                              (umgesetzt)
+├── V6__eintraege_nur_datum.sql      entries: watched_on nur mit Datum                      (umgesetzt)
+├── V7__avatar_und_cosmetics.sql     avatars, cosmetics mit Starter-Set                     (umgesetzt)
+├── V8__nutzernamen.sql              users: eindeutiger username statt display_name         (umgesetzt)
+├── V…__discovery.sql                swipes, taste_profiles, duels, duel_ratings, trailer_signals, match_sessions
+├── V…__gamification.sql             user_cosmetics, timeline_highlights, badges, challenges, quiz_results
+├── V…__statistiken.sql              recaps
+└── V…__events_und_kalender.sql      events, event_rsvps, availabilities, calendar_connections, calendar_feed_tokens
 ```
 
-`V1` bis `V3` gibt es bereits; `V4` bis `V7` folgen mit den jeweiligen Modulen. Tabellen, Spalten, Schlüssel und Regeln beschreibt [`docs/datenbank.md`](docs/datenbank.md) mit einem ER-Diagramm.
+`V1` bis `V6` gibt es bereits; die übrigen folgen mit den jeweiligen Modulen und bekommen dann die nächste freie Nummer. Tabellen, Spalten, Schlüssel und Regeln beschreibt [`docs/datenbank.md`](docs/datenbank.md) mit einem ER-Diagramm.
 
 Regeln:
 
@@ -255,18 +260,23 @@ Endpunkte je Modul. Umgesetzt sind bisher `auth`, `user`, `catalog` und `group` 
 | auth | `POST` | `/api/auth/login` | Anmelden, JWT und Refresh-Token erhalten |
 | auth | `POST` | `/api/auth/refresh` | Neues JWT mit dem Refresh-Token |
 | auth | `POST` | `/api/auth/logout?all=` | Refresh-Token ungültig machen; mit `all=true` auf allen Geräten |
-| user | `GET`, `PUT` | `/api/me` | Profil, Land und eigene Streamingdienste |
+| user | `GET`, `PUT` | `/api/me` | Profil: Nutzername, Land und eigene Streamingdienste |
+| user | `GET` | `/api/users/username-available?username=` | Prüfen, ob ein Nutzername frei ist (öffentlich, für die Registrierung) |
+| user | `GET` | `/api/users/search?q=` | Andere Personen nach Nutzernamen suchen (mit oder ohne `@`); bis zu 20 Treffer, Namen mit diesem Anfang zuerst; nur angemeldet, ohne E-Mail |
 | user | `PUT` | `/api/me/password` | Passwort ändern |
 | user | `DELETE` | `/api/me` | Konto und alle eigenen Daten löschen |
 | catalog | `GET` | `/api/movies/search?q=&page=` | Filme suchen (TMDB); unter 2 Zeichen leere Seite ohne TMDB-Aufruf |
+| catalog | `GET` | `/api/people/search?q=&page=` | Schauspielerinnen, Regie und andere Personen suchen (TMDB) mit bis zu drei bekannten Filmen; unter 2 Zeichen leere Seite |
 | catalog | `GET` | `/api/movies/lists/{list}` | Startseiten-Listen: `trending`, `popular`, `top-rated`, `upcoming`, `now-playing` |
 | catalog | `GET` | `/api/movies/{tmdbId}` | Filmdetails mit Genres, Regie, Besetzung, Trailern, Altersfreigabe und Filmreihe |
 | catalog | `GET` | `/api/movies/{tmdbId}/providers?country=` | Streaming-Anbieter eines Landes (ohne `country` das Standardland) und Liste aller Länder mit Angebot |
 | catalog | `GET` | `/api/movies/{tmdbId}/videos` | Trailer (YouTube-Schlüssel) |
 | catalog | `GET` | `/api/collections/{id}` | Filmreihe mit allen Teilen |
 | catalog | `GET` | `/api/providers?country=` | Alle Streamingdienste eines Landes, z. B. für die Auswahl im Profil |
-| entry | `GET`, `POST` | `/api/me/entries` | Eigene Einträge lesen, Film eintragen |
-| entry | `PUT`, `DELETE` | `/api/me/entries/{id}` | Eintrag ändern oder löschen |
+| entry | `GET` | `/api/me/entries?status=&tmdbId=&page=&size=` | Eigene Einträge, neueste zuerst; mit `tmdbId` höchstens einer (zeigt in den Filmdetails, ob der Film schon in der Liste ist) |
+| entry | `POST` | `/api/me/entries` | Film eintragen (gesehen mit Datum, Watchlist, abgebrochen); schon vorhanden `409` |
+| entry | `GET`, `PUT`, `DELETE` | `/api/me/entries/{id}` | Eintrag lesen, ändern (mit `version`, sonst `409`) oder löschen; fremde Einträge `404` |
+| entry | `POST` | `/api/me/entries/{id}/rewatch` | Film nochmal gesehen: `rewatchCount` + 1 und 2 XP, `watchedOn` wird das letzte Schauen (mit `version`); nur bei `WATCHED` |
 | entry | `POST` | `/api/me/import?source=letterboxd\|imdb\|netflix` | CSV-Datei importieren |
 | entry | `GET` | `/api/me/export` | Eigene Daten als CSV |
 | entry | `POST` | `/api/me/scan` | Erkannte Texte aus einem Foto Filmen zuordnen |
@@ -334,7 +344,7 @@ Fehler werden über `ExceptionMapper` einheitlich als JSON zurückgegeben (Statu
 
 ### Onboarding-Swipe und Geschmacksprofil
 
-Neue Nutzer bekommen Karten mit bekannten Filmen aus vielen Genres und Jahrzehnten. Eine Karte kann auch eine ganze **Filmreihe** sein (TMDB-Collection, im Frontend mit drei Postern); ein Swipe gilt dann für alle Teile.
+Neue Nutzer bekommen Karten mit bekannten Filmen aus vielen Genres und Jahrzehnten. Eine Karte kann auch eine ganze **Filmreihe** sein (TMDB-Collection, im Frontend mit drei Postern); ein Swipe gilt dann für alle Teile. Gemeint ist die genaue Reihe, z. B. nur die Avengers-Filme und nicht das ganze MCU. Filmreihen gibt es nur hier; eine ganze Reihe auf einmal als gesehen markieren lässt sich bewusst nicht.
 
 | Geste | Bedeutung | Wirkung auf das Profil |
 |---|---|---|
@@ -405,11 +415,11 @@ Ein Laptop oder Fernseher zeigt Gruppen-Match oder Poster-Quiz groß an; alle st
 
 Fortschritt soll sich wie ein Spiel anfühlen, ohne Druck und ohne Käufe.
 
-- **Erfahrungspunkte (XP):** Fast jede Aktion bringt Punkte, z. B. Film eintragen, bewerten, Onboarding abschließen, Challenge schaffen, Quiz gewinnen, an einem Filmabend teilnehmen. Jede Gutschrift ist ein Eintrag in `xp_events` mit Quelle; dieselbe Quelle zählt nur einmal. Wer einen Eintrag löscht, verliert dessen Punkte wieder. Tageslimits verhindern Punktesammeln durch Massen-Swipes.
+- **Erfahrungspunkte (XP):** Fast jede Aktion bringt Punkte, z. B. Film eintragen, bewerten, im Onboarding den ersten Avatar erstellen (25 XP) und das Onboarding abschließen, Challenge schaffen, Quiz gewinnen, an einem Filmabend teilnehmen. Jede Gutschrift ist ein Eintrag in `xp_events` mit Quelle; dieselbe Quelle zählt nur einmal. Wer einen Eintrag löscht, verliert dessen Punkte wieder. Tageslimits verhindern Punktesammeln durch Massen-Swipes.
 - **Level:** Aus der XP-Summe ergibt sich das Level. Die Schwellen werden nach oben hin größer (siehe `CLAUDE.md`).
 - **Spielfeld:** Jedes Level ist ein Feld auf einem Spielbrett, das die Person entlangläuft. Alle 10 Level beginnt eine neue **Welt** (z. B. Kinosaal, Autokino, Filmstudio, Festival). Jedes fünfte Feld ist ein Belohnungsfeld.
 - **Timeline-Highlights:** Besondere Momente werden als Markierung an dem Feld gespeichert, auf dem die Person gerade stand, z. B. der erste Film, der 100. Film, ein neues Abzeichen, der erste Filmabend oder ein Rückblick. So zeigt das Spielfeld gleichzeitig die eigene Film-Geschichte.
-- **Avatar:** Jede Person stellt sich einen Avatar aus Teilen zusammen (Grundform, Hautton, Frisur, Outfit, Accessoire, Hintergrund, Rahmen). Gespeichert wird nur die Auswahl als JSON; gezeichnet wird im Frontend.
+- **Avatar:** Jede Person stellt sich einen Avatar aus Teilen zusammen (Grundform, Hautton, Frisur, Outfit, Accessoire, Hintergrund, Rahmen). Gespeichert wird nur die Auswahl als JSON; gezeichnet wird im Frontend. Erlaubt sind das Starter-Set und freigeschaltete Teile; gesperrte Teile lassen sich nicht speichern.
 - **Cosmetics:** Zusätzliche Teile werden durch Level, Abzeichen und Challenges freigeschaltet. Das Backend prüft beim Speichern, dass nur freigeschaltete Teile verwendet werden. Ein Starter-Set ist von Anfang an frei.
 - **Sichtbarkeit:** Avatar und Level sehen auch die Mitglieder der eigenen Gruppen, z. B. in der Mitgliederliste, im Gruppen-Match und im Großbild-Modus. XP-Details und Timeline bleiben privat.
 
