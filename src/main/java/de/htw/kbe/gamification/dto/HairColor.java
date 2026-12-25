@@ -1,7 +1,7 @@
 package de.htw.kbe.gamification.dto;
 
 /**
- * Haarfarbe des Avatars. Die App färbt damit Frisur und Haare hinten; die Farbwerte stehen im Frontend.
+ * Haarfarbe des Avatars. Die App färbt damit Frisur, Haare hinten und Augenbrauen; die Farbwerte stehen im Frontend.
  */
 public enum HairColor {
     /** Schwarz. */
@@ -10,6 +10,8 @@ public enum HairColor {
     DARK_BROWN,
     /** Kastanie. */
     CHESTNUT,
+    /** Hellbraun. */
+    LIGHT_BROWN,
     /** Blond. */
     BLOND,
     /** Ginger. */

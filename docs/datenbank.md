@@ -106,3 +106,5 @@ Die Datenbank im Dev-Modus lässt sich in der Dev UI unter `http://localhost:808
 | `cosmetics` (Augen) | zehn Augenpaare in der Reihenfolge des Design-Bogens: neu `eyes_annoyed`, `eyes_lashes`, `eyes_bored`; `sort_order` 10 bis 100 | `eyes_dot`, `eyes_hearts` und `eyes_worried` werden gelöscht; Avatare damit bekommen `eyes_wide` bzw. `eyes_sparkle` (Verliebt) |
 | `cosmetics` (Nasen) | fünf Nasen `nose_hook`, `nose_dot`, `nose_arch`, `nose_u`, `nose_curve`, `sort_order` 10 bis 50 | `nose_round` und `nose_oval` werden gelöscht; Avatare damit bekommen `nose_dot` bzw. `nose_u` |
 | `cosmetics` (Münder) | vier neue Münder `mouth_wide`, `mouth_wavy`, `mouth_dimple`, `mouth_grimace`; alle zehn in der Reihenfolge des Teams, `sort_order` 10 bis 100 | `mouth_tongue` und `mouth_cat` werden gelöscht; Avatare damit bekommen `mouth_laugh` bzw. `mouth_smile` |
+| `cosmetics` (Augenbrauen) | neue Ebene `EYEBROWS` im `check` von `category`; zehn Brauen `brows_block` bis `brows_bushy`, `sort_order` 10 bis 100 | – |
+| `avatars.hair_color` | `LIGHT_BROWN` kommt als neunte Haarfarbe in den `check` | – |

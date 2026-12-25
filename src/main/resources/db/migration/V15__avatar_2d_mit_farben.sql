@@ -11,7 +11,8 @@ alter table avatars
     add constraint avatars_skin_tone_check
         check (skin_tone in ('SKIN_1', 'SKIN_2', 'SKIN_3', 'SKIN_4', 'SKIN_5', 'SKIN_6')),
     add constraint avatars_hair_color_check
-        check (hair_color in ('BLACK', 'DARK_BROWN', 'CHESTNUT', 'BLOND', 'GINGER', 'PINK', 'TEAL', 'SILVER')),
+        check (hair_color in ('BLACK', 'DARK_BROWN', 'CHESTNUT', 'LIGHT_BROWN', 'BLOND', 'GINGER', 'PINK', 'TEAL',
+                              'SILVER')),
     add constraint avatars_eye_color_check
         check (eye_color in ('BLACK', 'GREY', 'LIGHT_BLUE', 'DARK_BLUE', 'LIGHT_GREEN', 'DARK_GREEN',
                              'LIGHT_BROWN', 'DARK_BROWN', 'RED'));
@@ -143,3 +144,22 @@ update avatars set parts = parts || jsonb_build_object('MOUTH', case parts ->> '
 where parts ->> 'MOUTH' in ('mouth_tongue', 'mouth_cat');
 
 delete from cosmetics where key in ('mouth_tongue', 'mouth_cat');
+
+-- Augenbrauen als eigene, freiwillige Ebene über den Augen; die App färbt sie mit der Haarfarbe. Zehn Formen in der
+-- Reihenfolge des Design-Teams.
+alter table cosmetics drop constraint cosmetics_category_check;
+alter table cosmetics add constraint cosmetics_category_check
+    check (category in ('BACKGROUND', 'AURA', 'HAIR_BACK', 'BODY', 'FACE', 'EYEBROWS', 'NOSE', 'MOUTH', 'SHOES',
+                        'OUTFIT', 'HAND_ITEM', 'HAIR_FRONT', 'FACE_ACCESSORY', 'HEADWEAR', 'PET', 'FRAME', 'STATUS'));
+
+insert into cosmetics (key, category, rarity, unlock_type, name_de, name_en, sort_order) values
+    ('brows_block', 'EYEBROWS', 'COMMON', 'STARTER', 'Kantig', 'Block', 10),
+    ('brows_soft', 'EYEBROWS', 'COMMON', 'STARTER', 'Sanft', 'Soft', 20),
+    ('brows_thin', 'EYEBROWS', 'COMMON', 'STARTER', 'Schmal', 'Thin', 30),
+    ('brows_angry', 'EYEBROWS', 'COMMON', 'STARTER', 'Wütend', 'Angry', 40),
+    ('brows_raised', 'EYEBROWS', 'COMMON', 'STARTER', 'Hochgezogen', 'Raised', 50),
+    ('brows_worried', 'EYEBROWS', 'COMMON', 'STARTER', 'Besorgt', 'Worried', 60),
+    ('brows_stern', 'EYEBROWS', 'COMMON', 'STARTER', 'Streng', 'Stern', 70),
+    ('brows_flat', 'EYEBROWS', 'COMMON', 'STARTER', 'Gerade', 'Flat', 80),
+    ('brows_skeptical', 'EYEBROWS', 'COMMON', 'STARTER', 'Skeptisch', 'Skeptical', 90),
+    ('brows_bushy', 'EYEBROWS', 'COMMON', 'STARTER', 'Buschig', 'Bushy', 100);

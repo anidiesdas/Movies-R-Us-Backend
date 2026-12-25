@@ -58,6 +58,8 @@ class AvatarResourceTest {
     private static final String LIGHT_BLUE = "LIGHT_BLUE";
     private static final String SKIN_4 = "SKIN_4";
     private static final String TEAL = "TEAL";
+    private static final String EYEBROWS = "EYEBROWS";
+    private static final String SOFT_BROWS = "brows_soft";
     private static final String BODY = "body_base";
 
     @Inject
@@ -208,6 +210,28 @@ class AvatarResourceTest {
     }
 
     @Test
+    void put_eyebrowsWithLightBrownHair_savesBoth() {
+        Map<String, String> parts = starterParts();
+        parts.put(EYEBROWS, SOFT_BROWS);
+        Map<String, Object> body = Map.of(PARTS, parts, SKIN_TONE, SKIN_4, HAIR_COLOR, "LIGHT_BROWN",
+                EYE_COLOR, LIGHT_BLUE);
+
+        as(token).contentType(ContentType.JSON).body(body).when().put(AVATAR).then().statusCode(200)
+                .body(PARTS + "." + EYEBROWS, equalTo(SOFT_BROWS))
+                .body(HAIR_COLOR, equalTo("LIGHT_BROWN"));
+    }
+
+    @Test
+    void cosmetics_tenEyebrowsInOrderOfTheDesignTeam() {
+        given().auth().oauth2(token).when().get(COSMETICS)
+                .then().statusCode(200)
+                .body("findAll { it.category == 'EYEBROWS' }.key", equalTo(List.of("brows_block", SOFT_BROWS,
+                        "brows_thin", "brows_angry", "brows_raised", "brows_worried", "brows_stern", "brows_flat",
+                        "brows_skeptical", "brows_bushy")))
+                .body("findAll { it.category == 'EYEBROWS' && !it.unlocked }", hasSize(0));
+    }
+
+    @Test
     void cosmetics_tenEyesInOrderOfTheDesignSheet() {
         given().auth().oauth2(token).when().get(COSMETICS)
                 .then().statusCode(200)
@@ -319,11 +343,11 @@ class AvatarResourceTest {
     @Test
     void cosmetics_newAccount_showsStarterSetUnlockedAndRewardsLocked() {
         List<Map<String, Object>> list = as(token).when().get(COSMETICS)
-                .then().statusCode(200).body("$", hasSize(68))
+                .then().statusCode(200).body("$", hasSize(78))
                 .extract().path("$");
 
         long unlocked = list.stream().filter(cosmetic -> Boolean.TRUE.equals(cosmetic.get("unlocked"))).count();
-        assertEquals(49, unlocked);
+        assertEquals(59, unlocked);
     }
 
     @Test
