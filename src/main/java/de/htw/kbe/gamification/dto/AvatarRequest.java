@@ -14,7 +14,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
  * @param face  Höhe, Abstand und Größe von Augen und Mund; ohne Angabe alles auf Stufe 2
  */
 @Schema(description = "Avatar zusammenstellen", example = """
-        {"parts": {"BACKGROUND": "background_cinema", "BODY": "body_female_3", "FACE": "eyes_dot",
+        {"parts": {"BACKGROUND": "background_cinema", "BODY": "body_3", "FACE": "eyes_dot",
          "MOUTH": "mouth_smile", "OUTFIT": "outfit_sweater_blue_jeans", "HAIR_FRONT": "hair_curly",
          "FRAME": "frame_simple"},
          "face": {"eyeHeight": 2, "eyeSpacing": 3, "eyeSize": 2, "mouthHeight": 1, "mouthSize": 2}}""")

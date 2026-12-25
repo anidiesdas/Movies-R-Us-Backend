@@ -3,7 +3,7 @@ package de.htw.kbe.gamification.dto;
 /**
  * Kategorie eines Avatar-Teils. Die Reihenfolge ist die der Ebenen von hinten nach vorne: Das Frontend zeichnet
  * den Hintergrund zuerst und die Status-Bubble zuletzt. Farben sind keine eigenen Kategorien: Jede Farbvariante ist
- * ein eigenes Teil, z. B. {@code body_female_3}.
+ * ein eigenes Teil, z. B. {@code body_3}.
  */
 public enum CosmeticCategory {
     /** Ebene 1: Hintergrund. */
@@ -12,7 +12,7 @@ public enum CosmeticCategory {
     AURA(false),
     /** Ebene 3: Haare hinter dem Kopf, z. B. Pferdeschwanz; freiwillig. */
     HAIR_BACK(false),
-    /** Ebene 4: Körper, eine weibliche oder männliche 3D-Figur auf einem Podest, je in mehreren Hautfarben. */
+    /** Ebene 4: Körper, eine 3D-Figur auf einem Podest in mehreren Hautfarben. */
     BODY(true),
     /** Ebene 5: Augen mit Brauen; Höhe, Abstand und Größe stellt man am Avatar ein. */
     FACE(true),

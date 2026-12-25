@@ -74,7 +74,7 @@ class AvatarResourceTest {
                 .body(PARTS + "." + HAIR, equalTo("hair_curly"))
                 .body(XP_AWARDED, equalTo(25));
 
-        as(token).when().get(AVATAR).then().statusCode(200).body(PARTS + ".BODY", equalTo("body_female_3"));
+        as(token).when().get(AVATAR).then().statusCode(200).body(PARTS + ".BODY", equalTo("body_3"));
         assertEquals(25, xp());
     }
 
@@ -149,7 +149,7 @@ class AvatarResourceTest {
     @Test
     void put_bodyInHairLayer_returnsBadRequest() {
         Map<String, String> parts = starterParts();
-        parts.put("HAIR_BACK", "body_male_2");
+        parts.put("HAIR_BACK", "body_2");
 
         put(parts).statusCode(400).body(MESSAGE, equalTo("Dieses Teil passt nicht in diese Kategorie."));
     }
@@ -191,11 +191,11 @@ class AvatarResourceTest {
     @Test
     void cosmetics_newAccount_showsStarterSetUnlockedAndRewardsLocked() {
         List<Map<String, Object>> list = as(token).when().get(COSMETICS)
-                .then().statusCode(200).body("$", hasSize(65))
+                .then().statusCode(200).body("$", hasSize(60))
                 .extract().path("$");
 
         long unlocked = list.stream().filter(cosmetic -> Boolean.TRUE.equals(cosmetic.get("unlocked"))).count();
-        assertEquals(46, unlocked);
+        assertEquals(41, unlocked);
     }
 
     @Test
@@ -231,7 +231,7 @@ class AvatarResourceTest {
     private Map<String, String> starterParts() {
         Map<String, String> parts = new HashMap<>();
         parts.put("BACKGROUND", "background_cinema");
-        parts.put("BODY", "body_female_3");
+        parts.put("BODY", "body_3");
         parts.put("FACE", "eyes_dot");
         parts.put("MOUTH", "mouth_smile");
         parts.put("OUTFIT", "outfit_hoodie");

@@ -1,6 +1,6 @@
 -- Avatar in 14 Ebenen von hinten nach vorne: Hintergrund, Aura, Haare hinten, Körper, Augen, Mund, Kleidung,
 -- Hand-Item, Haare vorne, Gesichts-Accessoire, Kopfbedeckung, Begleiter, Rahmen, Status-Bubble.
--- Der Körper ist eine 3D-Figur auf einem Podest, weiblich oder männlich, je in fünf Hautfarben. Farben sind
+-- Der Körper ist eine einheitliche 3D-Figur auf einem Podest in fünf Hautfarben. Farben sind
 -- keine eigenen Kategorien: Jede Farbvariante ist ein eigenes Teil. Die Kopfform (BASE) und der Hautton
 -- (SKIN_TONE) entfallen, die Frisur (HAIR) teilt sich in vorne und hinten. Die Ebene Gesicht (FACE) sind
 -- Augen mit Brauen, dazu kommt der Mund (MOUTH). Wie bei einer Spielfigur stellt man Höhe, Abstand und
@@ -8,17 +8,17 @@
 -- oder kleiner, 2 wie gezeichnet, 3 höher, weiter oder größer.
 
 -- 1. Bestehende Avatare übertragen, solange die alten Schlüssel noch gelten.
---    Der alte Hautton wählt die nächstliegende Farbvariante der weiblichen Figur.
+--    Der alte Hautton wählt die nächstliegende Hautfarbe der Figur.
 update avatars
 set parts = (parts - 'BASE' - 'SKIN_TONE' - 'HAIR' - 'ACCESSORY')
     || jsonb_build_object(
         'BODY', case parts ->> 'SKIN_TONE'
-            when 'skin_1' then 'body_female_1'
-            when 'skin_2' then 'body_female_2'
-            when 'skin_4' then 'body_female_4'
-            when 'skin_5' then 'body_female_5'
-            when 'skin_6' then 'body_female_5'
-            else 'body_female_3'
+            when 'skin_1' then 'body_1'
+            when 'skin_2' then 'body_2'
+            when 'skin_4' then 'body_4'
+            when 'skin_5' then 'body_5'
+            when 'skin_6' then 'body_5'
+            else 'body_3'
         end,
         'FACE', 'eyes_dot',
         'MOUTH', 'mouth_smile',
@@ -70,19 +70,14 @@ alter table avatars
     add column mouth_height smallint not null default 2 check (mouth_height between 1 and 3),
     add column mouth_size smallint not null default 2 check (mouth_size between 1 and 3);
 
--- 3. Neues Starter-Set: zehn Figuren (weiblich und männlich in je fünf Hautfarben), Pulli mit blauer,
+-- 3. Neues Starter-Set: eine Figur in fünf Hautfarben, Pulli mit blauer,
 --    schwarzer oder grauer Jeans, hintere Haarform, zehn Augenpaare, acht Münder und eine Alltagsbrille
 insert into cosmetics (key, category, rarity, unlock_type, unlock_value) values
-    ('body_female_1', 'BODY', 'COMMON', 'STARTER', null),
-    ('body_female_2', 'BODY', 'COMMON', 'STARTER', null),
-    ('body_female_3', 'BODY', 'COMMON', 'STARTER', null),
-    ('body_female_4', 'BODY', 'COMMON', 'STARTER', null),
-    ('body_female_5', 'BODY', 'COMMON', 'STARTER', null),
-    ('body_male_1', 'BODY', 'COMMON', 'STARTER', null),
-    ('body_male_2', 'BODY', 'COMMON', 'STARTER', null),
-    ('body_male_3', 'BODY', 'COMMON', 'STARTER', null),
-    ('body_male_4', 'BODY', 'COMMON', 'STARTER', null),
-    ('body_male_5', 'BODY', 'COMMON', 'STARTER', null),
+    ('body_1', 'BODY', 'COMMON', 'STARTER', null),
+    ('body_2', 'BODY', 'COMMON', 'STARTER', null),
+    ('body_3', 'BODY', 'COMMON', 'STARTER', null),
+    ('body_4', 'BODY', 'COMMON', 'STARTER', null),
+    ('body_5', 'BODY', 'COMMON', 'STARTER', null),
     ('outfit_sweater_blue_jeans', 'OUTFIT', 'COMMON', 'STARTER', null),
     ('outfit_sweater_black_jeans', 'OUTFIT', 'COMMON', 'STARTER', null),
     ('outfit_sweater_grey_jeans', 'OUTFIT', 'COMMON', 'STARTER', null),
