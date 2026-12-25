@@ -98,7 +98,7 @@ Tabellennamen im Plural, Schlüssel `id` als `bigint` oder `uuid`, Zeitstempel `
 
 | Tabelle | Wichtige Felder |
 |---|---|
-| `users` | `email` (eindeutig, klein geschrieben), `password_hash`, `display_name`, `country` (ISO, Standard `DE`), `streaming_services` (Liste von TMDB-Provider-IDs), `failed_logins`, `locked_until` |
+| `users` | `email` (eindeutig, klein geschrieben), `password_hash`, `username` (eindeutig, klein geschrieben), `country` (ISO, Standard `DE`), `streaming_services` (Liste von TMDB-Provider-IDs), `failed_logins`, `locked_until` |
 | `refresh_tokens` | `user_id`, `token_hash`, `expires_at`, `revoked_at` |
 | `entries` | `user_id`, `tmdb_id`, `status` (`WATCHED`, `WATCHLIST`, `DROPPED`), `rating` (0,5–5), `watched_on` (nur Datum), `rewatch_count`, `tags`, `version`; eindeutig je `user_id` + `tmdb_id` |
 | `movie_cache` | `tmdb_id`, `payload` (JSON), `fetched_at` |
@@ -136,7 +136,7 @@ Für diese Detailfragen gibt es keine Vorgabe aus dem Team. **Nicht nachfragen, 
 - BCrypt mit Kostenfaktor 12 (`BcryptUtil` aus `quarkus-elytron-security-common`); Passwort mindestens 10 Zeichen, höchstens 128.
 - JWT RS256, 60 Minuten gültig; Refresh-Token 14 Tage, zufällig (32 Byte), nur als SHA-256-Hash gespeichert, wird bei jeder Erneuerung ersetzt.
 - Nach 5 Fehlversuchen 15 Minuten Sperre; Login-Fehler immer mit derselben Meldung „E-Mail oder Passwort falsch.“
-- Anzeigename 2–30 Zeichen, muss nicht eindeutig sein.
+- Statt eines Anzeigenamens hat jede Person einen eindeutigen Nutzernamen wie bei Instagram (in der App mit `@` davor): 3–30 Zeichen aus `a–z`, `0–9`, Punkt und Unterstrich, keine Umlaute, Akzente oder anderen Zeichen; kein Punkt am Anfang oder Ende, keine zwei Punkte hintereinander. Groß geschriebene Eingaben werden klein gespeichert.
 
 ### Erfahrungspunkte
 
@@ -274,3 +274,4 @@ Nach jedem abgeschlossenen Meilenstein hier abhaken.
 - **Migrationsnummern:** `V5__erfahrungspunkte.sql` kam vor den übrigen geplanten Skripten; diese bekommen jeweils die nächste freie Nummer statt fester Nummern.
 - **Optimistic Locking:** `PUT` braucht die zuletzt gelesene `version`. Weicht sie ab oder ändert ein zweites Gerät gleichzeitig, antwortet der Service mit `409` statt dem allgemeinen Fehler.
 - **Avatar mit XP im Onboarding:** `PUT /api/me/avatar` speichert ein Teil je Kategorie (Zubehör freiwillig) als JSON in `avatars.parts`; `GET` antwortet `404`, solange es keinen gibt. Der erste gespeicherte Avatar bringt einmalig 25 XP (`AVATAR_CREATED`, `source_ref` `avatar`, `moviesrus.xp.avatar-created`); die Antwort nennt sie in `xpAwarded`, damit das Frontend „+25 XP“ zeigen kann. Erlaubt sind das Starter-Set und Level-Belohnungen ab ihrem Level; Teile für Abzeichen und Challenges sind bis Meilenstein 8 gesperrt (`400`, „Dieses Teil ist noch nicht freigeschaltet.“). `V7__avatar_und_cosmetics.sql` legt `cosmetics` mit dem Starter-Set (22 Teile) und drei ersten Level-Belohnungen an; `user_cosmetics` folgt mit den Abzeichen. JSON-Spalten nutzen Jackson ohne die REST-Einstellungen (`quarkus.hibernate-orm.mapping.format.global=ignore`).
+- **Nutzernamen statt Anzeigenamen:** Auf Wunsch des Teams ersetzt `username` den Anzeigenamen überall (`UserResponse`, Registrierung, Profil, Mitgliederlisten `MemberResponse.username`, Gruppenfilme `addedByUsername`). Gespeichert wird ohne `@`; ein `@` in der Eingabe ist nicht erlaubt. Ist der Name vergeben, antworten Registrierung und `PUT /api/me` mit `409` („Dieser Nutzername ist schon vergeben.“); gleiche Namen in anderer Schreibweise zählen als vergeben, weil alles klein gespeichert wird. `GET /api/users/username-available?username=` ist öffentlich, damit das Registrierungsformular schon beim Tippen „frei“ oder „vergeben“ zeigen kann. `V8__nutzernamen.sql` gibt bestehenden Konten den Anzeigenamen ohne unerlaubte Zeichen plus ID (z. B. `ani_1`) und prüft die Regeln zusätzlich per `check`.

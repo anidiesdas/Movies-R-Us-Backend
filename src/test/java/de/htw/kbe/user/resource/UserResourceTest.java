@@ -25,7 +25,8 @@ import org.junit.jupiter.api.Test;
 class UserResourceTest {
 
     private static final String COUNTRY = "country";
-    private static final String DISPLAY_NAME = "displayName";
+    private static final String USERNAME = "username";
+    private static final String GERMANY = "DE";
     private static final String SERVICES = "streamingServices";
     private static final String ME = "/api/me";
     private static final String PASSWORD_PATH = "/api/me/password";
@@ -73,20 +74,40 @@ class UserResourceTest {
     @Test
     void update_withServices_storesSortedUniqueServices() {
         given().header(AUTHORIZATION, BEARER + token).contentType(ContentType.JSON)
-                .body(Map.of(DISPLAY_NAME, "Neuer Name", COUNTRY, "AT", SERVICES, List.of(337, 8, 8)))
+                .body(Map.of(USERNAME, "Neuer.Name_1", COUNTRY, "AT", SERVICES, List.of(337, 8, 8)))
 
                 .when().put(ME)
 
                 .then().statusCode(200)
-                .body(DISPLAY_NAME, equalTo("Neuer Name"))
+                .body(USERNAME, equalTo("neuer.name_1"))
                 .body(COUNTRY, equalTo("AT"))
                 .body(SERVICES, contains(8, 337));
     }
 
     @Test
+    void update_withUsernameOfSomeoneElse_returnsConflict() {
+        String taken = TestAccounts.register().path("user.username");
+
+        given().header(AUTHORIZATION, BEARER + token).contentType(ContentType.JSON)
+                .body(Map.of(USERNAME, taken, COUNTRY, GERMANY, SERVICES, List.of()))
+                .when().put(ME)
+                .then().statusCode(409);
+    }
+
+    @Test
+    void update_keepingOwnUsername_isAllowed() {
+        String own = given().header(AUTHORIZATION, BEARER + token).when().get(ME).then().extract().path(USERNAME);
+
+        given().header(AUTHORIZATION, BEARER + token).contentType(ContentType.JSON)
+                .body(Map.of(USERNAME, own, COUNTRY, GERMANY, SERVICES, List.of()))
+                .when().put(ME)
+                .then().statusCode(200).body(USERNAME, equalTo(own));
+    }
+
+    @Test
     void update_withTooShortName_returnsBadRequest() {
         given().header(AUTHORIZATION, BEARER + token).contentType(ContentType.JSON)
-                .body(Map.of(DISPLAY_NAME, "A", COUNTRY, "DE", SERVICES, List.of()))
+                .body(Map.of(USERNAME, "A", COUNTRY, GERMANY, SERVICES, List.of()))
                 .when().put(ME)
                 .then().statusCode(400);
     }

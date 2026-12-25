@@ -27,7 +27,7 @@ Die Datenbank im Dev-Modus lässt sich in der Dev UI unter `http://localhost:808
 
 | Tabelle | Inhalt | Wichtige Regeln |
 |---|---|---|
-| `users` | Konto, Anzeigename, Land, eigene Streamingdienste (`integer[]` mit TMDB-Provider-IDs), Fehlversuche, Sperre | `email` eindeutig und klein geschrieben; `password_hash` nur BCrypt (Kosten 12); `display_name` 2–30 Zeichen; `country` zwei Großbuchstaben |
+| `users` | Konto, eindeutiger Nutzername (`username`, klein, nur `a–z`, `0–9`, `.`, `_`), Land, eigene Streamingdienste (`integer[]` mit TMDB-Provider-IDs), Fehlversuche, Sperre | `email` eindeutig und klein geschrieben; `password_hash` nur BCrypt (Kosten 12); `username` eindeutig, 3–30 Zeichen, kein Punkt am Rand und keine zwei Punkte hintereinander (`check`); `country` zwei Großbuchstaben |
 | `refresh_tokens` | Refresh-Tokens je Gerät | nur SHA-256-Hash gespeichert; `replaced_by_id` zeigt auf den Nachfolger nach einer Erneuerung |
 
 ### V2 – Katalog und Einträge
@@ -80,7 +80,7 @@ erDiagram
         bigint id PK
         text email UK
         text password_hash
-        text display_name
+        text username
         text country
         integer_array streaming_services
         integer failed_logins

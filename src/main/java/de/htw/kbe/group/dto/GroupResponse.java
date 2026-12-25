@@ -17,7 +17,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
  */
 @Schema(description = "Eine Gruppe", example = """
         {"id": 3, "name": "Filmclub Lichtenberg", "inviteCode": "K7MX2PQA", "scoringMode": "ALL_MOVIES",
-         "myRole": "ADMIN", "members": [{"userId": 1, "displayName": "Ani", "role": "ADMIN",
+         "myRole": "ADMIN", "members": [{"userId": 1, "username": "ani.kino", "role": "ADMIN",
          "joinedAt": "2026-12-17T10:00:00Z"}], "createdAt": "2026-12-17T10:00:00Z"}""")
 public record GroupResponse(
         long id,

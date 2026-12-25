@@ -20,4 +20,14 @@ public class UserRepository implements PanacheRepository<User> {
     public Optional<User> findByEmail(String email) {
         return find("email", email).firstResultOptional();
     }
+
+    /**
+     * Sucht ein Konto über den Nutzernamen.
+     *
+     * @param username Nutzername, bereits klein geschrieben
+     * @return das Konto, falls vorhanden
+     */
+    public Optional<User> findByUsername(String username) {
+        return find("username", username).firstResultOptional();
+    }
 }
