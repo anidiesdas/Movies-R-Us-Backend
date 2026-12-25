@@ -56,6 +56,9 @@ public class Cosmetic {
     @Column(nullable = false)
     private boolean enabled;
 
+    @Column(name = "blocks_hair_back", nullable = false)
+    private boolean blocksHairBack;
+
     @Column(name = "sort_order", nullable = false)
     private int sortOrder;
 
@@ -160,6 +163,24 @@ public class Cosmetic {
 
     public boolean isEnabled() {
         return enabled;
+    }
+
+    /**
+     * Ob die Frisur keine Haare hinten zulässt, z. B. eine kurze Frisur.
+     *
+     * @return {@code true}, wenn die Ebene Haare hinten dazu leer bleiben muss
+     */
+    public boolean isBlockingHairBack() {
+        return blocksHairBack;
+    }
+
+    /**
+     * Legt fest, ob die Frisur Haare hinten sperrt. Gilt nur für {@link CosmeticCategory#HAIR_FRONT}.
+     *
+     * @param blocksHairBack ob die Ebene Haare hinten dazu leer bleiben muss
+     */
+    public void blockHairBack(boolean blocksHairBack) {
+        this.blocksHairBack = blocksHairBack && category == CosmeticCategory.HAIR_FRONT;
     }
 
     public int getSortOrder() {

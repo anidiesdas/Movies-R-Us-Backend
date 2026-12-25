@@ -49,6 +49,7 @@ public class AvatarService {
     private static final String WRONG_CATEGORY = "Dieses Teil passt nicht in diese Kategorie.";
     private static final String LOCKED_PART = "Dieses Teil ist noch nicht freigeschaltet.";
     private static final String MISSING_PART = "Bitte wähle für jede Kategorie ein Teil.";
+    private static final String NO_HAIR_BACK = "Zu dieser Frisur passen keine Haare hinten.";
 
     private final AvatarRepository avatars;
     private final CosmeticRepository cosmetics;
@@ -99,7 +100,8 @@ public class AvatarService {
      * @param userId  angemeldete Person
      * @param request Teile je Kategorie
      * @return gespeicherter Avatar mit den gutgeschriebenen Punkten
-     * @throws InvalidInputException wenn ein Teil fehlt, unbekannt, falsch einsortiert oder gesperrt ist
+     * @throws InvalidInputException wenn ein Teil fehlt, unbekannt, falsch einsortiert oder gesperrt ist oder
+     *                               die Frisur keine Haare hinten zulässt
      */
     @Transactional
     public AvatarResponse save(long userId, AvatarRequest request) {
@@ -131,6 +133,10 @@ public class AvatarService {
             }
             stored.put(category.name(), key);
         });
+        Cosmetic front = byKey.get(parts.get(CosmeticCategory.HAIR_FRONT));
+        if (front.isBlockingHairBack() && parts.containsKey(CosmeticCategory.HAIR_BACK)) {
+            throw new InvalidInputException(NO_HAIR_BACK);
+        }
         avatar.replaceParts(stored, clock.instant());
         avatar.adjustFace(AvatarFace.complete(request.face()));
         avatars.persist(avatar);
@@ -155,7 +161,7 @@ public class AvatarService {
                 .map(cosmetic -> new CosmeticResponse(cosmetic.getKey(), cosmetic.getCategory(), cosmetic.getRarity(),
                         cosmetic.getUnlockType(), summary(cosmetic.getMilestone()), cosmetic.getNameDe(),
                         cosmetic.getNameEn(), imageUrl(cosmetic.getKey(), versions.get(cosmetic.getId())),
-                        unlocked(cosmetic, level, earned)))
+                        unlocked(cosmetic, level, earned), cosmetic.isBlockingHairBack()))
                 .toList();
     }
 

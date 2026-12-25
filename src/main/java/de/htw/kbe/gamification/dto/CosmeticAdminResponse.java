@@ -15,11 +15,12 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
  * @param enabled      ob das Teil angeboten wird
  * @param sortOrder    Stelle in der Ebene
  * @param imageUrl     Pfad zum hochgeladenen Bild oder {@code null}
+ * @param blocksHairBack ob die Frisur keine Haare hinten zulässt (nur bei {@code HAIR_FRONT})
  */
 @Schema(description = "Cosmetic in der Verwaltung", example = """
         {"key": "hair_popcorn_bun", "category": "HAIR_FRONT", "rarity": "COMMON", "unlockType": "MILESTONE",
          "milestoneKey": "LEVEL_5", "nameDe": "Popcorn-Dutt", "nameEn": "Popcorn bun", "enabled": true,
-         "sortOrder": 50, "imageUrl": null}""")
+         "sortOrder": 50, "imageUrl": null, "blocksHairBack": false}""")
 public record CosmeticAdminResponse(
         String key,
         CosmeticCategory category,
@@ -30,5 +31,6 @@ public record CosmeticAdminResponse(
         String nameEn,
         boolean enabled,
         int sortOrder,
-        String imageUrl) {
+        String imageUrl,
+        boolean blocksHairBack) {
 }

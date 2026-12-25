@@ -48,6 +48,9 @@ class AvatarResourceTest {
     private static final String TICKET_STUB = "hand_ticket_stub";
     private static final String LOCKED = "Dieses Teil ist noch nicht freigeschaltet.";
     private static final String WAVY_BROWN = "hair_wavy_brown";
+    private static final String HAIR_BACK = "HAIR_BACK";
+    private static final String LONG_BACK = "hair_back_long_brown";
+    private static final String FRINGE_BROWN = "hair_fringe_brown";
 
     @Inject
     XpService xpService;
@@ -147,18 +150,19 @@ class AvatarResourceTest {
     @Test
     void put_optionalStarterLayers_savesEveryLayer() {
         Map<String, String> parts = starterParts();
-        parts.put("HAIR_BACK", "hair_back_ponytail");
+        parts.put(HAIR, FRINGE_BROWN);
+        parts.put(HAIR_BACK, LONG_BACK);
         parts.put("FACE_ACCESSORY", "glasses_round");
 
         put(parts).statusCode(200)
-                .body(PARTS + ".HAIR_BACK", equalTo("hair_back_ponytail"))
+                .body(PARTS + "." + HAIR_BACK, equalTo(LONG_BACK))
                 .body(PARTS + ".FACE_ACCESSORY", equalTo("glasses_round"));
     }
 
     @Test
     void put_bodyInHairLayer_returnsBadRequest() {
         Map<String, String> parts = starterParts();
-        parts.put("HAIR_BACK", "body_2");
+        parts.put(HAIR_BACK, "body_2");
 
         put(parts).statusCode(400).body(MESSAGE, equalTo("Dieses Teil passt nicht in diese Kategorie."));
     }
@@ -190,6 +194,34 @@ class AvatarResourceTest {
     }
 
     @Test
+    void cosmetics_shortHairBlocksHairBackAndLongHairBackComesInEveryColor() {
+        given().auth().oauth2(token).when().get(COSMETICS)
+                .then().statusCode(200)
+                .body("findAll { it.key ==~ /hair_(shaggy|quiff|swept|wavy)_.+/ && !it.blocksHairBack }", hasSize(0))
+                .body("findAll { it.key.startsWith('hair_fringe_') && it.unlocked && !it.blocksHairBack }", hasSize(5))
+                .body("findAll { it.key.startsWith('hair_back_long_') && it.unlocked }.size()", equalTo(5))
+                .body("find { it.key == 'hair_back_long' }", nullValue())
+                .body("findAll { it.category == 'HAIR_BACK' }[0].key", equalTo("hair_back_long_blond"));
+    }
+
+    @Test
+    void put_shortHairWithHairBack_isRejected() {
+        Map<String, String> parts = starterParts();
+        parts.put(HAIR_BACK, LONG_BACK);
+
+        put(parts).statusCode(400).body(MESSAGE, equalTo("Zu dieser Frisur passen keine Haare hinten."));
+    }
+
+    @Test
+    void put_hairBackWithFrontThatAllowsIt_isSaved() {
+        Map<String, String> parts = starterParts();
+        parts.put(HAIR, FRINGE_BROWN);
+        parts.put(HAIR_BACK, LONG_BACK);
+
+        put(parts).statusCode(200).body(PARTS + "." + HAIR_BACK, equalTo(LONG_BACK));
+    }
+
+    @Test
     void put_partInWrongCategory_returnsBadRequest() {
         Map<String, String> parts = starterParts();
         parts.put(HAIR, "frame_simple");
@@ -218,11 +250,11 @@ class AvatarResourceTest {
     @Test
     void cosmetics_newAccount_showsStarterSetUnlockedAndRewardsLocked() {
         List<Map<String, Object>> list = as(token).when().get(COSMETICS)
-                .then().statusCode(200).body("$", hasSize(89))
+                .then().statusCode(200).body("$", hasSize(96))
                 .extract().path("$");
 
         long unlocked = list.stream().filter(cosmetic -> Boolean.TRUE.equals(cosmetic.get("unlocked"))).count();
-        assertEquals(70, unlocked);
+        assertEquals(77, unlocked);
     }
 
     @Test

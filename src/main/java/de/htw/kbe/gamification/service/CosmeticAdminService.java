@@ -107,6 +107,7 @@ public class CosmeticAdminService {
                 cosmetics.maxSortOrder(request.category()) + SortOrder.STEP, now);
         apply(cosmetic, request.rarity(), request.unlockType(), request.milestoneKey(), request.nameDe(),
                 request.nameEn(), request.enabled(), now);
+        cosmetic.blockHairBack(request.blocksHairBack());
         cosmetics.persist(cosmetic);
         LOG.infof("Created cosmetic %s", cosmetic.getKey());
         return toResponse(cosmetic, images.versions());
@@ -126,6 +127,7 @@ public class CosmeticAdminService {
         Cosmetic cosmetic = find(key);
         apply(cosmetic, request.rarity(), request.unlockType(), request.milestoneKey(), request.nameDe(),
                 request.nameEn(), request.enabled(), clock.instant());
+        cosmetic.blockHairBack(request.blocksHairBack());
         LOG.infof("Updated cosmetic %s", key);
         return toResponse(cosmetic, images.versions());
     }
@@ -248,6 +250,7 @@ public class CosmeticAdminService {
         return new CosmeticAdminResponse(cosmetic.getKey(), cosmetic.getCategory(), cosmetic.getRarity(),
                 cosmetic.getUnlockType(), milestone == null ? null : milestone.getKey(), cosmetic.getNameDe(),
                 cosmetic.getNameEn(), cosmetic.isEnabled(), cosmetic.getSortOrder(),
-                AvatarService.imageUrl(cosmetic.getKey(), versions.get(cosmetic.getId())));
+                AvatarService.imageUrl(cosmetic.getKey(), versions.get(cosmetic.getId())),
+                cosmetic.isBlockingHairBack());
     }
 }

@@ -17,10 +17,12 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
  * @param nameDe       deutscher Name
  * @param nameEn       englischer Name
  * @param enabled      ob das Teil angeboten wird
+ * @param blocksHairBack ob die Frisur keine Haare hinten zulässt; zählt nur bei {@code HAIR_FRONT}
  */
 @Schema(description = "Neues Cosmetic", example = """
         {"key": "headwear_director_cap", "category": "HEADWEAR", "rarity": "RARE", "unlockType": "MILESTONE",
-         "milestoneKey": "MOVIES_50", "nameDe": "Regie-Kappe", "nameEn": "Director's cap", "enabled": true}""")
+         "milestoneKey": "MOVIES_50", "nameDe": "Regie-Kappe", "nameEn": "Director's cap",
+         "enabled": true, "blocksHairBack": false}""")
 public record CosmeticCreateRequest(
         @NotBlank(message = ManagementRules.COSMETIC_KEY_MESSAGE)
         @Pattern(regexp = ManagementRules.COSMETIC_KEY_PATTERN, message = ManagementRules.COSMETIC_KEY_MESSAGE)
@@ -38,5 +40,6 @@ public record CosmeticCreateRequest(
         @NotBlank(message = "Bitte einen englischen Namen angeben.")
         @Size(max = ManagementRules.NAME_MAX, message = ManagementRules.NAME_MESSAGE)
         String nameEn,
-        boolean enabled) {
+        boolean enabled,
+        boolean blocksHairBack) {
 }

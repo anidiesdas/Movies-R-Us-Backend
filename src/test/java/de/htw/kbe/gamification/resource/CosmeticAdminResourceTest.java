@@ -45,6 +45,9 @@ class CosmeticAdminResourceTest {
     private static final String UNLOCK_TYPE = "unlockType";
     private static final String MILESTONE_KEY = "milestoneKey";
     private static final String ENABLED = "enabled";
+    private static final String BLOCKS_HAIR_BACK = "blocksHairBack";
+    private static final String STARTER = "STARTER";
+    private static final String HAIR_FRONT = "HAIR_FRONT";
     private static final String IMAGE_URL = "imageUrl";
     private static final String MESSAGE = "message";
     private static final String HAND_ITEM = "HAND_ITEM";
@@ -105,6 +108,23 @@ class CosmeticAdminResourceTest {
         } finally {
             update(key, cosmetic(key, milestone, false)).statusCode(200);
         }
+    }
+
+    @Test
+    void create_blocksHairBack_onlyCountsForHairFront() {
+        Map<String, Object> hair = cosmetic("hair_test_" + System.nanoTime() + "_" + COUNTER.incrementAndGet(),
+                null, false);
+        hair.put(CATEGORY, HAIR_FRONT);
+        hair.put(UNLOCK_TYPE, STARTER);
+        hair.put(BLOCKS_HAIR_BACK, true);
+        create(hair).statusCode(201).body(BLOCKS_HAIR_BACK, equalTo(true));
+        hair.put(BLOCKS_HAIR_BACK, false);
+        update((String) hair.get(KEY), hair).statusCode(200).body(BLOCKS_HAIR_BACK, equalTo(false));
+
+        Map<String, Object> handItem = cosmetic(uniqueKey(), null, false);
+        handItem.put(UNLOCK_TYPE, STARTER);
+        handItem.put(BLOCKS_HAIR_BACK, true);
+        create(handItem).statusCode(201).body(BLOCKS_HAIR_BACK, equalTo(false));
     }
 
     @Test
@@ -202,7 +222,7 @@ class CosmeticAdminResourceTest {
         parts.put("FACE", "eyes_dot");
         parts.put("MOUTH", "mouth_smile");
         parts.put("OUTFIT", "outfit_sweater_blue_jeans");
-        parts.put("HAIR_FRONT", "hair_wavy_brown");
+        parts.put(HAIR_FRONT, "hair_wavy_brown");
         parts.put(HAND_ITEM, handItem);
         return as(token).contentType(ContentType.JSON).body(Map.of("parts", parts)).when().put("/api/me/avatar")
                 .then();
@@ -245,7 +265,7 @@ class CosmeticAdminResourceTest {
         body.put(KEY, key);
         body.put(CATEGORY, HAND_ITEM);
         body.put("rarity", "RARE");
-        body.put(UNLOCK_TYPE, milestoneKey == null && enabled ? "STARTER" : MILESTONE);
+        body.put(UNLOCK_TYPE, milestoneKey == null && enabled ? STARTER : MILESTONE);
         body.put(MILESTONE_KEY, milestoneKey);
         body.put("nameDe", "Testteil");
         body.put("nameEn", "Test item");
