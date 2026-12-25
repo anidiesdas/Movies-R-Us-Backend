@@ -208,13 +208,14 @@ src/main/resources/db/migration/
 │                                    entries                                                (umgesetzt)
 ├── V3__gruppen.sql                  groups, group_members, group_movies,
 │                                    group_movie_proposals                                  (umgesetzt)
-├── V4__discovery.sql                swipes, taste_profiles, duels, duel_ratings, trailer_signals, match_sessions
-├── V5__gamification.sql             xp_events, avatars, cosmetics, user_cosmetics, timeline_highlights, badges, challenges, quiz_results
-├── V6__statistiken.sql              recaps
-└── V7__events_und_kalender.sql      events, event_rsvps, availabilities, calendar_connections, calendar_feed_tokens
+├── V4__eintraege_mit_zeitpunkt.sql  entries: watched_at mit Datum und Uhrzeit                (umgesetzt)
+├── V5__discovery.sql                swipes, taste_profiles, duels, duel_ratings, trailer_signals, match_sessions
+├── V6__gamification.sql             xp_events, avatars, cosmetics, user_cosmetics, timeline_highlights, badges, challenges, quiz_results
+├── V7__statistiken.sql              recaps
+└── V8__events_und_kalender.sql      events, event_rsvps, availabilities, calendar_connections, calendar_feed_tokens
 ```
 
-`V1` bis `V3` gibt es bereits; `V4` bis `V7` folgen mit den jeweiligen Modulen. Tabellen, Spalten, Schlüssel und Regeln beschreibt [`docs/datenbank.md`](docs/datenbank.md) mit einem ER-Diagramm.
+`V1` bis `V4` gibt es bereits; `V5` bis `V8` folgen mit den jeweiligen Modulen. Tabellen, Spalten, Schlüssel und Regeln beschreibt [`docs/datenbank.md`](docs/datenbank.md) mit einem ER-Diagramm.
 
 Regeln:
 
@@ -265,8 +266,9 @@ Endpunkte je Modul. Umgesetzt sind bisher `auth`, `user`, `catalog` und `group` 
 | catalog | `GET` | `/api/movies/{tmdbId}/videos` | Trailer (YouTube-Schlüssel) |
 | catalog | `GET` | `/api/collections/{id}` | Filmreihe mit allen Teilen |
 | catalog | `GET` | `/api/providers?country=` | Alle Streamingdienste eines Landes, z. B. für die Auswahl im Profil |
-| entry | `GET`, `POST` | `/api/me/entries` | Eigene Einträge lesen, Film eintragen |
-| entry | `PUT`, `DELETE` | `/api/me/entries/{id}` | Eintrag ändern oder löschen |
+| entry | `GET` | `/api/me/entries?status=&tmdbId=&page=&size=` | Eigene Einträge, neueste zuerst; mit `tmdbId` höchstens einer (zeigt in den Filmdetails, ob der Film schon in der Liste ist) |
+| entry | `POST` | `/api/me/entries` | Film eintragen (gesehen mit Datum und Uhrzeit, Watchlist, abgebrochen); schon vorhanden `409` |
+| entry | `GET`, `PUT`, `DELETE` | `/api/me/entries/{id}` | Eintrag lesen, ändern (mit `version`, sonst `409`) oder löschen; fremde Einträge `404` |
 | entry | `POST` | `/api/me/import?source=letterboxd\|imdb\|netflix` | CSV-Datei importieren |
 | entry | `GET` | `/api/me/export` | Eigene Daten als CSV |
 | entry | `POST` | `/api/me/scan` | Erkannte Texte aus einem Foto Filmen zuordnen |
