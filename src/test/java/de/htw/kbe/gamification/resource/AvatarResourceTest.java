@@ -214,6 +214,15 @@ class AvatarResourceTest {
     }
 
     @Test
+    void cosmetics_fiveNosesInOrderOfTheDesignTeam() {
+        given().auth().oauth2(token).when().get(COSMETICS)
+                .then().statusCode(200)
+                .body("findAll { it.category == 'NOSE' }.key",
+                        equalTo(List.of("nose_hook", "nose_dot", "nose_arch", "nose_u", "nose_curve")))
+                .body("findAll { it.category == 'NOSE' && !it.unlocked }", hasSize(0));
+    }
+
+    @Test
     void cosmetics_shortHairBlocksHairBackAndCentrePartAllowsLongHairBack() {
         given().auth().oauth2(token).when().get(COSMETICS)
                 .then().statusCode(200)
@@ -295,11 +304,11 @@ class AvatarResourceTest {
     @Test
     void cosmetics_newAccount_showsStarterSetUnlockedAndRewardsLocked() {
         List<Map<String, Object>> list = as(token).when().get(COSMETICS)
-                .then().statusCode(200).body("$", hasSize(63))
+                .then().statusCode(200).body("$", hasSize(66))
                 .extract().path("$");
 
         long unlocked = list.stream().filter(cosmetic -> Boolean.TRUE.equals(cosmetic.get("unlocked"))).count();
-        assertEquals(44, unlocked);
+        assertEquals(47, unlocked);
     }
 
     @Test

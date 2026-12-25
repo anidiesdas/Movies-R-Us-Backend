@@ -94,3 +94,20 @@ update avatars set parts = parts || jsonb_build_object('FACE', case parts ->> 'F
 where parts ->> 'FACE' in ('eyes_dot', 'eyes_hearts', 'eyes_worried');
 
 delete from cosmetics where key in ('eyes_dot', 'eyes_hearts', 'eyes_worried');
+
+-- Fünf Nasen im 2D-Stil: nur schwarze Linien, die Hautfarbe kommt vom Gesicht darunter. Rund und Oval
+-- gibt es darin nicht; Avatare damit bekommen Punkt bzw. U-Form.
+insert into cosmetics (key, category, rarity, unlock_type, name_de, name_en, sort_order) values
+    ('nose_hook', 'NOSE', 'COMMON', 'STARTER', 'Haken', 'Hook', 10),
+    ('nose_dot', 'NOSE', 'COMMON', 'STARTER', 'Punkt', 'Dot', 20),
+    ('nose_arch', 'NOSE', 'COMMON', 'STARTER', 'Bogen', 'Arch', 30),
+    ('nose_u', 'NOSE', 'COMMON', 'STARTER', 'U-Form', 'U shape', 40),
+    ('nose_curve', 'NOSE', 'COMMON', 'STARTER', 'Schwung', 'Curve', 50);
+
+update avatars set parts = parts || jsonb_build_object('NOSE', case parts ->> 'NOSE'
+        when 'nose_oval' then 'nose_u'
+        else 'nose_dot'
+    end)
+where parts ->> 'NOSE' in ('nose_round', 'nose_oval');
+
+delete from cosmetics where key in ('nose_round', 'nose_oval');
