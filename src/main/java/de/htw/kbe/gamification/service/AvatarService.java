@@ -5,6 +5,7 @@ import de.htw.kbe.common.ResourceNotFoundException;
 import de.htw.kbe.common.config.MoviesRusConfig;
 import de.htw.kbe.gamification.dto.AvatarRequest;
 import de.htw.kbe.gamification.dto.AvatarResponse;
+import de.htw.kbe.gamification.dto.BadgeKey;
 import de.htw.kbe.gamification.dto.CosmeticCategory;
 import de.htw.kbe.gamification.dto.CosmeticResponse;
 import de.htw.kbe.gamification.dto.XpSource;
@@ -20,6 +21,7 @@ import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.jboss.logging.Logger;
@@ -45,6 +47,7 @@ public class AvatarService {
     private final AvatarRepository avatars;
     private final CosmeticRepository cosmetics;
     private final XpService xp;
+    private final BadgeService badges;
     private final MoviesRusConfig config;
     private final Clock clock;
 
@@ -54,14 +57,16 @@ public class AvatarService {
      * @param avatars   Avatare
      * @param cosmetics Cosmetics
      * @param xp        Erfahrungspunkte und Level
+     * @param badges    Abzeichen (schalten Teile frei)
      * @param config    Einstellungen
      * @param clock     Uhr
      */
-    public AvatarService(AvatarRepository avatars, CosmeticRepository cosmetics, XpService xp,
+    public AvatarService(AvatarRepository avatars, CosmeticRepository cosmetics, XpService xp, BadgeService badges,
             MoviesRusConfig config, Clock clock) {
         this.avatars = avatars;
         this.cosmetics = cosmetics;
         this.xp = xp;
+        this.badges = badges;
         this.config = config;
         this.clock = clock;
     }
@@ -99,6 +104,7 @@ public class AvatarService {
         Map<String, Cosmetic> byKey = cosmetics.findByKeys(parts.values()).stream()
                 .collect(Collectors.toMap(Cosmetic::getKey, Function.identity()));
         int level = xp.level(userId);
+        Set<BadgeKey> earned = badges.earnedKeys(userId);
         Map<String, String> stored = new HashMap<>();
         parts.forEach((category, key) -> {
             Cosmetic cosmetic = byKey.get(key);
@@ -108,7 +114,7 @@ public class AvatarService {
             if (cosmetic.getCategory() != category) {
                 throw new InvalidInputException(WRONG_CATEGORY);
             }
-            if (!unlocked(cosmetic, level)) {
+            if (!unlocked(cosmetic, level, earned)) {
                 throw new InvalidInputException(LOCKED_PART);
             }
             stored.put(category.name(), key);
@@ -130,25 +136,29 @@ public class AvatarService {
     @Transactional
     public List<CosmeticResponse> cosmetics(long userId) {
         int level = xp.level(userId);
+        Set<BadgeKey> earned = badges.earnedKeys(userId);
         return cosmetics.listSorted().stream()
                 .map(cosmetic -> new CosmeticResponse(cosmetic.getKey(), cosmetic.getCategory(), cosmetic.getRarity(),
-                        cosmetic.getUnlockType(), cosmetic.getUnlockValue(), unlocked(cosmetic, level)))
+                        cosmetic.getUnlockType(), cosmetic.getUnlockValue(), cosmetic.getUnlockBadge(),
+                        unlocked(cosmetic, level, earned)))
                 .toList();
     }
 
     /**
-     * Ob ein Teil frei ist: Starter-Set immer, Level-Belohnungen ab ihrem Level. Abzeichen und Challenges
-     * schalten erst mit Meilenstein 8 frei.
+     * Ob ein Teil frei ist: Starter-Set immer, Level-Belohnungen ab ihrem Level, Abzeichen-Teile mit ihrem
+     * Abzeichen. Challenges schalten erst mit den Challenges frei.
      *
      * @param cosmetic Teil
      * @param level    aktuelles Level der Person
+     * @param earned   Abzeichen der Person
      * @return {@code true}, wenn die Person das Teil benutzen darf
      */
-    static boolean unlocked(Cosmetic cosmetic, int level) {
+    static boolean unlocked(Cosmetic cosmetic, int level, Set<BadgeKey> earned) {
         return switch (cosmetic.getUnlockType()) {
             case STARTER -> true;
             case LEVEL -> cosmetic.getUnlockValue() != null && level >= cosmetic.getUnlockValue();
-            case BADGE, CHALLENGE -> false;
+            case BADGE -> cosmetic.getUnlockBadge() != null && earned.contains(cosmetic.getUnlockBadge());
+            case CHALLENGE -> false;
         };
     }
 

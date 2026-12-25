@@ -33,6 +33,8 @@ class ProgressResourceTest {
     private static final String VERSION = "version";
     private static final String WATCHED = "WATCHED";
     private static final String WATCHLIST = "WATCHLIST";
+    /** XP für das Abzeichen „Erster Film“, das der erste gesehene Film mitbringt. */
+    private static final int FIRST_MOVIE_BADGE = 25;
 
     @Inject
     XpService xpService;
@@ -60,10 +62,10 @@ class ProgressResourceTest {
     }
 
     @Test
-    void createEntry_watchedAndRated_gives15Xp() {
+    void createEntry_watchedAndRated_gives15XpPlusFirstMovieBadge() {
         createEntry(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHED, RATING, 4));
 
-        assertEquals(15, xp());
+        assertEquals(15 + FIRST_MOVIE_BADGE, xp());
     }
 
     @Test
@@ -80,7 +82,7 @@ class ProgressResourceTest {
         put(id, Map.of(STATUS, WATCHLIST, VERSION, 1));
         put(id, Map.of(STATUS, WATCHED, VERSION, 2));
 
-        assertEquals(10, xp());
+        assertEquals(10 + FIRST_MOVIE_BADGE, xp());
     }
 
     @Test
@@ -88,7 +90,7 @@ class ProgressResourceTest {
         long id = createEntry(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHED, RATING, 3));
         put(id, Map.of(STATUS, WATCHED, RATING, 4, VERSION, 0));
 
-        assertEquals(15, xp());
+        assertEquals(15 + FIRST_MOVIE_BADGE, xp());
     }
 
     @Test
@@ -98,7 +100,7 @@ class ProgressResourceTest {
         rewatch(id, 0);
         rewatch(id, 1);
 
-        assertEquals(14, xp());
+        assertEquals(14 + FIRST_MOVIE_BADGE, xp());
     }
 
     @Test
@@ -108,17 +110,17 @@ class ProgressResourceTest {
 
         put(id, Map.of(STATUS, WATCHED, VERSION, 1));
 
-        assertEquals(12, xp());
+        assertEquals(12 + FIRST_MOVIE_BADGE, xp());
     }
 
     @Test
-    void deleteEntry_withXp_removesItsPoints() {
+    void deleteEntry_withXp_removesItsPointsButKeepsBadgePoints() {
         long id = createEntry(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHED, RATING, 5));
         rewatch(id, 0);
 
         as(token).when().delete(ENTRY, id).then().statusCode(204);
 
-        assertEquals(0, xp());
+        assertEquals(FIRST_MOVIE_BADGE, xp());
     }
 
     @Test
