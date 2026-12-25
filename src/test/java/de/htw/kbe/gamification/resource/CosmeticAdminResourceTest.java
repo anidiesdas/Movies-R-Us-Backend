@@ -202,7 +202,7 @@ class CosmeticAdminResourceTest {
         parts.put("FACE", "eyes_dot");
         parts.put("MOUTH", "mouth_smile");
         parts.put("OUTFIT", "outfit_sweater_blue_jeans");
-        parts.put("HAIR_FRONT", "hair_curly");
+        parts.put("HAIR_FRONT", "hair_wavy_brown");
         parts.put(HAND_ITEM, handItem);
         return as(token).contentType(ContentType.JSON).body(Map.of("parts", parts)).when().put("/api/me/avatar")
                 .then();

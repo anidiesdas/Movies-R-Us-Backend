@@ -46,6 +46,8 @@ class AvatarResourceTest {
     private static final String POPCORN_BUN = "hair_popcorn_bun";
     private static final String HAND_ITEM = "HAND_ITEM";
     private static final String TICKET_STUB = "hand_ticket_stub";
+    private static final String LOCKED = "Dieses Teil ist noch nicht freigeschaltet.";
+    private static final String WAVY_BROWN = "hair_wavy_brown";
 
     @Inject
     XpService xpService;
@@ -73,7 +75,7 @@ class AvatarResourceTest {
     @Test
     void put_firstAvatar_savesPartsAndGives25Xp() {
         put(starterParts()).statusCode(200)
-                .body(PARTS + "." + HAIR, equalTo("hair_curly"))
+                .body(PARTS + "." + HAIR, equalTo(WAVY_BROWN))
                 .body(XP_AWARDED, equalTo(25));
 
         as(token).when().get(AVATAR).then().statusCode(200).body(PARTS + ".BODY", equalTo("body_3"));
@@ -84,9 +86,9 @@ class AvatarResourceTest {
     void put_changedAgain_givesXpOnlyOnce() {
         put(starterParts()).statusCode(200);
         Map<String, String> changed = starterParts();
-        changed.put(HAIR, "hair_buzz");
+        changed.put(HAIR, "hair_quiff_black");
 
-        put(changed).statusCode(200).body(XP_AWARDED, equalTo(0)).body(PARTS + "." + HAIR, equalTo("hair_buzz"));
+        put(changed).statusCode(200).body(XP_AWARDED, equalTo(0)).body(PARTS + "." + HAIR, equalTo("hair_quiff_black"));
         assertEquals(25, xp());
     }
 
@@ -170,6 +172,24 @@ class AvatarResourceTest {
     }
 
     @Test
+    void put_disabledPlaceholderHair_isLocked() {
+        Map<String, String> parts = starterParts();
+        parts.put(HAIR, "hair_curly");
+
+        put(parts).statusCode(400).body(MESSAGE, equalTo(LOCKED));
+    }
+
+    @Test
+    void cosmetics_studioBackgroundsAndHairInEveryColor_areStarterParts() {
+        given().auth().oauth2(token).when().get(COSMETICS)
+                .then().statusCode(200)
+                .body("findAll { it.key.startsWith('background_studio_') }.size()", equalTo(5))
+                .body("findAll { it.key ==~ /hair_(shaggy|quiff|swept|wavy)_.+/ && it.unlocked }.size()", equalTo(20))
+                .body("find { it.key == 'hair_curly' }", nullValue())
+                .body("findAll { it.category == 'BACKGROUND' }[0].key", equalTo("background_studio_cream"));
+    }
+
+    @Test
     void put_partInWrongCategory_returnsBadRequest() {
         Map<String, String> parts = starterParts();
         parts.put(HAIR, "frame_simple");
@@ -182,7 +202,7 @@ class AvatarResourceTest {
         Map<String, String> parts = starterParts();
         parts.put(HAIR, POPCORN_BUN);
 
-        put(parts).statusCode(400).body(MESSAGE, equalTo("Dieses Teil ist noch nicht freigeschaltet."));
+        put(parts).statusCode(400).body(MESSAGE, equalTo(LOCKED));
     }
 
     @Test
@@ -198,11 +218,11 @@ class AvatarResourceTest {
     @Test
     void cosmetics_newAccount_showsStarterSetUnlockedAndRewardsLocked() {
         List<Map<String, Object>> list = as(token).when().get(COSMETICS)
-                .then().statusCode(200).body("$", hasSize(68))
+                .then().statusCode(200).body("$", hasSize(89))
                 .extract().path("$");
 
         long unlocked = list.stream().filter(cosmetic -> Boolean.TRUE.equals(cosmetic.get("unlocked"))).count();
-        assertEquals(49, unlocked);
+        assertEquals(70, unlocked);
     }
 
     @Test
@@ -225,7 +245,7 @@ class AvatarResourceTest {
         Map<String, String> parts = starterParts();
         parts.put(HAND_ITEM, TICKET_STUB);
 
-        put(parts).statusCode(400).body(MESSAGE, equalTo("Dieses Teil ist noch nicht freigeschaltet."));
+        put(parts).statusCode(400).body(MESSAGE, equalTo(LOCKED));
     }
 
     @Test
@@ -247,7 +267,7 @@ class AvatarResourceTest {
         parts.put("FACE", "eyes_dot");
         parts.put("MOUTH", "mouth_smile");
         parts.put("OUTFIT", "outfit_hoodie");
-        parts.put(HAIR, "hair_curly");
+        parts.put(HAIR, WAVY_BROWN);
         parts.put(FRAME, "frame_simple");
         return parts;
     }
