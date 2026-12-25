@@ -31,6 +31,15 @@ public final class TestAccounts {
     }
 
     /**
+     * Ein noch nicht vergebener Nutzername.
+     *
+     * @return Nutzername
+     */
+    public static String uniqueUsername() {
+        return "test_" + System.nanoTime() + "_" + COUNTER.incrementAndGet();
+    }
+
+    /**
      * Registriert ein neues Konto.
      *
      * @return Antwort mit Tokens und Profil
@@ -47,7 +56,7 @@ public final class TestAccounts {
      */
     public static ExtractableResponse<Response> register(String email) {
         return given().contentType(ContentType.JSON)
-                .body(Map.of("email", email, "password", PASSWORD, "displayName", "Testperson"))
+                .body(Map.of("email", email, "password", PASSWORD, "username", uniqueUsername()))
                 .when().post("/api/auth/register")
                 .then().statusCode(201).extract();
     }

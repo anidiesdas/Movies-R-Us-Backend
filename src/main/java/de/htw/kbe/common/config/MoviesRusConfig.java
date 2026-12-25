@@ -22,6 +22,14 @@ public interface MoviesRusConfig {
     String publicUrl();
 
     /**
+     * Zeitzone für Tagesgrenzen, z. B. „heute“ beim Gesehen-Datum.
+     *
+     * @return IANA-Name der Zeitzone
+     */
+    @WithDefault("Europe/Berlin")
+    String timeZone();
+
+    /**
      * Einstellungen für Anmeldung und Konten.
      *
      * @return Kontoeinstellungen
@@ -48,6 +56,13 @@ public interface MoviesRusConfig {
      * @return Einstellungen der Filmliste
      */
     Entry entry();
+
+    /**
+     * Erfahrungspunkte und Level.
+     *
+     * @return XP-Einstellungen
+     */
+    Xp xp();
 
     /**
      * Einstellungen für den Kalenderabgleich.
@@ -188,15 +203,59 @@ public interface MoviesRusConfig {
          */
         @WithDefault("100")
         int maxPageSize();
+    }
+
+    /** Erfahrungspunkte je Aktion und Level. */
+    interface Xp {
 
         /**
-         * So viele Sekunden darf ein Gesehen-Zeitpunkt in der Zukunft liegen, weil Uhren von Geräten leicht
-         * abweichen.
+         * Punkte für einen Film, der als gesehen eingetragen wird.
          *
-         * @return Sekunden
+         * @return XP
          */
-        @WithDefault("120")
-        int clockSkewSeconds();
+        @WithDefault("10")
+        int entryWatched();
+
+
+        /**
+         * Punkte für die erste Bewertung eines Films.
+         *
+         * @return XP
+         */
+        @WithDefault("5")
+        int entryRated();
+
+        /**
+         * Punkte für jedes erneute Sehen eines Films.
+         *
+         * @return XP
+         */
+        @WithDefault("2")
+        int entryRewatched();
+
+        /**
+         * Punkte für den ersten gespeicherten Avatar (Schritt im Onboarding), einmalig.
+         *
+         * @return XP
+         */
+        @WithDefault("25")
+        int avatarCreated();
+
+        /**
+         * Faktor der Level-Formel: Level {@code n} braucht {@code levelStep × n × (n − 1)} XP.
+         *
+         * @return XP
+         */
+        @WithDefault("50")
+        int levelStep();
+
+        /**
+         * Höchstes Level.
+         *
+         * @return Level
+         */
+        @WithDefault("100")
+        int maxLevel();
     }
 
     /** Zugangsdaten für Google Calendar und Microsoft Graph. */

@@ -81,7 +81,7 @@ Jeder Fall braucht ein festgelegtes Verhalten und einen Test:
 | Gesehen ohne Datum | erlaubt; Statistiken nutzen dann das Eintragsdatum |
 | Bewertung außerhalb 0,5–5 oder nicht in 0,5er-Schritten | `400` |
 | Mehr als 10 Tags oder Tag länger als 30 Zeichen | `400`; Tags werden getrimmt, klein geschrieben und doppelte entfernt |
-| Ein Film wurde mehrfach gesehen | ein Eintrag mit `rewatch_count`; jedes erneute Sehen bringt keine neuen XP für das Eintragen |
+| Ein Film wurde mehrfach gesehen | ein Eintrag mit `rewatch_count`; das Eintragen zählt nur einmal, jedes erneute Sehen bringt 2 XP |
 | Eintrag löschen | `204`; zugehörige XP werden wieder abgezogen, Abzeichen bleiben |
 | Fremden Eintrag ändern oder löschen | `404` (nicht verraten, dass es ihn gibt) |
 | Unbekannte TMDB-ID | `404` |
@@ -90,7 +90,7 @@ Jeder Fall braucht ein festgelegtes Verhalten und einen Test:
 | Film ohne Poster, ohne Laufzeit oder ohne deutsche Übersetzung | Felder sind `null`; Titel fällt auf den Originaltitel zurück |
 | Erwachsenen-Inhalte | werden nicht angezeigt (`include_adult=false`) |
 | Zwei Geräte ändern denselben Eintrag gleichzeitig | Optimistic Locking (`@Version`); das zweite Speichern bekommt `409` |
-| Filmreihe auf einmal als gesehen markieren | ein Eintrag je Teil; bereits vorhandene Einträge werden nicht doppelt angelegt |
+| Filmreihe auf einmal als gesehen markieren | gibt es nicht; Filmreihen kommen nur im Onboarding als Swipe-Karte vor (Meilenstein 6) |
 
 ## Datenmodell (grob)
 
@@ -98,9 +98,9 @@ Tabellennamen im Plural, Schlüssel `id` als `bigint` oder `uuid`, Zeitstempel `
 
 | Tabelle | Wichtige Felder |
 |---|---|
-| `users` | `email` (eindeutig, klein geschrieben), `password_hash`, `display_name`, `country` (ISO, Standard `DE`), `streaming_services` (Liste von TMDB-Provider-IDs), `failed_logins`, `locked_until` |
+| `users` | `email` (eindeutig, klein geschrieben), `password_hash`, `username` (eindeutig, klein geschrieben), `country` (ISO, Standard `DE`), `streaming_services` (Liste von TMDB-Provider-IDs), `failed_logins`, `locked_until` |
 | `refresh_tokens` | `user_id`, `token_hash`, `expires_at`, `revoked_at` |
-| `entries` | `user_id`, `tmdb_id`, `status` (`WATCHED`, `WATCHLIST`, `DROPPED`), `rating` (0,5–5), `watched_at` (Datum und Uhrzeit), `rewatch_count`, `tags`, `version`; eindeutig je `user_id` + `tmdb_id` |
+| `entries` | `user_id`, `tmdb_id`, `status` (`WATCHED`, `WATCHLIST`, `DROPPED`), `rating` (0,5–5), `watched_on` (nur Datum), `rewatch_count`, `tags`, `version`; eindeutig je `user_id` + `tmdb_id` |
 | `movie_cache` | `tmdb_id`, `payload` (JSON), `fetched_at` |
 | `groups` | `name`, `invite_code` (eindeutig), `scoring_mode` (`ALL_MOVIES`, `GROUP_MOVIES`) |
 | `group_members` | `group_id`, `user_id`, `role` (`ADMIN`, `MEMBER`), `joined_at` |
@@ -136,14 +136,16 @@ Für diese Detailfragen gibt es keine Vorgabe aus dem Team. **Nicht nachfragen, 
 - BCrypt mit Kostenfaktor 12 (`BcryptUtil` aus `quarkus-elytron-security-common`); Passwort mindestens 10 Zeichen, höchstens 128.
 - JWT RS256, 60 Minuten gültig; Refresh-Token 14 Tage, zufällig (32 Byte), nur als SHA-256-Hash gespeichert, wird bei jeder Erneuerung ersetzt.
 - Nach 5 Fehlversuchen 15 Minuten Sperre; Login-Fehler immer mit derselben Meldung „E-Mail oder Passwort falsch.“
-- Anzeigename 2–30 Zeichen, muss nicht eindeutig sein.
+- Statt eines Anzeigenamens hat jede Person einen eindeutigen Nutzernamen wie bei Instagram (in der App mit `@` davor): 3–30 Zeichen aus `a–z`, `0–9`, Punkt und Unterstrich, keine Umlaute, Akzente oder anderen Zeichen; kein Punkt am Anfang oder Ende, keine zwei Punkte hintereinander. Groß geschriebene Eingaben werden klein gespeichert.
 
 ### Erfahrungspunkte
 
 | Aktion | XP | Grenze |
 |---|---|---|
-| Film als gesehen eintragen | 10 | höchstens 20 Filme pro Tag zählen |
+| Film als gesehen eintragen | 10 | einmal pro Film, kein Tageslimit |
 | Film bewerten | 5 | einmal pro Film |
+| Film erneut gesehen | 2 | je erneutem Sehen |
+| Avatar erstellen (Onboarding) | 25 | einmalig, beim ersten Speichern |
 | Onboarding abschließen | 50 | einmalig |
 | Swipe | 1 | höchstens 50 pro Tag |
 | Duell | 2 | höchstens 40 pro Tag |
@@ -170,7 +172,7 @@ Für diese Detailfragen gibt es keine Vorgabe aus dem Team. **Nicht nachfragen, 
 
 ### Geschmacksprofil
 
-- Swipe rechts `+1,0`, links `−1,0`, hoch `+1,5`, runter `−0,3`; bei Filmreihen gilt der Wert für jeden Teil.
+- Swipe rechts `+1,0`, links `−1,0`, hoch `+1,5`, runter `−0,3`; bei Filmreihen gilt der Wert für jeden Teil. Eine Filmreihe ist die TMDB-Collection, also die genaue Reihe (z. B. nur die vier Avengers-Filme, nicht das ganze MCU; bei Iron Man nur Teil 1 bis 3).
 - Bewertung im Tracker (0,5–5 Sterne): Beitrag `(Sterne − 3) / 2`.
 - Duell: Gewinner `+0,2`, Verlierer `−0,1`.
 - Trailer-Feed: mehr als 70 % angesehen `+0,3`, nach weniger als 3 Sekunden übersprungen `−0,2`, gemerkt `+1,0`.
@@ -214,9 +216,9 @@ Für diese Detailfragen gibt es keine Vorgabe aus dem Team. **Nicht nachfragen, 
 - **IMDb** (`ratings.csv`, Watchlist-Export): Spalten `Const` (IMDb-ID), `Your Rating` (1–10, geteilt durch 2), `Title`, `Year`; Zuordnung über TMDB `/find/{imdb_id}`.
 - **Netflix** (`NetflixViewingHistory.csv`): Spalten `Title`, `Date`; Zeilen mit Staffel- oder Folgenangabe (Serien) werden übersprungen.
 - Treffer unter 80 % Sicherheit gehen zur Bestätigung an das Frontend.
-- **Export:** `tmdb_id`, `title`, `year`, `status`, `rating`, `watched_at`, `tags`.
+- **Export:** `tmdb_id`, `title`, `year`, `status`, `rating`, `watched_on`, `tags`.
 
-**Zwischenspeicher:** Filmdetails 7 Tage, Streaming-Anbieter 24 Stunden, Suchergebnisse 1 Stunde.
+**Zwischenspeicher:** Filmdetails 7 Tage, Streaming-Anbieter 24 Stunden, Suchergebnisse (Filme und Personen) 1 Stunde.
 
 ## Arbeitsweise
 
@@ -236,7 +238,7 @@ Nach jedem abgeschlossenen Meilenstein hier abhaken.
 - [x] 0 Konventionen und Grundgerüst
 - [ ] 1 Datenmodell und Schnittstellen
 - [ ] 2 Konto und Anmeldung
-- [ ] 3 Katalog und Filmliste
+- [x] 3 Katalog und Filmliste
 - [ ] 4 Import und Export
 - [ ] 5 Gruppen und Statistiken
 - [ ] 6 Entdecken I
@@ -251,7 +253,7 @@ Nach jedem abgeschlossenen Meilenstein hier abhaken.
 - **Modul `catalog` statt `movie`:** Der TMDB-Client und der Filmzwischenspeicher wurden als `de.htw.kbe.catalog` angelegt. Die Doku folgt dem Code; die REST-Pfade bleiben `/api/movies/...`.
 - **Unterpakete je Schicht** (`client`, `dto`, `entity`, `repository`, `service`, `resource`) statt flacher Module, wie im vorhandenen Code.
 - **Filmzwischenspeicher als Tabellen:** `movies` (mit Roh-Antwort in `payload`), `genres`, `keywords`, `movie_genres`, `movie_keywords` ersetzen `movie_cache` aus dem Datenmodell oben; sie stehen in `V2__katalog_und_eintraege.sql`. Verknüpfungstabellen haben wie alle Tabellen eine eigene `id` und `created_at`.
-- **Paket „Konten, Katalog, Gruppen und Datenbank“ vor den Meilensteinen:** Auf Wunsch des Teams wurden `V1`–`V3`, Konto und Anmeldung, der TMDB-Katalog (ohne Einträge) und die Gruppen (ohne Vorschläge) als ein Paket gebaut. Die Meilensteine 1, 2, 3 und 5 sind damit teilweise erledigt und werden erst abgehakt, wenn ihr ganzer Umfang steht. `V5`–`V8` folgen mit ihren Modulen (siehe „Filmliste mit Datum und Uhrzeit“).
+- **Paket „Konten, Katalog, Gruppen und Datenbank“ vor den Meilensteinen:** Auf Wunsch des Teams wurden `V1`–`V3`, Konto und Anmeldung, der TMDB-Katalog (ohne Einträge) und die Gruppen (ohne Vorschläge) als ein Paket gebaut. Die Meilensteine 1, 2, 3 und 5 sind damit teilweise erledigt und werden erst abgehakt, wenn ihr ganzer Umfang steht. die übrigen Skripte folgen mit ihren Modulen (siehe „Migrationsnummern“).
 - **TMDB-Zugang v3 oder v4:** `TMDB_API_TOKEN` darf ein Lesezugriffs-Token (v4, JWT mit zwei Punkten, als Bearer-Header) oder ein API-Schlüssel (v3, als Parameter `api_key`) sein; `TmdbAuthFilter` erkennt die Art.
 - **Namen der TMDB-Records:** Records, die Antworten von TMDB abbilden, heißen `Tmdb…` (`TmdbMovieDetails`, `TmdbMoviePage`) statt `…Response`; so sind sie klar von den eigenen DTOs getrennt.
 - **Wenige, wiederverwendbare DTOs:** `MovieSummaryResponse` dient Suche, Listen, Filmreihen und Gruppenfilmen; `PageResponse<T>` jeder Seitenabfrage; `UserResponse` steckt auch in `AuthTokenResponse`.
@@ -265,6 +267,12 @@ Nach jedem abgeschlossenen Meilenstein hier abhaken.
 - **Katalog ohne Anmeldung:** Suche, Listen, Filmdetails, Trailer, Anbieter und Filmreihen (`MovieResource`, `CollectionResource`, `ProviderResource`) sind `@PermitAll`, wie bei TMDB oder IMDb. Ein ungültiges oder abgelaufenes Token führt dort nicht zu `401`. Eigene Daten und Gruppen brauchen weiter ein JWT; der TMDB-Zwischenspeicher fängt die zusätzliche Last ab.
 - **Testport zufällig:** `%test.quarkus.http.test-port=0`; `@QuarkusTest` nimmt einen freien Port statt fest `8081`. Sonst schlägt `./mvnw package` fehl, sobald auf dem Rechner etwas anderes Port 8081 belegt.
 - **Zeilenenden:** `.gitattributes` erzwingt LF für alle Textdateien (CRLF nur für `*.cmd` und `*.bat`). Sonst checkt Git unter Windows mit `core.autocrlf` CRLF aus, und Checkstyle (`NewlineAtEndOfFile`) bricht schon `./mvnw quarkus:dev` ab.
-- **Filmliste mit Datum und Uhrzeit:** `entries.watched_on` (`date`) heißt seit `V4__eintraege_mit_zeitpunkt.sql` `watched_at` (`timestamptz`); alte Werte gelten als Mitternacht in Berlin. Dadurch rücken die geplanten Skripte eine Nummer weiter (`V5__discovery` bis `V8__events_und_kalender`). Gesehen ohne Zeitpunkt bekommt den Zeitpunkt des Speicherns, der Zeitpunkt des Speicherns selbst ist `created_at`. Bis zu 120 Sekunden in der Zukunft gelten noch nicht als Zukunft, weil Geräteuhren abweichen (`moviesrus.entry.clock-skew-seconds`). Liste neueste zuerst nach `coalesce(watched_at, created_at)`, Seiten zu 20 (höchstens 100).
-- **Meilenstein 3 teilweise:** `/api/me/entries` (anlegen, lesen, ändern, löschen) mit den Grenzfällen für Doppelte, Status, Bewertung, Zeitpunkt, Tags, fremde Einträge, TMDB und Optimistic Locking steht. Noch offen: `rewatch_count` hochzählen, XP für Einträge und Filmreihe auf einmal als gesehen.
+- **Filmliste nur mit Datum:** `V4__eintraege_mit_zeitpunkt.sql` hatte `watched_on` zu `watched_at` mit Uhrzeit gemacht; auf Wunsch des Teams macht `V6__eintraege_nur_datum.sql` das wieder rückgängig (`watched_on`, `date`; alte Werte zählen mit ihrem Tag in Berlin). Die API heißt `watchedOn` (`2026-12-17`). Gesehen ohne Datum bekommt den heutigen Tag in `moviesrus.time-zone`; ein Datum nach heute ist Zukunft (`400`). Wann gespeichert wurde, steht weiter mit Uhrzeit in `created_at`, ebenso der Registrierungszeitpunkt. Liste neueste zuerst nach `coalesce(watched_on, created_at)`, dann `created_at`, Seiten zu 20 (höchstens 100).
+- **Meilenstein 3 komplett:** `POST /api/me/entries/{id}/rewatch` zählt `rewatch_count` hoch und braucht wie `PUT` die `version`, damit ein doppelter Klick nicht zweimal zählt; `watched_on` wird das späteste Schauen.
+- **Keine Filmreihe auf einmal als gesehen:** Auf Wunsch des Teams gibt es dafür keinen Endpunkt. Filmreihen dienen nur im Onboarding dazu, den Geschmack festzuhalten (ein Swipe gilt für jeden Teil). Gemeint ist immer die TMDB-Collection, also die genaue Reihe: „Avengers“ sind nur die Avengers-Filme, nicht alle MCU-Filme.
+- **Erfahrungspunkte über Events:** `EntryService` feuert `EntryChangedEvent` und `EntryDeletedEvent` (`de.htw.kbe.entry.event`); `XpService` in `gamification` schreibt in derselben Transaktion gut. `ENTRY_WATCHED` und `ENTRY_RATED` haben die ID des Eintrags als `source_ref`. Wechselt ein Eintrag zurück auf die Watchlist oder verliert er die Bewertung, bleiben die Punkte; erst Löschen zieht sie ab. Auf Wunsch des Teams gibt es für gesehene Filme kein Tageslimit. `ENTRY_REWATCHED` (2 XP) hat `<Eintrag-ID>:<Nummer des erneuten Sehens>` als `source_ref`; Löschen entfernt auch diese Gutschriften.
+- **Migrationsnummern:** `V5__erfahrungspunkte.sql` kam vor den übrigen geplanten Skripten; diese bekommen jeweils die nächste freie Nummer statt fester Nummern.
 - **Optimistic Locking:** `PUT` braucht die zuletzt gelesene `version`. Weicht sie ab oder ändert ein zweites Gerät gleichzeitig, antwortet der Service mit `409` statt dem allgemeinen Fehler.
+- **Avatar mit XP im Onboarding:** `PUT /api/me/avatar` speichert ein Teil je Kategorie (Zubehör freiwillig) als JSON in `avatars.parts`; `GET` antwortet `404`, solange es keinen gibt. Der erste gespeicherte Avatar bringt einmalig 25 XP (`AVATAR_CREATED`, `source_ref` `avatar`, `moviesrus.xp.avatar-created`); die Antwort nennt sie in `xpAwarded`, damit das Frontend „+25 XP“ zeigen kann. Erlaubt sind das Starter-Set und Level-Belohnungen ab ihrem Level; Teile für Abzeichen und Challenges sind bis Meilenstein 8 gesperrt (`400`, „Dieses Teil ist noch nicht freigeschaltet.“). `V7__avatar_und_cosmetics.sql` legt `cosmetics` mit dem Starter-Set (22 Teile) und drei ersten Level-Belohnungen an; `user_cosmetics` folgt mit den Abzeichen. JSON-Spalten nutzen Jackson ohne die REST-Einstellungen (`quarkus.hibernate-orm.mapping.format.global=ignore`).
+- **Nutzernamen statt Anzeigenamen:** Auf Wunsch des Teams ersetzt `username` den Anzeigenamen überall (`UserResponse`, Registrierung, Profil, Mitgliederlisten `MemberResponse.username`, Gruppenfilme `addedByUsername`). Gespeichert wird ohne `@`; ein `@` in der Eingabe ist nicht erlaubt. Ist der Name vergeben, antworten Registrierung und `PUT /api/me` mit `409` („Dieser Nutzername ist schon vergeben.“); gleiche Namen in anderer Schreibweise zählen als vergeben, weil alles klein gespeichert wird. `GET /api/users/username-available?username=` ist öffentlich, damit das Registrierungsformular schon beim Tippen „frei“ oder „vergeben“ zeigen kann. `V8__nutzernamen.sql` gibt bestehenden Konten den Anzeigenamen ohne unerlaubte Zeichen plus ID (z. B. `ani_1`) und prüft die Regeln zusätzlich per `check`.
+- **Suche nach Filmen, Personen und Nutzern:** Das Frontend sucht in drei Bereichen. Filme (`/api/movies/search`) und Personen (`/api/people/search`, TMDB `search/person`, je Person höchstens drei bekannte Filme, Serien fallen weg) sind öffentlich wie der übrige Katalog. Nutzer (`/api/users/search`) gibt es nur angemeldet, damit niemand alle Nutzernamen abgreifen kann; die Antwort enthält nur `id` und `username`, nie die E-Mail. Gesucht wird ab 2 Zeichen in Nutzernamen (ein `@` davor wird ignoriert, Unterstriche zählen wörtlich), Namen mit diesem Anfang zuerst, dann kürzere; höchstens 20 Treffer. Ein Profil anderer Personen und Freundschaften folgen später.

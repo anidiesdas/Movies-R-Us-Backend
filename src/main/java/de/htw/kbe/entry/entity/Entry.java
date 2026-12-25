@@ -12,6 +12,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import org.hibernate.annotations.CreationTimestamp;
@@ -43,8 +44,8 @@ public class Entry {
     @Column(precision = 2, scale = 1)
     private BigDecimal rating;
 
-    @Column(name = "watched_at")
-    private Instant watchedAt;
+    @Column(name = "watched_on")
+    private LocalDate watchedOn;
 
     @Column(name = "rewatch_count", nullable = false)
     private int rewatchCount;
@@ -111,16 +112,28 @@ public class Entry {
         this.rating = rating;
     }
 
-    public Instant getWatchedAt() {
-        return watchedAt;
+    public LocalDate getWatchedOn() {
+        return watchedOn;
     }
 
-    public void setWatchedAt(Instant watchedAt) {
-        this.watchedAt = watchedAt;
+    public void setWatchedOn(LocalDate watchedOn) {
+        this.watchedOn = watchedOn;
     }
 
     public int getRewatchCount() {
         return rewatchCount;
+    }
+
+    /**
+     * Merkt, dass der Film nochmal gesehen wurde. Das Gesehen-Datum ist danach das letzte Schauen.
+     *
+     * @param on Datum des erneuten Schauens
+     */
+    public void markRewatched(LocalDate on) {
+        rewatchCount++;
+        if (watchedOn == null || on.isAfter(watchedOn)) {
+            watchedOn = on;
+        }
     }
 
     public List<String> getTags() {

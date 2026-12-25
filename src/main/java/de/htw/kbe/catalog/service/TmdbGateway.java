@@ -5,6 +5,7 @@ import de.htw.kbe.catalog.dto.MovieListType;
 import de.htw.kbe.catalog.dto.TmdbCollection;
 import de.htw.kbe.catalog.dto.TmdbMovieDetails;
 import de.htw.kbe.catalog.dto.TmdbMoviePage;
+import de.htw.kbe.catalog.dto.TmdbPersonPage;
 import de.htw.kbe.catalog.dto.TmdbWatchProviders;
 import de.htw.kbe.common.ExternalServiceException;
 import de.htw.kbe.common.ResourceNotFoundException;
@@ -55,6 +56,18 @@ public class TmdbGateway {
     @CacheResult(cacheName = "tmdb-search")
     public TmdbMoviePage search(String query, int page) {
         return call(() -> tmdb.searchMovies(query, LANGUAGE, page, false), null);
+    }
+
+    /**
+     * Sucht Personen; Ergebnisse bleiben eine Stunde im Zwischenspeicher.
+     *
+     * @param query Suchbegriff
+     * @param page  Seite bei TMDB, beginnt bei 1
+     * @return eine Seite mit Treffern
+     */
+    @CacheResult(cacheName = "tmdb-search-people")
+    public TmdbPersonPage searchPeople(String query, int page) {
+        return call(() -> tmdb.searchPeople(query, LANGUAGE, page, false), null);
     }
 
     /**
