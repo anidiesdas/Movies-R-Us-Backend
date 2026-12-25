@@ -1,0 +1,46 @@
+package de.htw.kbe.gamification.repository;
+
+import de.htw.kbe.gamification.dto.BadgeKey;
+import de.htw.kbe.gamification.entity.Badge;
+import io.quarkus.hibernate.orm.panache.PanacheRepository;
+import jakarta.enterprise.context.ApplicationScoped;
+import java.time.Instant;
+import java.util.List;
+
+/**
+ * Erhaltene Abzeichen.
+ */
+@ApplicationScoped
+public class BadgeRepository implements PanacheRepository<Badge> {
+
+    /**
+     * Alle Abzeichen einer Person.
+     *
+     * @param userId Person
+     * @return Abzeichen
+     */
+    public List<Badge> findByUser(long userId) {
+        return list("userId", userId);
+    }
+
+    /**
+     * Speichert ein Abzeichen, wenn die Person es noch nicht hat. Gleichzeitige Anfragen erzeugen keinen
+     * Fehler, weil die Datenbank doppelte Zeilen still verwirft.
+     *
+     * @param userId   Person
+     * @param key      Abzeichen
+     * @param earnedAt Zeitpunkt
+     * @return {@code true}, wenn es neu ist
+     */
+    public boolean insertIfMissing(long userId, BadgeKey key, Instant earnedAt) {
+        int inserted = getEntityManager().createNativeQuery("""
+                insert into badges (user_id, badge_key, earned_at, created_at)
+                values (:userId, :key, :earnedAt, :earnedAt)
+                on conflict (user_id, badge_key) do nothing""")
+                .setParameter("userId", userId)
+                .setParameter("key", key.name())
+                .setParameter("earnedAt", earnedAt)
+                .executeUpdate();
+        return inserted > 0;
+    }
+}

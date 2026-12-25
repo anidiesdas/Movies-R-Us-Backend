@@ -213,13 +213,14 @@ src/main/resources/db/migration/
 ├── V6__eintraege_nur_datum.sql      entries: watched_on nur mit Datum                      (umgesetzt)
 ├── V7__avatar_und_cosmetics.sql     avatars, cosmetics mit Starter-Set                     (umgesetzt)
 ├── V8__nutzernamen.sql              users: eindeutiger username statt display_name         (umgesetzt)
+├── V9__abzeichen.sql                badges                                                (umgesetzt)
 ├── V…__discovery.sql                swipes, taste_profiles, duels, duel_ratings, trailer_signals, match_sessions
-├── V…__gamification.sql             user_cosmetics, timeline_highlights, badges, challenges, quiz_results
+├── V…__gamification.sql             user_cosmetics, timeline_highlights, challenges, quiz_results
 ├── V…__statistiken.sql              recaps
 └── V…__events_und_kalender.sql      events, event_rsvps, availabilities, calendar_connections, calendar_feed_tokens
 ```
 
-`V1` bis `V6` gibt es bereits; die übrigen folgen mit den jeweiligen Modulen und bekommen dann die nächste freie Nummer. Tabellen, Spalten, Schlüssel und Regeln beschreibt [`docs/datenbank.md`](docs/datenbank.md) mit einem ER-Diagramm.
+`V1` bis `V9` gibt es bereits; die übrigen folgen mit den jeweiligen Modulen und bekommen dann die nächste freie Nummer. Tabellen, Spalten, Schlüssel und Regeln beschreibt [`docs/datenbank.md`](docs/datenbank.md) mit einem ER-Diagramm.
 
 Regeln:
 
@@ -312,7 +313,7 @@ Endpunkte je Modul. Umgesetzt sind bisher `auth`, `user`, `catalog` und `group` 
 | gamification | `GET` | `/api/me/timeline` | Highlights der eigenen Film-Timeline mit Feld auf dem Spielfeld |
 | gamification | `GET`, `PUT` | `/api/me/avatar` | Eigenen Avatar lesen und zusammenstellen |
 | gamification | `GET` | `/api/cosmetics` | Alle Cosmetics mit Freischaltstatus für die angemeldete Person |
-| gamification | `GET` | `/api/me/badges` | Eigene Abzeichen |
+| gamification | `GET` | `/api/me/badges` | Alle Abzeichen mit Ziel und Fortschritt; erreichte werden dabei verliehen |
 | gamification | `GET`, `POST` | `/api/groups/{id}/challenges` | Challenges lesen und anlegen |
 | gamification | `POST` | `/api/groups/{id}/quiz` | Poster-Quiz starten (läuft in einem Raum) |
 | event | `GET`, `POST` | `/api/groups/{id}/events` | Filmabende lesen und ankündigen |

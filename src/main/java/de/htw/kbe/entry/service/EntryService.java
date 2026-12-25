@@ -14,6 +14,7 @@ import de.htw.kbe.entry.dto.EntryRewatchRequest;
 import de.htw.kbe.entry.dto.EntryRules;
 import de.htw.kbe.entry.dto.EntryStatus;
 import de.htw.kbe.entry.dto.EntryUpdateRequest;
+import de.htw.kbe.entry.dto.WatchedMovie;
 import de.htw.kbe.entry.entity.Entry;
 import de.htw.kbe.entry.event.EntryChangedEvent;
 import de.htw.kbe.entry.event.EntryDeletedEvent;
@@ -81,6 +82,19 @@ public class EntryService {
         this.clock = clock;
         this.changed = changed;
         this.deleted = deleted;
+    }
+
+    /**
+     * Alle gesehenen Filme einer Person, z. B. für Abzeichen.
+     *
+     * @param userId Person
+     * @return gesehene Filme mit dem Tag des letzten Sehens
+     */
+    @Transactional
+    public List<WatchedMovie> watchedMovies(long userId) {
+        return entries.findByUser(userId, EntryStatus.WATCHED).list().stream()
+                .map(entry -> new WatchedMovie(entry.getTmdbId(), entry.getWatchedOn()))
+                .toList();
     }
 
     /**
