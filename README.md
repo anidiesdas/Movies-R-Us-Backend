@@ -216,13 +216,14 @@ src/main/resources/db/migration/
 ├── V9__abzeichen.sql                badges                                                (umgesetzt)
 ├── V10__cosmetics_fuer_abzeichen.sql cosmetics.unlock_badge, ein Teil je Abzeichen         (umgesetzt)
 ├── V11__avatar_ebenen.sql           Avatar in 16 Ebenen, eine Figur in fünf Hautfarben       (umgesetzt)
+├── V12__verwaltung.sql              milestones, cosmetic_images, cosmetics mit Namen         (umgesetzt)
 ├── V…__discovery.sql                swipes, taste_profiles, duels, duel_ratings, trailer_signals, match_sessions
 ├── V…__gamification.sql             user_cosmetics, timeline_highlights, challenges, quiz_results
 ├── V…__statistiken.sql              recaps
 └── V…__events_und_kalender.sql      events, event_rsvps, availabilities, calendar_connections, calendar_feed_tokens
 ```
 
-`V1` bis `V11` gibt es bereits; die übrigen folgen mit den jeweiligen Modulen und bekommen dann die nächste freie Nummer. Tabellen, Spalten, Schlüssel und Regeln beschreibt [`docs/datenbank.md`](docs/datenbank.md) mit einem ER-Diagramm.
+`V1` bis `V12` gibt es bereits; die übrigen folgen mit den jeweiligen Modulen und bekommen dann die nächste freie Nummer. Tabellen, Spalten, Schlüssel und Regeln beschreibt [`docs/datenbank.md`](docs/datenbank.md) mit einem ER-Diagramm.
 
 Regeln:
 
@@ -314,8 +315,17 @@ Endpunkte je Modul. Umgesetzt sind bisher `auth`, `user`, `catalog` und `group` 
 | gamification | `GET` | `/api/me/progress` | Erfahrungspunkte, Level, Welt und Feld auf dem Spielfeld |
 | gamification | `GET` | `/api/me/timeline` | Highlights der eigenen Film-Timeline mit Feld auf dem Spielfeld |
 | gamification | `GET`, `PUT` | `/api/me/avatar` | Eigenen Avatar lesen und zusammenstellen |
-| gamification | `GET` | `/api/cosmetics` | Alle Cosmetics mit Freischaltstatus für die angemeldete Person; Teile für Abzeichen nennen ihr Abzeichen (`unlockBadge`) |
-| gamification | `GET` | `/api/me/badges` | Alle Abzeichen mit Ziel, Fortschritt und Avatar-Teil als Belohnung (`reward`); erreichte werden dabei verliehen |
+| gamification | `GET` | `/api/cosmetics` | Alle eingeschalteten Cosmetics nach Ebene und Reihenfolge, mit Namen, Bildpfad (`imageUrl`), Meilenstein (`milestone`) und Freischaltstatus für die angemeldete Person |
+| gamification | `GET` | `/api/cosmetics/{key}/image` | Hochgeladenes Bild eines Cosmetics (WebP oder PNG), öffentlich, mit `ETag` |
+| gamification | `GET` | `/api/me/badges` | Alle eingeschalteten Abzeichen mit Namen, Regel, Ziel, Fortschritt und Avatar-Teilen als Belohnung (`rewards`); erreichte Meilensteine werden dabei verliehen |
+| admin | `POST` | `/api/admin/auth/login` | Zur Verwaltung anmelden (Zugang aus `ADMIN_EMAIL` und `ADMIN_PASSWORD_HASH`), JWT mit der Rolle `admin` |
+| admin | `GET`, `POST` | `/api/admin/milestones` | Meilensteine lesen (auch ausgeschaltete) und anlegen |
+| admin | `PUT`, `DELETE` | `/api/admin/milestones/{key}` | Meilenstein ändern; löschen nur, solange ihn niemand erreicht hat und kein Teil an ihm hängt |
+| admin | `PUT` | `/api/admin/milestones/order` | Reihenfolge aller Meilensteine setzen |
+| admin | `GET`, `POST` | `/api/admin/cosmetics` | Cosmetics lesen (auch ausgeschaltete) und anlegen |
+| admin | `PUT` | `/api/admin/cosmetics/{key}` | Cosmetic ändern, an- oder ausschalten, mit einem Meilenstein verbinden |
+| admin | `PUT` | `/api/admin/cosmetics/order` | Reihenfolge der Teile einer Ebene setzen |
+| admin | `PUT`, `DELETE` | `/api/admin/cosmetics/{key}/image` | Bild hochladen (WebP oder PNG, höchstens 2 MB) oder entfernen |
 | gamification | `GET`, `POST` | `/api/groups/{id}/challenges` | Challenges lesen und anlegen |
 | gamification | `POST` | `/api/groups/{id}/quiz` | Poster-Quiz starten (läuft in einem Raum) |
 | event | `GET`, `POST` | `/api/groups/{id}/events` | Filmabende lesen und ankündigen |
@@ -410,7 +420,8 @@ Ein Laptop oder Fernseher zeigt Gruppen-Match oder Poster-Quiz groß an; alle st
 
 ### Gamification
 
-- **Abzeichen:** Regeln wie „Filme aus sechs Jahrzehnten“ oder „100 Filme“ werden bei jedem neuen Eintrag geprüft.
+- **Meilensteine und Abzeichen:** Ein Meilenstein ist eine Regel mit Zielwert, z. B. „100 Filme gesehen“ oder „Level 5 erreicht“. Er wird bei jedem neuen Eintrag geprüft. Mit Namen und Gruppe ist er ein Abzeichen (25 XP); jeder Meilenstein kann Avatar-Teile freischalten.
+- **Verwaltung:** Unter `/api/admin` pflegt das Team Meilensteine, Abzeichen und Cosmetics: anlegen, ändern, verbinden, an- und ausschalten, sortieren und Bilder hochladen. Der Zugang kommt aus `ADMIN_EMAIL` und `ADMIN_PASSWORD_HASH`; ohne diese Werte ist die Verwaltung abgeschaltet.
 - **Gruppen-Challenges:** Gemeinsame Ziele, z. B. „ein Film je Jahrzehnt“. Der Fortschritt wird aus den Einträgen der Mitglieder berechnet.
 - **Poster-Quiz:** Der Server wählt Filme, die die Gruppe kennt, und gibt das Poster schrittweise schärfer frei. Wer zuerst richtig rät, bekommt die meisten Punkte. Läuft in einem Raum, also auch im Großbild-Modus.
 
@@ -423,7 +434,7 @@ Fortschritt soll sich wie ein Spiel anfühlen, ohne Druck und ohne Käufe.
 - **Spielfeld:** Jedes Level ist ein Feld auf einem Spielbrett, das die Person entlangläuft. Alle 10 Level beginnt eine neue **Welt** (z. B. Kinosaal, Autokino, Filmstudio, Festival). Jedes fünfte Feld ist ein Belohnungsfeld.
 - **Timeline-Highlights:** Besondere Momente werden als Markierung an dem Feld gespeichert, auf dem die Person gerade stand, z. B. der erste Film, der 100. Film, ein neues Abzeichen, der erste Filmabend oder ein Rückblick. So zeigt das Spielfeld gleichzeitig die eigene Film-Geschichte.
 - **Avatar:** Jede Person stellt sich einen Avatar in 16 Ebenen zusammen, von hinten nach vorne: Hintergrund, Aura, Haare hinten, Körper, Gesicht, Nase, Mund, Schuhe, Kleidung, Hand-Item, Frisur, Gesichts-Accessoire, Kopfbedeckung, Begleiter, Rahmen und Status-Bubble. Der Körper ist eine 3D-Figur auf einem Podest in fünf Hautfarben; jede Farbvariante ist ein eigenes Teil. Augen gibt es in zehn Formen, Münder in acht. Wie bei Spielfiguren lassen sich Größe, Höhe und Abstand der Augen und Größe und Höhe von Nase und Mund unabhängig voneinander in drei Stufen einstellen. Pflicht sind Hintergrund, Körper, Gesicht, Mund, Kleidung und Frisur, alles andere ist freiwillig. Gespeichert wird nur die Auswahl als JSON; gezeichnet wird im Frontend. Erlaubt sind das Starter-Set und freigeschaltete Teile; gesperrte Teile lassen sich nicht speichern.
-- **Cosmetics:** Zusätzliche Teile werden durch Level, Abzeichen und Challenges freigeschaltet. Das Backend prüft beim Speichern, dass nur freigeschaltete Teile verwendet werden. Ein Starter-Set ist von Anfang an frei.
+- **Cosmetics:** Zusätzliche Teile werden durch Meilensteine (z. B. Level oder Abzeichen) und Challenges freigeschaltet. Das Backend prüft beim Speichern, dass nur freigeschaltete Teile verwendet werden. Ein Starter-Set ist von Anfang an frei.
 - **Sichtbarkeit:** Avatar und Level sehen auch die Mitglieder der eigenen Gruppen, z. B. in der Mitgliederliste, im Gruppen-Match und im Großbild-Modus. XP-Details und Timeline bleiben privat.
 
 ### Filmabende und gemeinsame Termine

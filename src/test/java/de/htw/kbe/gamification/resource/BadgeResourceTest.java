@@ -1,13 +1,13 @@
 package de.htw.kbe.gamification.resource;
 
 import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import de.htw.kbe.gamification.dto.BadgeKey;
 import de.htw.kbe.support.TestAccounts;
 import de.htw.kbe.support.TmdbWireMock;
 import io.quarkus.test.common.TestResourceScope;
@@ -24,6 +24,7 @@ import org.junit.jupiter.api.Test;
 class BadgeResourceTest {
 
     private static final String BADGES = "/api/me/badges";
+    private static final int SEEDED_BADGES = 12;
     private static final String ENTRIES = "/api/me/entries";
     private static final String FIRST = "find { it.key == 'FIRST_MOVIE' }";
     private static final String TEN = "find { it.key == 'MOVIES_10' }";
@@ -46,15 +47,18 @@ class BadgeResourceTest {
     void list_newAccount_showsAllBadgesWithoutAnyEarned() {
         as(token).when().get(BADGES)
                 .then().statusCode(200)
-                .body("$", hasSize(BadgeKey.values().length))
+                .body("$", hasSize(SEEDED_BADGES))
                 .body(FIRST + EARNED, equalTo(false))
                 .body(FIRST + ".earnedAt", nullValue())
                 .body(TEN + PROGRESS, equalTo(0))
                 .body(TEN + ".goal", equalTo(10))
                 .body(TEN + ".category", equalTo("MOVIES"))
                 .body(QUIZ + ".available", equalTo(false))
-                .body(FIRST + ".reward", equalTo("hand_ticket_stub"))
-                .body(TEN + ".reward", equalTo("outfit_usher_vest"));
+                .body(TEN + ".type", equalTo("MOVIES_WATCHED"))
+                .body(TEN + ".nameDe", equalTo("10 Filme"))
+                .body(GENRES + ".nameEn", equalTo("Omnivore"))
+                .body(FIRST + ".rewards", contains("hand_ticket_stub"))
+                .body(TEN + ".rewards", contains("outfit_usher_vest"));
     }
 
     @Test

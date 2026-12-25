@@ -1,0 +1,34 @@
+package de.htw.kbe.gamification.dto;
+
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+
+/**
+ * Ein Cosmetic in der Verwaltung, auch wenn es ausgeschaltet ist.
+ *
+ * @param key          Schlüssel
+ * @param category     Ebene
+ * @param rarity       Seltenheit
+ * @param unlockType   Art der Freischaltung
+ * @param milestoneKey Meilenstein bei {@code MILESTONE}, sonst {@code null}
+ * @param nameDe       deutscher Name
+ * @param nameEn       englischer Name
+ * @param enabled      ob das Teil angeboten wird
+ * @param sortOrder    Stelle in der Ebene
+ * @param imageUrl     Pfad zum hochgeladenen Bild oder {@code null}
+ */
+@Schema(description = "Cosmetic in der Verwaltung", example = """
+        {"key": "hair_popcorn_bun", "category": "HAIR_FRONT", "rarity": "COMMON", "unlockType": "MILESTONE",
+         "milestoneKey": "LEVEL_5", "nameDe": "Popcorn-Dutt", "nameEn": "Popcorn bun", "enabled": true,
+         "sortOrder": 50, "imageUrl": null}""")
+public record CosmeticAdminResponse(
+        String key,
+        CosmeticCategory category,
+        Rarity rarity,
+        UnlockType unlockType,
+        String milestoneKey,
+        String nameDe,
+        String nameEn,
+        boolean enabled,
+        int sortOrder,
+        String imageUrl) {
+}

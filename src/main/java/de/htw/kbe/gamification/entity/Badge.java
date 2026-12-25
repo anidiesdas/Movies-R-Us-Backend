@@ -1,10 +1,7 @@
 package de.htw.kbe.gamification.entity;
 
-import de.htw.kbe.gamification.dto.BadgeKey;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -12,7 +9,8 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 
 /**
- * Ein Abzeichen, das eine Person bekommen hat.
+ * Ein Meilenstein, den eine Person erreicht hat. Die Tabelle heißt weiter {@code badges}; sie enthält auch
+ * Meilensteine, die kein Abzeichen sind, außer „Level erreicht“, das aus dem Level folgt.
  */
 @Entity
 @Table(name = "badges")
@@ -25,9 +23,8 @@ public class Badge {
     @Column(name = "user_id", nullable = false, updatable = false)
     private long userId;
 
-    @Enumerated(EnumType.STRING)
     @Column(name = "badge_key", nullable = false, updatable = false)
-    private BadgeKey key;
+    private String key;
 
     @Column(name = "earned_at", nullable = false, updatable = false)
     private Instant earnedAt;
@@ -46,10 +43,10 @@ public class Badge {
      * Neues Abzeichen.
      *
      * @param userId   Person
-     * @param key      Abzeichen
+     * @param key      Schlüssel des Meilensteins
      * @param earnedAt Zeitpunkt
      */
-    public Badge(long userId, BadgeKey key, Instant earnedAt) {
+    public Badge(long userId, String key, Instant earnedAt) {
         this.userId = userId;
         this.key = key;
         this.earnedAt = earnedAt;
@@ -64,7 +61,7 @@ public class Badge {
         return userId;
     }
 
-    public BadgeKey getKey() {
+    public String getKey() {
         return key;
     }
 

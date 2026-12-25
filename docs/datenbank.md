@@ -75,6 +75,15 @@ Die Datenbank im Dev-Modus lässt sich in der Dev UI unter `http://localhost:808
 | `cosmetics` | Kategorien sind jetzt die 16 Ebenen von hinten nach vorne (`BACKGROUND`, `AURA`, `HAIR_BACK`, `BODY`, `FACE`, `NOSE`, `MOUTH`, `SHOES`, `OUTFIT`, `HAND_ITEM`, `HAIR_FRONT`, `FACE_ACCESSORY`, `HEADWEAR`, `PET`, `FRAME`, `STATUS`); neue Starter-Teile (eine Figur in fünf Hautfarben `body_1` bis `body_5`, zwei Nasen `nose_round` und `nose_oval`, die das Frontend im Hautton der Figur zeichnet, Pulli mit dunkelblauer, hellblauer, schwarzer oder grauer Jeans (`outfit_sweater_blue_jeans` usw.), zehn Augenpaare `eyes_*`, acht Münder `mouth_*`, hintere Haarformen, runde Brille) und Level-Belohnungen auf Feld 15, 20, 25 und 30 | Farben sind keine Kategorie, jede Farbvariante ist ein eigenes Teil; Kopfformen (`base_*`) und Hauttöne (`skin_*`) entfallen; Abzeichen-Teile wechseln auf ihre Ebene und heißen danach z. B. `hand_ticket_stub` oder `glasses_3d` |
 | `avatars` | bestehende Avatare werden übertragen; neue Spalten `eye_height`, `eye_spacing`, `eye_size`, `nose_height`, `nose_size`, `mouth_height` und `mouth_size` (je 1–3, Standard 2) für Größe, Höhe und Abstand der Augen und Größe und Höhe von Nase und Mund | bekommen die Figur in der Hautfarbe, die dem alten Hautton am nächsten liegt, die Punktaugen `eyes_dot` und das Lächeln `mouth_smile`; die alte Frisur wird zu Frisur und hinterer Haarform |
 
+### V12 – Verwaltung
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `milestones` | Meilensteine als Regel mit Zielwert (`type`, z. B. `MOVIES_WATCHED`, und `target`); mit `badge`, Gruppe (`badge_category`) und Namen (`name_de`, `name_en`) ein Abzeichen; `enabled` und `sort_order` aus der Verwaltung | `key` eindeutig, Großbuchstaben, Ziffern und Unterstrich (z. B. `MOVIES_250`); `target` 1–100000; ein Abzeichen braucht Gruppe und beide Namen. Seed: die zwölf bisherigen Abzeichen und `LEVEL_5`, `LEVEL_10`, … für die Level-Belohnungen |
+| `cosmetics` | neue Spalten `milestone_id`, `name_de`, `name_en`, `enabled`, `sort_order`, `updated_at`; Art der Freischaltung ist jetzt `STARTER`, `MILESTONE` oder `CHALLENGE` | `milestone_id` gesetzt genau dann, wenn `unlock_type = 'MILESTONE'`; `unlock_value` und `unlock_badge` entfallen; `sort_order` gilt je Kategorie; Schlüssel klein mit Unterstrich nach der Ebene |
+| `cosmetic_images` | Hochgeladenes Bild eines Cosmetics (`content_type`, `data`) | eines je Teil, wird mit dem Teil gelöscht; nur `image/webp` oder `image/png`, höchstens 2 MB |
+| `badges` | enthält jetzt alle erreichten Meilensteine, auch die, die kein Abzeichen sind; `badge_key` ist der Schlüssel des Meilensteins | XP (`BADGE_EARNED`) gibt es nur für Abzeichen |
+
 ## ER-Diagramm
 
 ```mermaid
@@ -84,6 +93,8 @@ erDiagram
     users ||--o{ xp_events : "sammelt"
     users ||--o| avatars : "hat"
     users ||--o{ badges : "verdient"
+    milestones ||--o{ cosmetics : "schaltet frei"
+    cosmetics ||--o| cosmetic_images : "hat"
     users ||--o{ group_members : "ist"
     groups ||--o{ group_members : "hat"
     groups ||--o{ group_movies : "hat"
@@ -157,12 +168,38 @@ erDiagram
     }
     cosmetics {
         bigint id PK
-        text key
+        text key UK
         text category
         text rarity
         text unlock_type
-        integer unlock_value
-        text unlock_badge
+        bigint milestone_id FK
+        text name_de
+        text name_en
+        boolean enabled
+        integer sort_order
+        timestamptz updated_at
+        timestamptz created_at
+    }
+    milestones {
+        bigint id PK
+        text key UK
+        text type
+        integer target
+        boolean badge
+        text badge_category
+        text name_de
+        text name_en
+        boolean enabled
+        integer sort_order
+        timestamptz updated_at
+        timestamptz created_at
+    }
+    cosmetic_images {
+        bigint id PK
+        bigint cosmetic_id FK
+        text content_type
+        bytea data
+        timestamptz updated_at
         timestamptz created_at
     }
     groups {
@@ -201,6 +238,9 @@ erDiagram
 | `entries` | `de.htw.kbe.entry.entity.Entry` | `EntryRepository` |
 | `xp_events` | `de.htw.kbe.gamification.entity.XpEvent` | `XpEventRepository` |
 | `badges` | `de.htw.kbe.gamification.entity.Badge` | `BadgeRepository` |
+| `milestones` | `de.htw.kbe.gamification.entity.Milestone` | `MilestoneRepository` |
+| `cosmetics` | `de.htw.kbe.gamification.entity.Cosmetic` | `CosmeticRepository` |
+| `cosmetic_images` | `de.htw.kbe.gamification.entity.CosmeticImage` | `CosmeticImageRepository` |
 
 `group_movie_proposals` bekommt seine Entity mit dem Meilenstein, der sie benutzt. Entities verlassen nie ihr Modul: Services geben nur DTOs zurück, das prüft `ArchitectureTest`.
 

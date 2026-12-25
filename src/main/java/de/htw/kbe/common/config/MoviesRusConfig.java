@@ -85,6 +85,13 @@ public interface MoviesRusConfig {
      */
     Notification notification();
 
+    /**
+     * Zugang zur Verwaltung von Meilensteinen und Cosmetics.
+     *
+     * @return Einstellungen
+     */
+    Admin admin();
+
     /** Anmeldung, Tokens und Sperren. */
     interface Auth {
 
@@ -136,6 +143,26 @@ public interface MoviesRusConfig {
          */
         @WithDefault("30")
         int refreshReuseGraceSeconds();
+    }
+
+    /**
+     * Zugang zur Verwaltung. Ohne E-Mail oder Hash ist die Anmeldung zur Verwaltung abgeschaltet.
+     */
+    interface Admin {
+
+        /**
+         * E-Mail-Adresse für die Anmeldung zur Verwaltung ({@code ADMIN_EMAIL}).
+         *
+         * @return E-Mail, falls gesetzt
+         */
+        Optional<String> email();
+
+        /**
+         * BCrypt-Hash des Passworts ({@code ADMIN_PASSWORD_HASH}); das Passwort selbst steht nirgends.
+         *
+         * @return Hash, falls gesetzt
+         */
+        Optional<String> passwordHash();
     }
 
     /** Zugang zu TMDB; die Basis-URL steht unter {@code quarkus.rest-client.tmdb.url}. */

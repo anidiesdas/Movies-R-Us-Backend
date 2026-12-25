@@ -93,7 +93,7 @@ public class EntryService {
     @Transactional
     public List<WatchedMovie> watchedMovies(long userId) {
         return entries.findByUser(userId, EntryStatus.WATCHED).list().stream()
-                .map(entry -> new WatchedMovie(entry.getTmdbId(), entry.getWatchedOn()))
+                .map(entry -> new WatchedMovie(entry.getTmdbId(), entry.getWatchedOn(), entry.getRating() != null))
                 .toList();
     }
 

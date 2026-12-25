@@ -1,0 +1,200 @@
+package de.htw.kbe.gamification.resource;
+
+import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.endsWith;
+import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.nullValue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import de.htw.kbe.support.AdminAccount;
+import de.htw.kbe.support.TestAccounts;
+import io.quarkus.test.junit.QuarkusTest;
+import io.restassured.http.ContentType;
+import io.restassured.response.ValidatableResponse;
+import io.restassured.specification.RequestSpecification;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+@QuarkusTest
+class MilestoneAdminResourceTest {
+
+    private static final String MILESTONES = "/api/admin/milestones";
+    private static final String ONE = MILESTONES + "/{key}";
+    private static final String ORDER = MILESTONES + "/order";
+    private static final String FIRST = "find { it.key == 'FIRST_MOVIE' }";
+    private static final String KEY = "key";
+    private static final String KEYS = "keys";
+    private static final String TYPE = "type";
+    private static final String TARGET = "target";
+    private static final String CATEGORY = "badgeCategory";
+    private static final String NAME_DE = "nameDe";
+    private static final String NAME_EN = "nameEn";
+    private static final String ENABLED = "enabled";
+    private static final String MESSAGE = "message";
+    private static final String WATCHED = "MOVIES_WATCHED";
+    private static final String FIRST_MOVIE = "FIRST_MOVIE";
+    private static final AtomicInteger COUNTER = new AtomicInteger();
+
+    private String admin;
+
+    @BeforeEach
+    void setUp() {
+        admin = AdminAccount.accessToken();
+    }
+
+    @Test
+    void list_seededMilestones_includeBadgesAndLevelRewards() {
+        as(admin).when().get(MILESTONES)
+                .then().statusCode(200)
+                .body(FIRST + ".type", equalTo(WATCHED))
+                .body(FIRST + ".badgeCategory", equalTo("MOVIES"))
+                .body(FIRST + ".rewards", hasItem("hand_ticket_stub"))
+                .body("find { it.key == 'LEVEL_5' }.type", equalTo("LEVEL_REACHED"))
+                .body("find { it.key == 'LEVEL_5' }.badgeCategory", nullValue())
+                .body("find { it.key == 'FIRST_QUIZ_WIN' }.available", equalTo(false));
+    }
+
+    @Test
+    void create_newMilestone_returnsCreatedAtTheEnd() {
+        String key = uniqueKey();
+
+        create(milestone(key, null)).statusCode(201)
+                .header("Location", endsWith(MILESTONES + "/" + key))
+                .body(KEY, equalTo(key))
+                .body(TARGET, equalTo(3))
+                .body("reachedBy", equalTo(0));
+
+        List<String> keys = as(admin).when().get(MILESTONES).then().extract().path("key");
+        assertEquals(key, keys.get(keys.size() - 1));
+    }
+
+    @Test
+    void create_existingKey_returnsConflict() {
+        create(milestone(FIRST_MOVIE, null)).statusCode(409);
+    }
+
+    @Test
+    void create_badgeWithoutNames_isRejected() {
+        Map<String, Object> body = milestone(uniqueKey(), "MOMENTS");
+        body.remove(NAME_EN);
+
+        create(body).statusCode(400)
+                .body(MESSAGE, equalTo("Ein Abzeichen braucht einen deutschen und einen englischen Namen."));
+    }
+
+    @Test
+    void create_invalidKeyOrTarget_isRejected() {
+        create(milestone("kleingeschrieben", null)).statusCode(400);
+        Map<String, Object> body = milestone(uniqueKey(), null);
+        body.put(TARGET, 0);
+        create(body).statusCode(400);
+    }
+
+    @Test
+    void create_withoutToken_isUnauthorized() {
+        given().contentType(ContentType.JSON).body(milestone(uniqueKey(), null))
+                .when().post(MILESTONES).then().statusCode(401);
+    }
+
+    @Test
+    void update_changesRuleTargetAndBadge() {
+        String key = uniqueKey();
+        create(milestone(key, null)).statusCode(201);
+        Map<String, Object> body = milestone(key, "VARIETY");
+        body.remove(KEY);
+        body.put(TYPE, "GENRES_WATCHED");
+        body.put(TARGET, 15);
+        body.put(ENABLED, false);
+
+        as(admin).contentType(ContentType.JSON).body(body).when().put(ONE, key)
+                .then().statusCode(200)
+                .body(TYPE, equalTo("GENRES_WATCHED"))
+                .body(TARGET, equalTo(15))
+                .body(CATEGORY, equalTo("VARIETY"))
+                .body(ENABLED, equalTo(false));
+    }
+
+    @Test
+    void update_unknownMilestone_returnsNotFound() {
+        Map<String, Object> body = milestone("UNBEKANNT", null);
+        body.remove(KEY);
+
+        as(admin).contentType(ContentType.JSON).body(body).when().put(ONE, "UNBEKANNT").then().statusCode(404);
+    }
+
+    @Test
+    void delete_unusedMilestone_removesIt() {
+        String key = uniqueKey();
+        create(milestone(key, null)).statusCode(201);
+
+        as(admin).when().delete(ONE, key).then().statusCode(204);
+
+        as(admin).when().get(MILESTONES).then().body("find { it.key == '" + key + "' }", nullValue());
+    }
+
+    @Test
+    void delete_milestoneWithReward_returnsConflict() {
+        as(admin).when().delete(ONE, FIRST_MOVIE).then().statusCode(409);
+    }
+
+    @Test
+    void delete_withUserToken_isForbidden() {
+        given().auth().oauth2(TestAccounts.accessToken()).when().delete(ONE, FIRST_MOVIE).then().statusCode(403);
+    }
+
+    @Test
+    void reorder_allKeys_changesOrder() {
+        List<String> original = as(admin).when().get(MILESTONES).then().extract().path(KEY);
+        List<String> reversed = new ArrayList<>(original);
+        Collections.reverse(reversed);
+
+        try {
+            List<String> result = reorder(reversed).statusCode(200).extract().path(KEY);
+            assertEquals(reversed, result);
+        } finally {
+            reorder(original).statusCode(200);
+        }
+    }
+
+    @Test
+    void reorder_missingKey_isRejected() {
+        reorder(List.of(FIRST_MOVIE)).statusCode(400)
+                .body(MESSAGE, equalTo("Bitte jeden Meilenstein genau einmal angeben."));
+    }
+
+    private ValidatableResponse reorder(List<String> keys) {
+        return as(admin).contentType(ContentType.JSON).body(Map.of(KEYS, keys)).when().put(ORDER).then();
+    }
+
+    private ValidatableResponse create(Map<String, Object> body) {
+        return as(admin).contentType(ContentType.JSON).body(body).when().post(MILESTONES).then();
+    }
+
+    /** Ausgeschaltet, damit Abzeichen aus Tests nicht in den Listen anderer Tests auftauchen. */
+    private static Map<String, Object> milestone(String key, String badgeCategory) {
+        Map<String, Object> body = new HashMap<>();
+        body.put(KEY, key);
+        body.put(TYPE, WATCHED);
+        body.put(TARGET, 3);
+        body.put(CATEGORY, badgeCategory);
+        body.put(NAME_DE, "Drei Filme");
+        body.put(NAME_EN, "Three movies");
+        body.put(ENABLED, false);
+        return body;
+    }
+
+    private static String uniqueKey() {
+        return "TEST_" + System.nanoTime() + "_" + COUNTER.incrementAndGet();
+    }
+
+    private static RequestSpecification as(String token) {
+        return given().auth().oauth2(token);
+    }
+}

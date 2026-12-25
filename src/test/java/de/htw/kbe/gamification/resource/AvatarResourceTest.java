@@ -209,10 +209,15 @@ class AvatarResourceTest {
     void cosmetics_badgeReward_namesItsBadgeAndIsLockedWithoutIt() {
         as(token).when().get(COSMETICS)
                 .then().statusCode(200)
-                .body("find { it.key == 'hand_ticket_stub' }.unlockType", equalTo("BADGE"))
-                .body("find { it.key == 'hand_ticket_stub' }.unlockBadge", equalTo("FIRST_MOVIE"))
+                .body("find { it.key == 'hand_ticket_stub' }.unlockType", equalTo("MILESTONE"))
+                .body("find { it.key == 'hand_ticket_stub' }.milestone.key", equalTo("FIRST_MOVIE"))
+                .body("find { it.key == 'hand_ticket_stub' }.milestone.type", equalTo("MOVIES_WATCHED"))
+                .body("find { it.key == 'hand_ticket_stub' }.nameDe", equalTo("Kinokarte"))
                 .body("find { it.key == 'hand_ticket_stub' }.unlocked", equalTo(false))
-                .body("find { it.key == 'hair_popcorn_bun' }.unlockBadge", nullValue());
+                .body("find { it.key == 'hair_popcorn_bun' }.milestone.key", equalTo("LEVEL_5"))
+                .body("find { it.key == 'hair_popcorn_bun' }.milestone.target", equalTo(5))
+                .body("find { it.key == 'body_1' }.milestone", nullValue())
+                .body("find { it.key == 'body_1' }.imageUrl", nullValue());
     }
 
     @Test

@@ -3,11 +3,10 @@ package de.htw.kbe.gamification.service;
 import de.htw.kbe.catalog.dto.CollectionFacts;
 import de.htw.kbe.catalog.dto.MovieFacts;
 import de.htw.kbe.entry.dto.WatchedMovie;
-import de.htw.kbe.gamification.dto.BadgeKey;
+import de.htw.kbe.gamification.dto.MilestoneType;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.Comparator;
-import java.util.EnumMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -16,18 +15,18 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * Berechnet den Fortschritt aller Abzeichen aus den gesehenen Filmen. Ohne Datenbank und ohne TMDB, damit
+ * Berechnet den Fortschritt von Meilensteinen aus Regel und Zielwert. Ohne Datenbank und ohne TMDB, damit
  * sich jede Regel einzeln testen lässt.
  */
-final class BadgeRules {
+final class MilestoneRules {
 
     private static final int DECADE = 10;
 
-    private BadgeRules() {
+    private MilestoneRules() {
     }
 
     /**
-     * Stand eines Abzeichens.
+     * Stand eines Meilensteins.
      *
      * @param progress bisheriger Stand, höchstens {@code goal}
      * @param goal     Ziel ab 1
@@ -46,37 +45,73 @@ final class BadgeRules {
     }
 
     /**
-     * Fortschritt aller Abzeichen.
+     * Kennzahlen einer Person, aus denen sich jeder Meilenstein ergibt.
+     *
+     * @param watched              Anzahl gesehener Filme
+     * @param rated                Anzahl gesehener und bewerteter Filme
+     * @param decades              Anzahl Jahrzehnte
+     * @param genres               Anzahl Genres
+     * @param bestDay              meiste Filme an einem Tag
+     * @param completedCollections Anzahl komplett gesehener Filmreihen
+     * @param bestCollection       Filmreihe, die am weitesten ist, falls es eine gibt
+     * @param level                aktuelles Level
+     */
+    record Stats(int watched, int rated, int decades, int genres, int bestDay, int completedCollections,
+            Optional<Progress> bestCollection, int level) {
+    }
+
+    /**
+     * Kennzahlen aus der Filmliste.
      *
      * @param watched     gesehene Filme
      * @param facts       Merkmale der gesehenen Filme; fehlende Filme zählen nur bei Anzahl und Marathon
      * @param collections Filmreihen, zu denen mindestens ein gesehener Film gehört
-     * @return Fortschritt je Abzeichen, in der Reihenfolge von {@link BadgeKey}
+     * @param level       aktuelles Level
+     * @return Kennzahlen
      */
-    static Map<BadgeKey, Progress> evaluate(Collection<WatchedMovie> watched, Collection<MovieFacts> facts,
-            Collection<CollectionFacts> collections) {
+    static Stats stats(Collection<WatchedMovie> watched, Collection<MovieFacts> facts,
+            Collection<CollectionFacts> collections, int level) {
         Map<Long, MovieFacts> byId = facts.stream()
                 .collect(Collectors.toMap(MovieFacts::tmdbId, Function.identity(), (first, second) -> first));
         Set<Long> watchedIds = watched.stream().map(WatchedMovie::tmdbId).collect(Collectors.toSet());
-        int count = watchedIds.size();
-
-        Map<BadgeKey, Progress> result = new EnumMap<>(BadgeKey.class);
-        for (BadgeKey key : BadgeKey.values()) {
-            result.put(key, capped(0, key.goal(), null));
-        }
-        for (BadgeKey key : new BadgeKey[] {BadgeKey.FIRST_MOVIE, BadgeKey.MOVIES_10, BadgeKey.MOVIES_50,
-                BadgeKey.MOVIES_100, BadgeKey.MOVIES_500}) {
-            result.put(key, capped(count, key.goal(), null));
-        }
-        result.put(BadgeKey.SIX_DECADES, capped(decades(watchedIds, byId), BadgeKey.SIX_DECADES.goal(), null));
-        result.put(BadgeKey.TEN_GENRES, capped(genres(watchedIds, byId), BadgeKey.TEN_GENRES.goal(), null));
-        result.put(BadgeKey.MARATHON, capped(bestDay(watched), BadgeKey.MARATHON.goal(), null));
-        bestCollection(watchedIds, collections).ifPresent(best -> result.put(BadgeKey.COLLECTION_COMPLETE, best));
-        return result;
+        Set<Long> ratedIds = watched.stream().filter(WatchedMovie::rated).map(WatchedMovie::tmdbId)
+                .collect(Collectors.toSet());
+        int completed = (int) collections.stream()
+                .filter(collection -> collection.releasedPartIds().size() >= 2)
+                .filter(collection -> watchedIds.containsAll(collection.releasedPartIds()))
+                .count();
+        return new Stats(watchedIds.size(), ratedIds.size(), decades(watchedIds, byId), genres(watchedIds, byId),
+                bestDay(watched), completed, bestCollection(watchedIds, collections), level);
     }
 
-    private static Progress capped(int progress, int goal, String detail) {
-        return new Progress(Math.min(progress, goal), goal, detail);
+    /**
+     * Fortschritt eines Meilensteins. Regeln, die es noch nicht gibt, stehen bei 0.
+     *
+     * <p>Bei „1 Filmreihe komplett gesehen“ zeigt der Fortschritt die Reihe, die am weitesten ist, mit ihrer
+     * Zahl erschienener Teile als Ziel; ab zwei Reihen zählt nur noch die Zahl kompletter Reihen.
+     *
+     * @param type   Regel
+     * @param target Zielwert ab 1
+     * @param stats  Kennzahlen der Person
+     * @return Fortschritt
+     */
+    static Progress progress(MilestoneType type, int target, Stats stats) {
+        return switch (type) {
+            case MOVIES_WATCHED -> capped(stats.watched(), target);
+            case MOVIES_RATED -> capped(stats.rated(), target);
+            case DECADES_WATCHED -> capped(stats.decades(), target);
+            case GENRES_WATCHED -> capped(stats.genres(), target);
+            case MOVIES_ON_ONE_DAY -> capped(stats.bestDay(), target);
+            case LEVEL_REACHED -> capped(stats.level(), target);
+            case COLLECTIONS_COMPLETED -> target == 1
+                    ? stats.bestCollection().orElse(capped(0, target))
+                    : capped(stats.completedCollections(), target);
+            case ONBOARDING_FINISHED, MOVIE_NIGHTS_JOINED, QUIZZES_WON -> capped(0, target);
+        };
+    }
+
+    private static Progress capped(int progress, int goal) {
+        return new Progress(Math.min(progress, goal), goal, null);
     }
 
     private static int decades(Set<Long> watchedIds, Map<Long, MovieFacts> byId) {
