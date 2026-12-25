@@ -32,6 +32,12 @@ class AvatarResourceTest {
     private static final String PROGRESS = "/api/me/progress";
     private static final String PARTS = "parts";
     private static final String HAIR = "HAIR_FRONT";
+    private static final String FACE = "face";
+    private static final String EYE_HEIGHT = "eyeHeight";
+    private static final String EYE_SPACING = "eyeSpacing";
+    private static final String EYE_SIZE = "eyeSize";
+    private static final String MOUTH_HEIGHT = "mouthHeight";
+    private static final String MOUTH_SIZE = "mouthSize";
     private static final String FRAME = "FRAME";
     private static final String MESSAGE = "message";
     private static final String XP_AWARDED = "xpAwarded";
@@ -80,6 +86,36 @@ class AvatarResourceTest {
 
         put(changed).statusCode(200).body(XP_AWARDED, equalTo(0)).body(PARTS + "." + HAIR, equalTo("hair_buzz"));
         assertEquals(25, xp());
+    }
+
+    @Test
+    void put_withoutFace_usesMiddleSteps() {
+        put(starterParts()).statusCode(200)
+                .body(face(EYE_HEIGHT), equalTo(2))
+                .body(face(EYE_SPACING), equalTo(2))
+                .body(face(EYE_SIZE), equalTo(2))
+                .body(face(MOUTH_HEIGHT), equalTo(2))
+                .body(face(MOUTH_SIZE), equalTo(2));
+    }
+
+    @Test
+    void put_faceSteps_areSavedIndependently() {
+        Map<String, Integer> face = Map.of(EYE_HEIGHT, 3, EYE_SPACING, 1, MOUTH_SIZE, 3);
+        putWithFace(face).statusCode(200);
+
+        as(token).when().get(AVATAR).then().statusCode(200)
+                .body(face(EYE_HEIGHT), equalTo(3))
+                .body(face(EYE_SPACING), equalTo(1))
+                .body(face(EYE_SIZE), equalTo(2))
+                .body(face(MOUTH_HEIGHT), equalTo(2))
+                .body(face(MOUTH_SIZE), equalTo(3));
+    }
+
+    @Test
+    void put_faceStepOutOfRange_returnsBadRequest() {
+        putWithFace(Map.of(EYE_HEIGHT, 4)).statusCode(400);
+        putWithFace(Map.of(MOUTH_SIZE, 0)).statusCode(400);
+        assertEquals(0, xp());
     }
 
     @Test
@@ -155,11 +191,11 @@ class AvatarResourceTest {
     @Test
     void cosmetics_newAccount_showsStarterSetUnlockedAndRewardsLocked() {
         List<Map<String, Object>> list = as(token).when().get(COSMETICS)
-                .then().statusCode(200).body("$", hasSize(48))
+                .then().statusCode(200).body("$", hasSize(65))
                 .extract().path("$");
 
         long unlocked = list.stream().filter(cosmetic -> Boolean.TRUE.equals(cosmetic.get("unlocked"))).count();
-        assertEquals(29, unlocked);
+        assertEquals(46, unlocked);
     }
 
     @Test
@@ -196,11 +232,21 @@ class AvatarResourceTest {
         Map<String, String> parts = new HashMap<>();
         parts.put("BACKGROUND", "background_cinema");
         parts.put("BODY", "body_female_3");
-        parts.put("FACE", "face_friendly");
+        parts.put("FACE", "eyes_dot");
+        parts.put("MOUTH", "mouth_smile");
         parts.put("OUTFIT", "outfit_hoodie");
         parts.put(HAIR, "hair_curly");
         parts.put(FRAME, "frame_simple");
         return parts;
+    }
+
+    private static String face(String setting) {
+        return FACE + "." + setting;
+    }
+
+    private ValidatableResponse putWithFace(Map<String, Integer> face) {
+        Map<String, Object> body = Map.of(PARTS, starterParts(), FACE, face);
+        return as(token).contentType(ContentType.JSON).body(body).when().put(AVATAR).then();
     }
 
     private ValidatableResponse put(Map<String, String> parts) {

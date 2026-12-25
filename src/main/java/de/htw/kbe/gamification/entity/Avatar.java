@@ -1,5 +1,6 @@
 package de.htw.kbe.gamification.entity;
 
+import de.htw.kbe.gamification.dto.AvatarFace;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -30,6 +31,21 @@ public class Avatar {
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(nullable = false, columnDefinition = "jsonb")
     private Map<String, String> parts = new HashMap<>();
+
+    @Column(name = "eye_height", nullable = false)
+    private int eyeHeight;
+
+    @Column(name = "eye_spacing", nullable = false)
+    private int eyeSpacing;
+
+    @Column(name = "eye_size", nullable = false)
+    private int eyeSize;
+
+    @Column(name = "mouth_height", nullable = false)
+    private int mouthHeight;
+
+    @Column(name = "mouth_size", nullable = false)
+    private int mouthSize;
 
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
@@ -72,6 +88,28 @@ public class Avatar {
     public void replaceParts(Map<String, String> parts, Instant updatedAt) {
         this.parts = new HashMap<>(parts);
         this.updatedAt = updatedAt;
+    }
+
+    /**
+     * Stellt Augen und Mund ein.
+     *
+     * @param face vollständige Einstellungen, je Stufe 1 bis 3
+     */
+    public void adjustFace(AvatarFace face) {
+        this.eyeHeight = face.eyeHeight();
+        this.eyeSpacing = face.eyeSpacing();
+        this.eyeSize = face.eyeSize();
+        this.mouthHeight = face.mouthHeight();
+        this.mouthSize = face.mouthSize();
+    }
+
+    /**
+     * Einstellungen von Augen und Mund.
+     *
+     * @return je Stufe 1 bis 3
+     */
+    public AvatarFace getFace() {
+        return new AvatarFace(eyeHeight, eyeSpacing, eyeSize, mouthHeight, mouthSize);
     }
 
     /**

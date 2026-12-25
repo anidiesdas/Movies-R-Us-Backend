@@ -3,6 +3,7 @@ package de.htw.kbe.gamification.service;
 import de.htw.kbe.common.InvalidInputException;
 import de.htw.kbe.common.ResourceNotFoundException;
 import de.htw.kbe.common.config.MoviesRusConfig;
+import de.htw.kbe.gamification.dto.AvatarFace;
 import de.htw.kbe.gamification.dto.AvatarRequest;
 import de.htw.kbe.gamification.dto.AvatarResponse;
 import de.htw.kbe.gamification.dto.BadgeKey;
@@ -121,6 +122,7 @@ public class AvatarService {
         });
         Avatar avatar = avatars.findByUser(userId).orElseGet(() -> new Avatar(userId));
         avatar.replaceParts(stored, clock.instant());
+        avatar.adjustFace(AvatarFace.complete(request.face()));
         avatars.persist(avatar);
         int awarded = xp.awardOnce(userId, XpSource.AVATAR_CREATED, XP_REF, config.xp().avatarCreated());
         LOG.debugf("Saved avatar of user %d", userId);
@@ -165,6 +167,7 @@ public class AvatarService {
     private static AvatarResponse toResponse(Avatar avatar, int xpAwarded) {
         Map<CosmeticCategory, String> parts = new EnumMap<>(CosmeticCategory.class);
         avatar.getParts().forEach((category, key) -> parts.put(CosmeticCategory.valueOf(category), key));
-        return new AvatarResponse(parts, avatar.getUpdatedAt(), xpAwarded);
+        return new AvatarResponse(parts, avatar.getFace(), avatar.getUpdatedAt(),
+                xpAwarded);
     }
 }

@@ -215,7 +215,7 @@ src/main/resources/db/migration/
 ├── V8__nutzernamen.sql              users: eindeutiger username statt display_name         (umgesetzt)
 ├── V9__abzeichen.sql                badges                                                (umgesetzt)
 ├── V10__cosmetics_fuer_abzeichen.sql cosmetics.unlock_badge, ein Teil je Abzeichen         (umgesetzt)
-├── V11__avatar_ebenen.sql           Avatar in 13 Ebenen, zehn Figuren als Körper            (umgesetzt)
+├── V11__avatar_ebenen.sql           Avatar in 14 Ebenen, zehn Figuren als Körper            (umgesetzt)
 ├── V…__discovery.sql                swipes, taste_profiles, duels, duel_ratings, trailer_signals, match_sessions
 ├── V…__gamification.sql             user_cosmetics, timeline_highlights, challenges, quiz_results
 ├── V…__statistiken.sql              recaps
@@ -422,7 +422,7 @@ Fortschritt soll sich wie ein Spiel anfühlen, ohne Druck und ohne Käufe.
 - **Level:** Aus der XP-Summe ergibt sich das Level. Die Schwellen werden nach oben hin größer (siehe `CLAUDE.md`).
 - **Spielfeld:** Jedes Level ist ein Feld auf einem Spielbrett, das die Person entlangläuft. Alle 10 Level beginnt eine neue **Welt** (z. B. Kinosaal, Autokino, Filmstudio, Festival). Jedes fünfte Feld ist ein Belohnungsfeld.
 - **Timeline-Highlights:** Besondere Momente werden als Markierung an dem Feld gespeichert, auf dem die Person gerade stand, z. B. der erste Film, der 100. Film, ein neues Abzeichen, der erste Filmabend oder ein Rückblick. So zeigt das Spielfeld gleichzeitig die eigene Film-Geschichte.
-- **Avatar:** Jede Person stellt sich einen Avatar in 13 Ebenen zusammen, von hinten nach vorne: Hintergrund, Aura, Haare hinten, Körper, Gesicht, Kleidung, Hand-Item, Frisur, Gesichts-Accessoire, Kopfbedeckung, Begleiter, Rahmen und Status-Bubble. Der Körper ist eine 3D-Figur auf einem Podest, weiblich oder männlich, je in fünf Hautfarben; jede Farbvariante ist ein eigenes Teil. Pflicht sind Hintergrund, Körper, Gesicht, Kleidung und Frisur, alles andere ist freiwillig. Gespeichert wird nur die Auswahl als JSON; gezeichnet wird im Frontend. Erlaubt sind das Starter-Set und freigeschaltete Teile; gesperrte Teile lassen sich nicht speichern.
+- **Avatar:** Jede Person stellt sich einen Avatar in 14 Ebenen zusammen, von hinten nach vorne: Hintergrund, Aura, Haare hinten, Körper, Gesicht, Mund, Kleidung, Hand-Item, Frisur, Gesichts-Accessoire, Kopfbedeckung, Begleiter, Rahmen und Status-Bubble. Der Körper ist eine 3D-Figur auf einem Podest, weiblich oder männlich, je in fünf Hautfarben; jede Farbvariante ist ein eigenes Teil. Augen gibt es in zehn Formen, Münder in acht. Wie bei Spielfiguren lassen sich Höhe, Abstand und Größe der Augen und Höhe und Größe des Munds unabhängig voneinander in drei Stufen einstellen. Pflicht sind Hintergrund, Körper, Gesicht, Mund, Kleidung und Frisur, alles andere ist freiwillig. Gespeichert wird nur die Auswahl als JSON; gezeichnet wird im Frontend. Erlaubt sind das Starter-Set und freigeschaltete Teile; gesperrte Teile lassen sich nicht speichern.
 - **Cosmetics:** Zusätzliche Teile werden durch Level, Abzeichen und Challenges freigeschaltet. Das Backend prüft beim Speichern, dass nur freigeschaltete Teile verwendet werden. Ein Starter-Set ist von Anfang an frei.
 - **Sichtbarkeit:** Avatar und Level sehen auch die Mitglieder der eigenen Gruppen, z. B. in der Mitgliederliste, im Gruppen-Match und im Großbild-Modus. XP-Details und Timeline bleiben privat.
 

@@ -1,8 +1,11 @@
--- Avatar in 13 Ebenen von hinten nach vorne: Hintergrund, Aura, Haare hinten, Körper, Gesicht, Kleidung,
+-- Avatar in 14 Ebenen von hinten nach vorne: Hintergrund, Aura, Haare hinten, Körper, Augen, Mund, Kleidung,
 -- Hand-Item, Haare vorne, Gesichts-Accessoire, Kopfbedeckung, Begleiter, Rahmen, Status-Bubble.
 -- Der Körper ist eine 3D-Figur auf einem Podest, weiblich oder männlich, je in fünf Hautfarben. Farben sind
 -- keine eigenen Kategorien: Jede Farbvariante ist ein eigenes Teil. Die Kopfform (BASE) und der Hautton
--- (SKIN_TONE) entfallen, die Frisur (HAIR) teilt sich in vorne und hinten.
+-- (SKIN_TONE) entfallen, die Frisur (HAIR) teilt sich in vorne und hinten. Die Ebene Gesicht (FACE) sind
+-- Augen mit Brauen, dazu kommt der Mund (MOUTH). Wie bei einer Spielfigur stellt man Höhe, Abstand und
+-- Größe der Augen und Höhe und Größe des Munds unabhängig voneinander in drei Stufen ein: 1 tiefer, enger
+-- oder kleiner, 2 wie gezeichnet, 3 höher, weiter oder größer.
 
 -- 1. Bestehende Avatare übertragen, solange die alten Schlüssel noch gelten.
 --    Der alte Hautton wählt die nächstliegende Farbvariante der weiblichen Figur.
@@ -17,7 +20,8 @@ set parts = (parts - 'BASE' - 'SKIN_TONE' - 'HAIR' - 'ACCESSORY')
             when 'skin_6' then 'body_female_5'
             else 'body_female_3'
         end,
-        'FACE', 'face_friendly',
+        'FACE', 'eyes_dot',
+        'MOUTH', 'mouth_smile',
         'HAIR_FRONT', case parts ->> 'HAIR'
             when 'hair_long' then 'hair_side_swept'
             when 'hair_curly' then 'hair_curly'
@@ -57,10 +61,17 @@ update cosmetics set category = 'FACE_ACCESSORY', key = 'glasses_3d' where key =
 
 alter table cosmetics add constraint cosmetics_category_check
     check (category in ('BACKGROUND', 'AURA', 'HAIR_BACK', 'BODY', 'FACE', 'OUTFIT', 'HAND_ITEM', 'HAIR_FRONT',
-                        'FACE_ACCESSORY', 'HEADWEAR', 'PET', 'FRAME', 'STATUS'));
+                        'FACE_ACCESSORY', 'HEADWEAR', 'PET', 'FRAME', 'STATUS', 'MOUTH'));
+
+alter table avatars
+    add column eye_height smallint not null default 2 check (eye_height between 1 and 3),
+    add column eye_spacing smallint not null default 2 check (eye_spacing between 1 and 3),
+    add column eye_size smallint not null default 2 check (eye_size between 1 and 3),
+    add column mouth_height smallint not null default 2 check (mouth_height between 1 and 3),
+    add column mouth_size smallint not null default 2 check (mouth_size between 1 and 3);
 
 -- 3. Neues Starter-Set: zehn Figuren (weiblich und männlich in je fünf Hautfarben), Pulli mit blauer,
---    schwarzer oder grauer Jeans, hintere Haarform, Standardgesicht und eine Alltagsbrille
+--    schwarzer oder grauer Jeans, hintere Haarform, zehn Augenpaare, acht Münder und eine Alltagsbrille
 insert into cosmetics (key, category, rarity, unlock_type, unlock_value) values
     ('body_female_1', 'BODY', 'COMMON', 'STARTER', null),
     ('body_female_2', 'BODY', 'COMMON', 'STARTER', null),
@@ -76,7 +87,24 @@ insert into cosmetics (key, category, rarity, unlock_type, unlock_value) values
     ('outfit_sweater_black_jeans', 'OUTFIT', 'COMMON', 'STARTER', null),
     ('outfit_sweater_grey_jeans', 'OUTFIT', 'COMMON', 'STARTER', null),
     ('hair_back_long', 'HAIR_BACK', 'COMMON', 'STARTER', null),
-    ('face_friendly', 'FACE', 'COMMON', 'STARTER', null),
+    ('eyes_dot', 'FACE', 'COMMON', 'STARTER', null),
+    ('eyes_happy', 'FACE', 'COMMON', 'STARTER', null),
+    ('eyes_wink', 'FACE', 'COMMON', 'STARTER', null),
+    ('eyes_sparkle', 'FACE', 'COMMON', 'STARTER', null),
+    ('eyes_sleepy', 'FACE', 'COMMON', 'STARTER', null),
+    ('eyes_hearts', 'FACE', 'COMMON', 'STARTER', null),
+    ('eyes_wide', 'FACE', 'COMMON', 'STARTER', null),
+    ('eyes_worried', 'FACE', 'COMMON', 'STARTER', null),
+    ('eyes_fierce', 'FACE', 'COMMON', 'STARTER', null),
+    ('eyes_skeptical', 'FACE', 'COMMON', 'STARTER', null),
+    ('mouth_smile', 'MOUTH', 'COMMON', 'STARTER', null),
+    ('mouth_laugh', 'MOUTH', 'COMMON', 'STARTER', null),
+    ('mouth_neutral', 'MOUTH', 'COMMON', 'STARTER', null),
+    ('mouth_surprised', 'MOUTH', 'COMMON', 'STARTER', null),
+    ('mouth_smirk', 'MOUTH', 'COMMON', 'STARTER', null),
+    ('mouth_sad', 'MOUTH', 'COMMON', 'STARTER', null),
+    ('mouth_tongue', 'MOUTH', 'COMMON', 'STARTER', null),
+    ('mouth_cat', 'MOUTH', 'COMMON', 'STARTER', null),
     ('glasses_round', 'FACE_ACCESSORY', 'COMMON', 'STARTER', null);
 
 -- 4. Weitere Belohnungsfelder (Feld 15 und 25 COMMON, Feld 20 und 30 RARE), je eine neue Ebene
