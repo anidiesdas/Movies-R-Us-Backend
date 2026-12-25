@@ -1,0 +1,87 @@
+-- Avatar in 13 Ebenen von hinten nach vorne: Hintergrund, Aura, Haare hinten, Körper, Gesicht, Kleidung,
+-- Hand-Item, Haare vorne, Gesichts-Accessoire, Kopfbedeckung, Begleiter, Rahmen, Status-Bubble.
+-- Der Körper ist eine 3D-Figur auf einem Podest, weiblich oder männlich, je in fünf Hautfarben. Farben sind
+-- keine eigenen Kategorien: Jede Farbvariante ist ein eigenes Teil. Die Kopfform (BASE) und der Hautton
+-- (SKIN_TONE) entfallen, die Frisur (HAIR) teilt sich in vorne und hinten.
+
+-- 1. Bestehende Avatare übertragen, solange die alten Schlüssel noch gelten.
+--    Der alte Hautton wählt die nächstliegende Farbvariante der weiblichen Figur.
+update avatars
+set parts = (parts - 'BASE' - 'SKIN_TONE' - 'HAIR' - 'ACCESSORY')
+    || jsonb_build_object(
+        'BODY', case parts ->> 'SKIN_TONE'
+            when 'skin_1' then 'body_female_1'
+            when 'skin_2' then 'body_female_2'
+            when 'skin_4' then 'body_female_4'
+            when 'skin_5' then 'body_female_5'
+            when 'skin_6' then 'body_female_5'
+            else 'body_female_3'
+        end,
+        'FACE', 'face_friendly',
+        'HAIR_FRONT', case parts ->> 'HAIR'
+            when 'hair_long' then 'hair_side_swept'
+            when 'hair_curly' then 'hair_curly'
+            when 'hair_buzz' then 'hair_buzz'
+            when 'hair_popcorn_bun' then 'hair_popcorn_bun'
+            else 'hair_short'
+        end)
+    || case parts ->> 'HAIR'
+        when 'hair_long' then '{"HAIR_BACK": "hair_back_long"}'::jsonb
+        when 'hair_bun' then '{"HAIR_BACK": "hair_back_bun"}'::jsonb
+        when 'hair_ponytail' then '{"HAIR_BACK": "hair_back_ponytail"}'::jsonb
+        else '{}'::jsonb
+    end
+    || case parts ->> 'ACCESSORY'
+        when 'accessory_ticket_stub' then '{"HAND_ITEM": "hand_ticket_stub"}'::jsonb
+        when 'accessory_popcorn_bucket' then '{"HAND_ITEM": "hand_popcorn_bucket"}'::jsonb
+        when 'accessory_clapperboard' then '{"HAND_ITEM": "hand_clapperboard"}'::jsonb
+        when 'accessory_3d_glasses' then '{"FACE_ACCESSORY": "glasses_3d"}'::jsonb
+        else '{}'::jsonb
+    end;
+
+-- 2. Neue Kategorien
+alter table cosmetics drop constraint cosmetics_category_check;
+
+delete from cosmetics where category in ('BASE', 'SKIN_TONE');
+
+update cosmetics set category = 'HAIR_FRONT' where key in ('hair_short', 'hair_curly', 'hair_buzz', 'hair_popcorn_bun');
+update cosmetics set category = 'HAIR_FRONT', key = 'hair_side_swept' where key = 'hair_long';
+update cosmetics set category = 'HAIR_BACK', key = 'hair_back_bun' where key = 'hair_bun';
+update cosmetics set category = 'HAIR_BACK', key = 'hair_back_ponytail' where key = 'hair_ponytail';
+
+-- Abzeichen-Belohnungen auf ihre Ebene
+update cosmetics set category = 'HAND_ITEM', key = 'hand_ticket_stub' where key = 'accessory_ticket_stub';
+update cosmetics set category = 'HAND_ITEM', key = 'hand_popcorn_bucket' where key = 'accessory_popcorn_bucket';
+update cosmetics set category = 'HAND_ITEM', key = 'hand_clapperboard' where key = 'accessory_clapperboard';
+update cosmetics set category = 'FACE_ACCESSORY', key = 'glasses_3d' where key = 'accessory_3d_glasses';
+
+alter table cosmetics add constraint cosmetics_category_check
+    check (category in ('BACKGROUND', 'AURA', 'HAIR_BACK', 'BODY', 'FACE', 'OUTFIT', 'HAND_ITEM', 'HAIR_FRONT',
+                        'FACE_ACCESSORY', 'HEADWEAR', 'PET', 'FRAME', 'STATUS'));
+
+-- 3. Neues Starter-Set: zehn Figuren (weiblich und männlich in je fünf Hautfarben), Pulli mit blauer,
+--    schwarzer oder grauer Jeans, hintere Haarform, Standardgesicht und eine Alltagsbrille
+insert into cosmetics (key, category, rarity, unlock_type, unlock_value) values
+    ('body_female_1', 'BODY', 'COMMON', 'STARTER', null),
+    ('body_female_2', 'BODY', 'COMMON', 'STARTER', null),
+    ('body_female_3', 'BODY', 'COMMON', 'STARTER', null),
+    ('body_female_4', 'BODY', 'COMMON', 'STARTER', null),
+    ('body_female_5', 'BODY', 'COMMON', 'STARTER', null),
+    ('body_male_1', 'BODY', 'COMMON', 'STARTER', null),
+    ('body_male_2', 'BODY', 'COMMON', 'STARTER', null),
+    ('body_male_3', 'BODY', 'COMMON', 'STARTER', null),
+    ('body_male_4', 'BODY', 'COMMON', 'STARTER', null),
+    ('body_male_5', 'BODY', 'COMMON', 'STARTER', null),
+    ('outfit_sweater_blue_jeans', 'OUTFIT', 'COMMON', 'STARTER', null),
+    ('outfit_sweater_black_jeans', 'OUTFIT', 'COMMON', 'STARTER', null),
+    ('outfit_sweater_grey_jeans', 'OUTFIT', 'COMMON', 'STARTER', null),
+    ('hair_back_long', 'HAIR_BACK', 'COMMON', 'STARTER', null),
+    ('face_friendly', 'FACE', 'COMMON', 'STARTER', null),
+    ('glasses_round', 'FACE_ACCESSORY', 'COMMON', 'STARTER', null);
+
+-- 4. Weitere Belohnungsfelder (Feld 15 und 25 COMMON, Feld 20 und 30 RARE), je eine neue Ebene
+insert into cosmetics (key, category, rarity, unlock_type, unlock_value) values
+    ('aura_sparkle', 'AURA', 'COMMON', 'LEVEL', 15),
+    ('headwear_beanie', 'HEADWEAR', 'RARE', 'LEVEL', 20),
+    ('pet_cat', 'PET', 'COMMON', 'LEVEL', 25),
+    ('status_popcorn', 'STATUS', 'RARE', 'LEVEL', 30);

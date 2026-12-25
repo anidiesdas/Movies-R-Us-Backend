@@ -14,7 +14,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
  * @param unlocked    ob die Person das Teil benutzen darf
  */
 @Schema(description = "Cosmetic mit Freischaltstatus", example = """
-        {"key": "hair_popcorn_bun", "category": "HAIR", "rarity": "COMMON", "unlockType": "LEVEL",
+        {"key": "hair_popcorn_bun", "category": "HAIR_FRONT", "rarity": "COMMON", "unlockType": "LEVEL",
          "unlockValue": 5, "unlockBadge": null, "unlocked": false}""")
 public record CosmeticResponse(String key, CosmeticCategory category, Rarity rarity, UnlockType unlockType,
         Integer unlockValue, BadgeKey unlockBadge, boolean unlocked) {

@@ -8,11 +8,12 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
 /**
  * Avatar zusammenstellen: ein Teil je Kategorie.
  *
- * @param parts Schlüssel des Cosmetics je Kategorie; Zubehör ist freiwillig, alle anderen Kategorien sind Pflicht
+ * @param parts Schlüssel des Cosmetics je Kategorie; Pflicht sind nur die Kategorien mit
+ *              {@link CosmeticCategory#required()}
  */
 @Schema(description = "Avatar zusammenstellen", example = """
-        {"parts": {"BASE": "base_round", "SKIN_TONE": "skin_3", "HAIR": "hair_curly",
-         "OUTFIT": "outfit_hoodie", "BACKGROUND": "background_cinema", "FRAME": "frame_simple"}}""")
+        {"parts": {"BACKGROUND": "background_cinema", "BODY": "body_female_3", "FACE": "face_friendly",
+         "OUTFIT": "outfit_sweater_blue_jeans", "HAIR_FRONT": "hair_curly", "FRAME": "frame_simple"}}""")
 public record AvatarRequest(
         @NotNull(message = "Bitte wähle die Teile deines Avatars.")
         Map<@NotNull CosmeticCategory, @NotBlank(message = "Bitte wähle ein Teil.") String> parts) {

@@ -53,7 +53,7 @@ class BadgeResourceTest {
                 .body(TEN + ".goal", equalTo(10))
                 .body(TEN + ".category", equalTo("MOVIES"))
                 .body(QUIZ + ".available", equalTo(false))
-                .body(FIRST + ".reward", equalTo("accessory_ticket_stub"))
+                .body(FIRST + ".reward", equalTo("hand_ticket_stub"))
                 .body(TEN + ".reward", equalTo("outfit_usher_vest"));
     }
 

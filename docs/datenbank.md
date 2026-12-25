@@ -68,6 +68,13 @@ Die Datenbank im Dev-Modus lässt sich in der Dev UI unter `http://localhost:808
 |---|---|---|
 | `cosmetics` | neue Spalte `unlock_badge` (Schlüssel aus `BadgeKey`) und je Abzeichen ein Teil (Platzhalter, z. B. `accessory_ticket_stub` für „Erster Film“) | gesetzt genau dann, wenn `unlock_type = 'BADGE'`; eindeutig, also ein Teil je Abzeichen; frei, sobald die Person das Abzeichen in `badges` hat |
 
+### V11 – Avatar in Ebenen
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `cosmetics` | Kategorien sind jetzt die 13 Ebenen von hinten nach vorne (`BACKGROUND`, `AURA`, `HAIR_BACK`, `BODY`, `FACE`, `OUTFIT`, `HAND_ITEM`, `HAIR_FRONT`, `FACE_ACCESSORY`, `HEADWEAR`, `PET`, `FRAME`, `STATUS`); neue Starter-Teile (zehn Figuren `body_female_1` bis `_5` und `body_male_1` bis `_5`, Pulli mit blauer, schwarzer oder grauer Jeans (`outfit_sweater_blue_jeans` usw.), Standardgesicht, hintere Haarformen, runde Brille) und Level-Belohnungen auf Feld 15, 20, 25 und 30 | Farben sind keine Kategorie, jede Farbvariante ist ein eigenes Teil; Kopfformen (`base_*`) und Hauttöne (`skin_*`) entfallen; Abzeichen-Teile wechseln auf ihre Ebene und heißen danach z. B. `hand_ticket_stub` oder `glasses_3d` |
+| `avatars` | bestehende Avatare werden übertragen | bekommen die weibliche Figur in der Farbvariante, die dem alten Hautton am nächsten liegt, und das Standardgesicht; die alte Frisur wird zu Frisur und hinterer Haarform |
+
 ## ER-Diagramm
 
 ```mermaid
