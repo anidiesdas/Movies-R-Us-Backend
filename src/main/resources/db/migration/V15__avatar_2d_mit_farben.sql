@@ -116,3 +116,30 @@ update avatars set parts = parts || jsonb_build_object('NOSE', case parts ->> 'N
 where parts ->> 'NOSE' in ('nose_round', 'nose_oval');
 
 delete from cosmetics where key in ('nose_round', 'nose_oval');
+
+-- Zehn Münder im 2D-Stil in der Reihenfolge des Design-Teams: schwarze Linien, die Zunge ist rot gezeichnet.
+-- Zunge raus und Katzenmund gibt es darin nicht; Avatare damit bekommen Lachen bzw. Lächeln.
+insert into cosmetics (key, category, rarity, unlock_type, name_de, name_en, sort_order) values
+    ('mouth_wide', 'MOUTH', 'COMMON', 'STARTER', 'Breites Lächeln', 'Wide smile', 20),
+    ('mouth_wavy', 'MOUTH', 'COMMON', 'STARTER', 'Wellig', 'Wavy', 60),
+    ('mouth_dimple', 'MOUTH', 'COMMON', 'STARTER', 'Grübchen', 'Dimple', 70),
+    ('mouth_grimace', 'MOUTH', 'COMMON', 'STARTER', 'Grimasse', 'Grimace', 90);
+
+update cosmetics set sort_order = case key
+        when 'mouth_smile' then 10
+        when 'mouth_smirk' then 30
+        when 'mouth_neutral' then 40
+        when 'mouth_surprised' then 50
+        when 'mouth_laugh' then 80
+        when 'mouth_sad' then 100
+        else sort_order
+    end
+where category = 'MOUTH';
+
+update avatars set parts = parts || jsonb_build_object('MOUTH', case parts ->> 'MOUTH'
+        when 'mouth_tongue' then 'mouth_laugh'
+        else 'mouth_smile'
+    end)
+where parts ->> 'MOUTH' in ('mouth_tongue', 'mouth_cat');
+
+delete from cosmetics where key in ('mouth_tongue', 'mouth_cat');
