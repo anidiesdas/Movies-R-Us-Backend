@@ -5,17 +5,20 @@ import jakarta.validation.constraints.Min;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 /**
- * Augen und Mund wie bei einer Spielfigur einstellen: jede Einstellung unabhängig in drei Stufen, 1 tiefer, enger
- * oder kleiner, 2 wie gezeichnet, 3 höher, weiter oder größer. Fehlt eine Angabe, gilt Stufe 2.
+ * Augen, Nase und Mund wie bei einer Spielfigur einstellen: jede Einstellung unabhängig in drei Stufen, 1
+ * kleiner, tiefer oder enger, 2 wie gezeichnet, 3 größer, höher oder weiter. Fehlt eine Angabe, gilt Stufe 2.
  *
  * @param eyeHeight   Höhe der Augen
  * @param eyeSpacing  Abstand der Augen
  * @param eyeSize     Größe der Augen
+ * @param noseHeight  Höhe der Nase
+ * @param noseSize    Größe der Nase
  * @param mouthHeight Höhe des Munds
  * @param mouthSize   Größe des Munds
  */
-@Schema(description = "Augen und Mund einstellen, je Stufe 1 bis 3", example = """
-        {"eyeHeight": 2, "eyeSpacing": 3, "eyeSize": 2, "mouthHeight": 1, "mouthSize": 2}""")
+@Schema(description = "Augen, Nase und Mund einstellen, je Stufe 1 bis 3", example = """
+        {"eyeHeight": 2, "eyeSpacing": 3, "eyeSize": 2, "noseHeight": 2, "noseSize": 1, "mouthHeight": 1,
+         "mouthSize": 2}""")
 public record AvatarFace(
         @Min(value = MIN_STEP, message = STEP_MESSAGE) @Max(value = MAX_STEP, message = STEP_MESSAGE)
         Integer eyeHeight,
@@ -24,15 +27,19 @@ public record AvatarFace(
         @Min(value = MIN_STEP, message = STEP_MESSAGE) @Max(value = MAX_STEP, message = STEP_MESSAGE)
         Integer eyeSize,
         @Min(value = MIN_STEP, message = STEP_MESSAGE) @Max(value = MAX_STEP, message = STEP_MESSAGE)
+        Integer noseHeight,
+        @Min(value = MIN_STEP, message = STEP_MESSAGE) @Max(value = MAX_STEP, message = STEP_MESSAGE)
+        Integer noseSize,
+        @Min(value = MIN_STEP, message = STEP_MESSAGE) @Max(value = MAX_STEP, message = STEP_MESSAGE)
         Integer mouthHeight,
         @Min(value = MIN_STEP, message = STEP_MESSAGE) @Max(value = MAX_STEP, message = STEP_MESSAGE)
         Integer mouthSize) {
 
-    /** Stufe tiefer, enger oder kleiner. */
+    /** Stufe kleiner, tiefer oder enger. */
     public static final int MIN_STEP = 1;
-    /** Stufe höher, weiter oder größer. */
+    /** Stufe größer, höher oder weiter. */
     public static final int MAX_STEP = 3;
-    /** Stufe ohne Angabe, so wie Augen und Mund gezeichnet sind. */
+    /** Stufe ohne Angabe, so wie Augen, Nase und Mund gezeichnet sind. */
     public static final int DEFAULT_STEP = 2;
     private static final String STEP_MESSAGE = "Bitte wähle eine Stufe von 1 bis 3.";
 
@@ -44,10 +51,12 @@ public record AvatarFace(
      */
     public static AvatarFace complete(AvatarFace face) {
         if (face == null) {
-            return new AvatarFace(DEFAULT_STEP, DEFAULT_STEP, DEFAULT_STEP, DEFAULT_STEP, DEFAULT_STEP);
+            return new AvatarFace(DEFAULT_STEP, DEFAULT_STEP, DEFAULT_STEP, DEFAULT_STEP, DEFAULT_STEP, DEFAULT_STEP,
+                    DEFAULT_STEP);
         }
         return new AvatarFace(orDefault(face.eyeHeight()), orDefault(face.eyeSpacing()), orDefault(face.eyeSize()),
-                orDefault(face.mouthHeight()), orDefault(face.mouthSize()));
+                orDefault(face.noseHeight()), orDefault(face.noseSize()), orDefault(face.mouthHeight()),
+                orDefault(face.mouthSize()));
     }
 
     private static Integer orDefault(Integer step) {

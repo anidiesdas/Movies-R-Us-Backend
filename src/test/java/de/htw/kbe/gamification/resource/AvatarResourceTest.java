@@ -36,6 +36,8 @@ class AvatarResourceTest {
     private static final String EYE_HEIGHT = "eyeHeight";
     private static final String EYE_SPACING = "eyeSpacing";
     private static final String EYE_SIZE = "eyeSize";
+    private static final String NOSE_HEIGHT = "noseHeight";
+    private static final String NOSE_SIZE = "noseSize";
     private static final String MOUTH_HEIGHT = "mouthHeight";
     private static final String MOUTH_SIZE = "mouthSize";
     private static final String FRAME = "FRAME";
@@ -94,19 +96,23 @@ class AvatarResourceTest {
                 .body(face(EYE_HEIGHT), equalTo(2))
                 .body(face(EYE_SPACING), equalTo(2))
                 .body(face(EYE_SIZE), equalTo(2))
+                .body(face(NOSE_HEIGHT), equalTo(2))
+                .body(face(NOSE_SIZE), equalTo(2))
                 .body(face(MOUTH_HEIGHT), equalTo(2))
                 .body(face(MOUTH_SIZE), equalTo(2));
     }
 
     @Test
     void put_faceSteps_areSavedIndependently() {
-        Map<String, Integer> face = Map.of(EYE_HEIGHT, 3, EYE_SPACING, 1, MOUTH_SIZE, 3);
+        Map<String, Integer> face = Map.of(EYE_HEIGHT, 3, EYE_SPACING, 1, NOSE_SIZE, 1, MOUTH_SIZE, 3);
         putWithFace(face).statusCode(200);
 
         as(token).when().get(AVATAR).then().statusCode(200)
                 .body(face(EYE_HEIGHT), equalTo(3))
                 .body(face(EYE_SPACING), equalTo(1))
                 .body(face(EYE_SIZE), equalTo(2))
+                .body(face(NOSE_HEIGHT), equalTo(2))
+                .body(face(NOSE_SIZE), equalTo(1))
                 .body(face(MOUTH_HEIGHT), equalTo(2))
                 .body(face(MOUTH_SIZE), equalTo(3));
     }
@@ -115,6 +121,7 @@ class AvatarResourceTest {
     void put_faceStepOutOfRange_returnsBadRequest() {
         putWithFace(Map.of(EYE_HEIGHT, 4)).statusCode(400);
         putWithFace(Map.of(MOUTH_SIZE, 0)).statusCode(400);
+        putWithFace(Map.of(NOSE_HEIGHT, 4)).statusCode(400);
         assertEquals(0, xp());
     }
 
@@ -191,11 +198,11 @@ class AvatarResourceTest {
     @Test
     void cosmetics_newAccount_showsStarterSetUnlockedAndRewardsLocked() {
         List<Map<String, Object>> list = as(token).when().get(COSMETICS)
-                .then().statusCode(200).body("$", hasSize(61))
+                .then().statusCode(200).body("$", hasSize(68))
                 .extract().path("$");
 
         long unlocked = list.stream().filter(cosmetic -> Boolean.TRUE.equals(cosmetic.get("unlocked"))).count();
-        assertEquals(42, unlocked);
+        assertEquals(49, unlocked);
     }
 
     @Test

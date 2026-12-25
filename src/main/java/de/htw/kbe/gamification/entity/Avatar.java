@@ -41,6 +41,12 @@ public class Avatar {
     @Column(name = "eye_size", nullable = false)
     private int eyeSize;
 
+    @Column(name = "nose_height", nullable = false)
+    private int noseHeight;
+
+    @Column(name = "nose_size", nullable = false)
+    private int noseSize;
+
     @Column(name = "mouth_height", nullable = false)
     private int mouthHeight;
 
@@ -91,7 +97,7 @@ public class Avatar {
     }
 
     /**
-     * Stellt Augen und Mund ein.
+     * Stellt Augen, Nase und Mund ein.
      *
      * @param face vollständige Einstellungen, je Stufe 1 bis 3
      */
@@ -99,17 +105,19 @@ public class Avatar {
         this.eyeHeight = face.eyeHeight();
         this.eyeSpacing = face.eyeSpacing();
         this.eyeSize = face.eyeSize();
+        this.noseHeight = face.noseHeight();
+        this.noseSize = face.noseSize();
         this.mouthHeight = face.mouthHeight();
         this.mouthSize = face.mouthSize();
     }
 
     /**
-     * Einstellungen von Augen und Mund.
+     * Einstellungen von Augen, Nase und Mund.
      *
      * @return je Stufe 1 bis 3
      */
     public AvatarFace getFace() {
-        return new AvatarFace(eyeHeight, eyeSpacing, eyeSize, mouthHeight, mouthSize);
+        return new AvatarFace(eyeHeight, eyeSpacing, eyeSize, noseHeight, noseSize, mouthHeight, mouthSize);
     }
 
     /**

@@ -14,25 +14,29 @@ public enum CosmeticCategory {
     HAIR_BACK(false),
     /** Ebene 4: Körper, eine 3D-Figur auf einem Podest in mehreren Hautfarben. */
     BODY(true),
-    /** Ebene 5: Augen mit Brauen; Höhe, Abstand und Größe stellt man am Avatar ein. */
+    /** Ebene 5: Augen mit Brauen; Größe, Höhe und Abstand stellt man am Avatar ein. */
     FACE(true),
-    /** Ebene 6: Mund; Höhe und Größe stellt man am Avatar ein. */
+    /** Ebene 6: Nase im Hautton des Körpers; freiwillig. */
+    NOSE(false),
+    /** Ebene 7: Mund; Größe und Höhe stellt man am Avatar ein. */
     MOUTH(true),
-    /** Ebene 7: Kleidung. */
+    /** Ebene 8: Schuhe, unter der Kleidung gezeichnet, damit die Hose darüber fällt; freiwillig. */
+    SHOES(false),
+    /** Ebene 9: Kleidung. */
     OUTFIT(true),
-    /** Ebene 8: Gegenstand in der Hand, z. B. ein Popcorn-Eimer; freiwillig. */
+    /** Ebene 10: Gegenstand in der Hand, z. B. ein Popcorn-Eimer; freiwillig. */
     HAND_ITEM(false),
-    /** Ebene 9: Haare vor dem Kopf, also die Frisur. */
+    /** Ebene 11: Haare vor dem Kopf, also die Frisur. */
     HAIR_FRONT(true),
-    /** Ebene 10: Gesichts-Accessoire, z. B. eine Brille; freiwillig. */
+    /** Ebene 12: Gesichts-Accessoire, z. B. eine Brille; freiwillig. */
     FACE_ACCESSORY(false),
-    /** Ebene 11: Kopfbedeckung; freiwillig. */
+    /** Ebene 13: Kopfbedeckung; freiwillig. */
     HEADWEAR(false),
-    /** Ebene 12: Begleiter, z. B. eine Katze; freiwillig. */
+    /** Ebene 14: Begleiter, z. B. eine Katze; freiwillig. */
     PET(false),
-    /** Ebene 13: Rahmen um den Avatar; freiwillig. */
+    /** Ebene 15: Rahmen um den Avatar; freiwillig. */
     FRAME(false),
-    /** Ebene 14: Status-Bubble mit Emoji oder kurzem Text; freiwillig. */
+    /** Ebene 16: Status-Bubble mit Emoji oder kurzem Text; freiwillig. */
     STATUS(false);
 
     private final boolean required;
