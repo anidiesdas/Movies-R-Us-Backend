@@ -222,13 +222,14 @@ src/main/resources/db/migration/
 ├── V15__avatar_2d_mit_farben.sql    avatars: skin_tone, hair_color, eye_color; Teile ohne Farbvarianten (umgesetzt)
 ├── V16__meilensteine_aus_dem_sheet.sql milestones: hidden, Voraussetzung; groups.founded_by (umgesetzt)
 ├── V17__bewertung_in_punkten.sql    entries: rating 0 bis 10 Punkte statt Sterne         (umgesetzt)
+├── V18__cosmetics_ohne_meilensteine.sql cosmetics: Verbindung zu Meilensteinen gelöst      (umgesetzt)
 ├── V…__discovery.sql                swipes, taste_profiles, duels, duel_ratings, trailer_signals, match_sessions
 ├── V…__gamification.sql             user_cosmetics, timeline_highlights, challenges, quiz_results
 ├── V…__statistiken.sql              recaps
 └── V…__events_und_kalender.sql      events, event_rsvps, availabilities, calendar_connections, calendar_feed_tokens
 ```
 
-`V1` bis `V17` gibt es bereits; die übrigen folgen mit den jeweiligen Modulen und bekommen dann die nächste freie Nummer. Tabellen, Spalten, Schlüssel und Regeln beschreibt [`docs/datenbank.md`](docs/datenbank.md) mit einem ER-Diagramm.
+`V1` bis `V18` gibt es bereits; die übrigen folgen mit den jeweiligen Modulen und bekommen dann die nächste freie Nummer. Tabellen, Spalten, Schlüssel und Regeln beschreibt [`docs/datenbank.md`](docs/datenbank.md) mit einem ER-Diagramm.
 
 Regeln:
 
@@ -425,7 +426,7 @@ Ein Laptop oder Fernseher zeigt Gruppen-Match oder Poster-Quiz groß an; alle st
 
 ### Gamification
 
-- **Meilensteine und Abzeichen:** Ein Meilenstein ist eine Regel mit Zielwert, z. B. „100 Filme gesehen“ oder „Level 5 erreicht“. Er wird bei jedem neuen Eintrag geprüft. Mit Namen und Gruppe ist er ein Abzeichen (25 XP); jeder Meilenstein kann Avatar-Teile freischalten.
+- **Meilensteine und Abzeichen:** Ein Meilenstein ist eine Regel mit Zielwert, z. B. „100 Filme gesehen“ oder „Level 5 erreicht“. Er wird bei jedem neuen Eintrag geprüft. Mit Namen und Gruppe ist er ein Abzeichen (25 XP); jeder Meilenstein kann Avatar-Teile freischalten. Verbunden ist bisher keiner, das macht das Team später in der Verwaltung.
 - **Meilensteine aus dem Google Sheet:** Titel, Voraussetzung, Hidden und Reihenfolge der Meilensteine legt das Team in einem Google Sheet fest. Der letzte Stand liegt als `src/main/resources/gamification/meilensteine.csv` im Projekt, die Regeln dazu in `meilenstein-regeln.csv`; die Anwendung braucht also weder Internet noch einen Google-Zugang. So kommt ein neuer Stand in die App: im Sheet „Datei → Herunterladen → CSV“ wählen, `meilensteine.csv` ersetzen und die Anwendung neu starten. Titel, Hidden und Reihenfolge lassen sich frei ändern; steht bei Hidden nichts, ist der Meilenstein ausgeschaltet. Eine neue oder geänderte Voraussetzung braucht zuerst eine Zeile in `meilenstein-regeln.csv` (bei eigenen Regeln auch eine in `SpecialRules`); fehlt sie, schlägt `MilestoneSheetTest` fehl und nennt die Voraussetzung.
 - **Verwaltung:** Unter `/api/admin` pflegt das Team Meilensteine, Abzeichen und Cosmetics: anlegen, ändern, verbinden, an- und ausschalten, sortieren und Bilder hochladen. Der Zugang kommt aus `ADMIN_EMAIL` und `ADMIN_PASSWORD_HASH`; ohne diese Werte ist die Verwaltung abgeschaltet.
 - **Gruppen-Challenges:** Gemeinsame Ziele, z. B. „ein Film je Jahrzehnt“. Der Fortschritt wird aus den Einträgen der Mitglieder berechnet.
@@ -440,7 +441,7 @@ Fortschritt soll sich wie ein Spiel anfühlen, ohne Druck und ohne Käufe.
 - **Spielfeld:** Jedes Level ist ein Feld auf einem Spielbrett, das die Person entlangläuft. Alle 10 Level beginnt eine neue **Welt** (z. B. Kinosaal, Autokino, Filmstudio, Festival). Jedes fünfte Feld ist ein Belohnungsfeld.
 - **Timeline-Highlights:** Besondere Momente werden als Markierung an dem Feld gespeichert, auf dem die Person gerade stand, z. B. der erste Film, der 100. Film, ein neues Abzeichen, der erste Filmabend oder ein Rückblick. So zeigt das Spielfeld gleichzeitig die eigene Film-Geschichte.
 - **Avatar:** Jede Person stellt sich einen Avatar in 16 Ebenen zusammen, von hinten nach vorne: Hintergrund, Aura, Haare hinten, Körper, Gesicht, Nase, Mund, Schuhe, Kleidung, Hand-Item, Frisur, Gesichts-Accessoire, Kopfbedeckung, Begleiter, Rahmen und Status-Bubble. Der Avatar ist im 2D-Stil gezeichnet (dicke schwarze Linien). Der Körper ist eine einheitliche Figur; Hautfarbe (sechs Stufen) und Haarfarbe (acht Farben) wählt man getrennt, und die App färbt Körper, Nase, Frisur und Haare hinten damit ein. Jedes Teil gibt es deshalb nur einmal, nicht je Farbe. Augen gibt es in zehn Formen, Münder in acht. Wie bei Spielfiguren lassen sich Größe, Höhe und Abstand der Augen und Größe und Höhe von Nase und Mund unabhängig voneinander in drei Stufen einstellen. Pflicht sind Hintergrund, Körper, Gesicht, Mund, Kleidung und Frisur, alles andere ist freiwillig. Gespeichert werden nur die Auswahl als JSON und die beiden Farben; gezeichnet und gefärbt wird im Frontend. Erlaubt sind das Starter-Set und freigeschaltete Teile; gesperrte Teile lassen sich nicht speichern.
-- **Cosmetics:** Zusätzliche Teile werden durch Meilensteine (z. B. Level oder Abzeichen) und Challenges freigeschaltet. Das Backend prüft beim Speichern, dass nur freigeschaltete Teile verwendet werden. Ein Starter-Set ist von Anfang an frei.
+- **Cosmetics:** Zusätzliche Teile werden später durch Meilensteine (z. B. Level oder Abzeichen) und Challenges freigeschaltet. Das Backend prüft beim Speichern, dass nur freigeschaltete Teile verwendet werden. Ein Starter-Set ist von Anfang an frei; Teile, die noch mit keinem Meilenstein verbunden sind, bleiben gesperrt.
 - **Sichtbarkeit:** Avatar und Level sehen auch die Mitglieder der eigenen Gruppen, z. B. in der Mitgliederliste, im Gruppen-Match und im Großbild-Modus. XP-Details und Timeline bleiben privat.
 
 ### Filmabende und gemeinsame Termine

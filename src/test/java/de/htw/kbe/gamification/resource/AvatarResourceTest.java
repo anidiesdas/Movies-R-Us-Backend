@@ -7,8 +7,6 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import de.htw.kbe.gamification.dto.XpSource;
-import de.htw.kbe.gamification.service.XpService;
 import de.htw.kbe.support.TestAccounts;
 import de.htw.kbe.support.TmdbWireMock;
 import io.quarkus.test.common.TestResourceScope;
@@ -17,7 +15,6 @@ import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import io.restassured.response.ValidatableResponse;
 import io.restassured.specification.RequestSpecification;
-import jakarta.inject.Inject;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -59,9 +56,6 @@ class AvatarResourceTest {
     private static final String SKIN_4 = "SKIN_4";
     private static final String TEAL = "TEAL";
     private static final String BODY = "body_base";
-
-    @Inject
-    XpService xpService;
 
     private String token;
 
@@ -307,16 +301,6 @@ class AvatarResourceTest {
     }
 
     @Test
-    void put_levelRewardAfterReachingLevel_isAllowed() {
-        long userId = as(token).when().get("/api/me").then().statusCode(200).extract().<Integer>path("id");
-        xpService.awardOnce(userId, XpSource.ENTRY_WATCHED, "test", 1000);
-        Map<String, String> parts = starterParts();
-        parts.put(HAIR, POPCORN_BUN);
-
-        put(parts).statusCode(200).body(PARTS + "." + HAIR, equalTo(POPCORN_BUN));
-    }
-
-    @Test
     void cosmetics_newAccount_showsStarterSetUnlockedAndRewardsLocked() {
         List<Map<String, Object>> list = as(token).when().get(COSMETICS)
                 .then().statusCode(200).body("$", hasSize(66))
@@ -327,38 +311,24 @@ class AvatarResourceTest {
     }
 
     @Test
-    void cosmetics_badgeReward_namesItsBadgeAndIsLockedWithoutIt() {
+    void cosmetics_rewardWithoutMilestone_isListedAsLocked() {
         as(token).when().get(COSMETICS)
                 .then().statusCode(200)
+                .body("milestone.findAll { it != null }", hasSize(0))
                 .body("find { it.key == 'hand_ticket_stub' }.unlockType", equalTo("MILESTONE"))
-                .body("find { it.key == 'hand_ticket_stub' }.milestone.key", equalTo("FIRST_MOVIE"))
-                .body("find { it.key == 'hand_ticket_stub' }.milestone.type", equalTo("MOVIES_WATCHED"))
                 .body("find { it.key == 'hand_ticket_stub' }.nameDe", equalTo("Kinokarte"))
                 .body("find { it.key == 'hand_ticket_stub' }.unlocked", equalTo(false))
-                .body("find { it.key == 'hair_popcorn_bun' }.milestone.key", equalTo("LEVEL_5"))
-                .body("find { it.key == 'hair_popcorn_bun' }.milestone.target", equalTo(5))
-                .body("find { it.key == 'body_base' }.milestone", nullValue())
                 .body("find { it.key == 'body_base' }.imageUrl", nullValue());
     }
 
     @Test
-    void put_badgeRewardWithoutBadge_isRejected() {
-        Map<String, String> parts = starterParts();
-        parts.put(HAND_ITEM, TICKET_STUB);
-
-        put(parts).statusCode(400).body(MESSAGE, equalTo(LOCKED));
-    }
-
-    @Test
-    void put_badgeRewardAfterEarningBadge_isAllowed() {
+    void put_rewardWithoutMilestoneAfterWatching_isStillLocked() {
         as(token).contentType(ContentType.JSON).body(Map.of("tmdbId", TmdbWireMock.MOVIE_ID, "status", "WATCHED"))
                 .when().post("/api/me/entries").then().statusCode(201);
         Map<String, String> parts = starterParts();
         parts.put(HAND_ITEM, TICKET_STUB);
 
-        put(parts).statusCode(200).body(PARTS + "." + HAND_ITEM, equalTo(TICKET_STUB));
-        as(token).when().get(COSMETICS)
-                .then().statusCode(200).body("find { it.key == 'hand_ticket_stub' }.unlocked", equalTo(true));
+        put(parts).statusCode(400).body(MESSAGE, equalTo(LOCKED));
     }
 
     private Map<String, String> starterParts() {

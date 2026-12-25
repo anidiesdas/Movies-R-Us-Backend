@@ -9,7 +9,8 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
  * @param category   Ebene
  * @param rarity     Seltenheit
  * @param unlockType Art der Freischaltung
- * @param milestone  Meilenstein, der das Teil freischaltet; sonst {@code null}
+ * @param milestone  Meilenstein, der das Teil freischaltet; {@code null} auch, wenn er versteckt oder noch
+ *                   keiner verbunden ist
  * @param nameDe     deutscher Name
  * @param nameEn     englischer Name
  * @param imageUrl   Pfad zum hochgeladenen Bild oder {@code null}, dann zeichnet das Frontend selbst

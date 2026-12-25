@@ -120,3 +120,9 @@ Die Datenbank im Dev-Modus lässt sich in der Dev UI unter `http://localhost:808
 |---|---|---|
 | `entries` | `rating` ist jetzt `numeric(3, 1)`: 0 bis 10 Punkte in halben Schritten | vorhandene Sterne werden verdoppelt; `null` heißt ohne Bewertung, 0 ist eine Bewertung |
 | `milestones`, `badges`, `xp_events` | `FIVE_STARS_10` heißt `TEN_POINTS_10`, `HALF_STAR` heißt `ZERO_POINTS` | erreichte Abzeichen und ihre XP bleiben |
+
+### V18 – Cosmetics ohne Meilensteine
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `cosmetics` | `milestone_id` ist bei allen Teilen `null`, bis das Team sie in der Verwaltung verbindet | `milestone_id` darf nur bei `unlock_type = 'MILESTONE'` gesetzt sein, muss es dort aber nicht; ohne Meilenstein ist das Teil gesperrt |

@@ -3,7 +3,6 @@ package de.htw.kbe.gamification.resource;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.equalTo;
-import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -55,7 +54,6 @@ class MilestoneAdminResourceTest {
                 .then().statusCode(200)
                 .body(FIRST + ".type", equalTo(WATCHED))
                 .body(FIRST + ".badgeCategory", equalTo("MOVIES"))
-                .body(FIRST + ".rewards", hasItem("hand_ticket_stub"))
                 .body("find { it.key == 'LEVEL_5' }.type", equalTo("LEVEL_REACHED"))
                 .body("find { it.key == 'LEVEL_5' }.badgeCategory", nullValue())
                 .body("find { it.key == 'FIRST_QUIZ_WIN' }.available", equalTo(false));
@@ -156,11 +154,6 @@ class MilestoneAdminResourceTest {
         as(admin).when().delete(ONE, key).then().statusCode(204);
 
         as(admin).when().get(MILESTONES).then().body("find { it.key == '" + key + "' }", nullValue());
-    }
-
-    @Test
-    void delete_milestoneWithReward_returnsConflict() {
-        as(admin).when().delete(ONE, FIRST_MOVIE).then().statusCode(409);
     }
 
     @Test

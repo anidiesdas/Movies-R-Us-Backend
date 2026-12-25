@@ -45,7 +45,6 @@ public class CosmeticAdminService {
     private static final String NOT_FOUND = "Dieses Teil gibt es nicht.";
     private static final String NO_IMAGE = "Für dieses Teil wurde kein Bild hochgeladen.";
     private static final String TAKEN = "Diesen Schlüssel gibt es schon.";
-    private static final String MILESTONE_MISSING = "Bitte einen Meilenstein wählen, der das Teil freischaltet.";
     private static final String MILESTONE_UNKNOWN = "Diesen Meilenstein gibt es nicht.";
     private static final String ORDER_INCOMPLETE = "Bitte jedes Teil dieser Ebene genau einmal angeben.";
     private static final String IMAGE_TOO_LARGE = "Das Bild darf höchstens 2 MB groß sein.";
@@ -95,7 +94,7 @@ public class CosmeticAdminService {
      * @param request Daten
      * @return angelegtes Teil
      * @throws ConflictException     wenn es den Schlüssel schon gibt
-     * @throws InvalidInputException wenn der Meilenstein fehlt oder unbekannt ist
+     * @throws InvalidInputException wenn es den Meilenstein nicht gibt
      */
     @Transactional
     public CosmeticAdminResponse create(CosmeticCreateRequest request) {
@@ -120,7 +119,7 @@ public class CosmeticAdminService {
      * @param request Daten
      * @return geändertes Teil
      * @throws ResourceNotFoundException wenn es das Teil nicht gibt
-     * @throws InvalidInputException     wenn der Meilenstein fehlt oder unbekannt ist
+     * @throws InvalidInputException     wenn es den Meilenstein nicht gibt
      */
     @Transactional
     public CosmeticAdminResponse update(String key, CosmeticUpdateRequest request) {
@@ -235,10 +234,7 @@ public class CosmeticAdminService {
     private void apply(Cosmetic cosmetic, Rarity rarity, UnlockType unlockType, String milestoneKey, String nameDe,
             String nameEn, boolean enabled, Instant now) {
         Milestone milestone = null;
-        if (unlockType == UnlockType.MILESTONE) {
-            if (milestoneKey == null || milestoneKey.isBlank()) {
-                throw new InvalidInputException(MILESTONE_MISSING);
-            }
+        if (unlockType == UnlockType.MILESTONE && milestoneKey != null && !milestoneKey.isBlank()) {
             milestone = milestones.findByKey(milestoneKey)
                     .orElseThrow(() -> new InvalidInputException(MILESTONE_UNKNOWN));
         }

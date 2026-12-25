@@ -73,7 +73,7 @@ class CosmeticAdminResourceTest {
         as(admin).when().get(ADMIN_COSMETICS)
                 .then().statusCode(200)
                 .body("find { it.key == 'shoes_red_sneaker' }.nameDe", equalTo("Rote Sneaker"))
-                .body("find { it.key == 'hair_popcorn_bun' }.milestoneKey", equalTo("LEVEL_5"))
+                .body("find { it.key == 'hair_popcorn_bun' }.milestoneKey", nullValue())
                 .body("find { it.key == 'body_base' }.sortOrder", equalTo(10))
                 .body("find { it.key == 'body_base' }.enabled", equalTo(true));
     }
@@ -93,6 +93,7 @@ class CosmeticAdminResourceTest {
                     .body(found + ".milestone.key", equalTo(milestone))
                     .body(found + ".nameEn", equalTo("Test item"))
                     .body(found + ".unlocked", equalTo(false));
+            as(admin).when().delete(MILESTONES + "/" + milestone).then().statusCode(409);
 
             as(user).contentType(ContentType.JSON)
                     .body(Map.of("tmdbId", TmdbWireMock.MOVIE_ID, "status", "WATCHED"))
@@ -128,9 +129,10 @@ class CosmeticAdminResourceTest {
     }
 
     @Test
-    void create_milestonePartWithoutMilestone_isRejected() {
-        create(cosmetic(uniqueKey(), null, false)).statusCode(400)
-                .body(MESSAGE, equalTo("Bitte einen Meilenstein wählen, der das Teil freischaltet."));
+    void create_milestonePart_worksWithoutMilestoneButNotWithUnknownOne() {
+        create(cosmetic(uniqueKey(), null, false)).statusCode(201)
+                .body(UNLOCK_TYPE, equalTo(MILESTONE))
+                .body(MILESTONE_KEY, nullValue());
         create(cosmetic(uniqueKey(), "GIBT_ES_NICHT", false)).statusCode(400)
                 .body(MESSAGE, equalTo("Diesen Meilenstein gibt es nicht."));
     }

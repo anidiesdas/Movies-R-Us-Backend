@@ -1,7 +1,7 @@
 package de.htw.kbe.gamification.resource;
 
 import static io.restassured.RestAssured.given;
-import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
@@ -71,8 +71,7 @@ class BadgeResourceTest {
                 .body(TEN + ".type", equalTo("MOVIES_WATCHED"))
                 .body(TEN + ".nameDe", equalTo("Kleine Tüte Popcorn"))
                 .body(GENRES + ".nameEn", equalTo("One of everything, please"))
-                .body(FIRST + ".rewards", contains("hand_ticket_stub"))
-                .body(TEN + ".rewards", contains("outfit_usher_vest"));
+                .body("rewards.flatten()", empty());
     }
 
     @Test
@@ -103,7 +102,7 @@ class BadgeResourceTest {
 
     @Test
     void list_allVisibleMilestonesEarned_earnsEndCreditsWithoutHiddenOnes() {
-        long userId = as(token).when().get("/api/me").then().statusCode(200).extract().<Integer>path("id").longValue();
+        long userId = userId();
         List<String> visible = as(token).when().get(BADGES).then().statusCode(200).extract().path(KEYS);
 
         earn(userId, visible.subList(1, visible.size()));
@@ -188,6 +187,10 @@ class BadgeResourceTest {
                 .body(FIRST + EARNED, equalTo(true))
                 .body(FIRST + PROGRESS, equalTo(1))
                 .body(TEN + PROGRESS, equalTo(0));
+    }
+
+    private long userId() {
+        return as(token).when().get("/api/me").then().statusCode(200).extract().<Integer>path("id").longValue();
     }
 
     private void earn(long userId, List<String> keys) {

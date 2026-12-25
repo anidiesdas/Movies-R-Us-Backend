@@ -96,7 +96,7 @@ public class Cosmetic {
      *
      * @param rarity     Seltenheit
      * @param unlockType Art der Freischaltung
-     * @param milestone  Meilenstein bei {@link UnlockType#MILESTONE}, sonst {@code null}
+     * @param milestone  Meilenstein bei {@link UnlockType#MILESTONE} oder {@code null}
      * @param nameDe     deutscher Name
      * @param nameEn     englischer Name
      * @param enabled    ob das Teil angeboten wird

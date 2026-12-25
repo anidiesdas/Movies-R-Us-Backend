@@ -9,7 +9,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
  * @param category     Ebene
  * @param rarity       Seltenheit
  * @param unlockType   Art der Freischaltung
- * @param milestoneKey Meilenstein bei {@code MILESTONE}, sonst {@code null}
+ * @param milestoneKey Meilenstein bei {@code MILESTONE}; {@code null}, solange keiner verbunden ist
  * @param nameDe       deutscher Name
  * @param nameEn       englischer Name
  * @param enabled      ob das Teil angeboten wird
