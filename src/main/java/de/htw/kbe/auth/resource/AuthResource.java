@@ -48,7 +48,7 @@ public class AuthResource {
     /**
      * Legt ein Konto an und meldet direkt an.
      *
-     * @param request E-Mail, Passwort und Anzeigename
+     * @param request E-Mail, Passwort und Nutzername
      * @return {@code 201} mit Tokens und Profil, {@code Location} zeigt auf {@code /api/me}
      */
     @POST

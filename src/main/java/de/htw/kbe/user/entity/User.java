@@ -27,8 +27,8 @@ public class User {
     @Column(name = "password_hash", nullable = false)
     private String passwordHash;
 
-    @Column(name = "display_name", nullable = false)
-    private String displayName;
+    @Column(nullable = false)
+    private String username;
 
     @Column(nullable = false)
     private String country;
@@ -62,13 +62,13 @@ public class User {
      *
      * @param email        E-Mail-Adresse, klein geschrieben
      * @param passwordHash BCrypt-Hash des Passworts
-     * @param displayName  Anzeigename
+     * @param username     Nutzername, klein geschrieben
      * @param country      Land als ISO-3166-1-Code
      */
-    public User(String email, String passwordHash, String displayName, String country) {
+    public User(String email, String passwordHash, String username, String country) {
         this.email = email;
         this.passwordHash = passwordHash;
-        this.displayName = displayName;
+        this.username = username;
         this.country = country;
     }
 
@@ -88,12 +88,12 @@ public class User {
         this.passwordHash = passwordHash;
     }
 
-    public String getDisplayName() {
-        return displayName;
+    public String getUsername() {
+        return username;
     }
 
-    public void setDisplayName(String displayName) {
-        this.displayName = displayName;
+    public void setUsername(String username) {
+        this.username = username;
     }
 
     public String getCountry() {

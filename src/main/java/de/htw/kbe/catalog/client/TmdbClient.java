@@ -3,6 +3,7 @@ package de.htw.kbe.catalog.client;
 import de.htw.kbe.catalog.dto.TmdbCollection;
 import de.htw.kbe.catalog.dto.TmdbMovieDetails;
 import de.htw.kbe.catalog.dto.TmdbMoviePage;
+import de.htw.kbe.catalog.dto.TmdbPersonPage;
 import de.htw.kbe.catalog.dto.TmdbWatchProviders;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
@@ -34,6 +35,23 @@ public interface TmdbClient {
     @GET
     @Path("search/movie")
     TmdbMoviePage searchMovies(
+            @QueryParam("query") String query,
+            @QueryParam("language") String language,
+            @QueryParam("page") int page,
+            @QueryParam("include_adult") boolean includeAdult);
+
+    /**
+     * Sucht Personen nach Namen, z. B. aus Schauspiel oder Regie; Erwachsenen-Inhalte sind ausgeschlossen.
+     *
+     * @param query        Suchbegriff
+     * @param language     Sprache der Antwort, z. B. {@code de-DE}
+     * @param page         Seite, beginnt bei 1
+     * @param includeAdult immer {@code false}
+     * @return eine Seite mit Treffern
+     */
+    @GET
+    @Path("search/person")
+    TmdbPersonPage searchPeople(
             @QueryParam("query") String query,
             @QueryParam("language") String language,
             @QueryParam("page") int page,

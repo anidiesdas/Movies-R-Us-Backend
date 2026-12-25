@@ -63,7 +63,8 @@ public class UserResource {
      * @return geändertes Profil
      */
     @PUT
-    @Operation(summary = "Anzeigename, Land und eigene Streamingdienste ändern")
+    @Operation(summary = "Nutzername, Land und eigene Streamingdienste ändern",
+            description = "409, wenn eine andere Person den Nutzernamen schon hat.")
     public UserResponse update(@Valid @NotNull UserUpdateRequest request) {
         return users.updateProfile(currentUser.id(), request);
     }

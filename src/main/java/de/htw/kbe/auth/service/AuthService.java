@@ -36,12 +36,12 @@ public class AuthService {
     /**
      * Legt ein Konto an und meldet die Person direkt an.
      *
-     * @param request E-Mail, Passwort und Anzeigename
+     * @param request E-Mail, Passwort und Nutzername
      * @return Tokens und Profil
      */
     @Transactional
     public AuthTokenResponse register(AuthRegisterRequest request) {
-        UserResponse user = users.register(request.email(), request.password(), request.displayName());
+        UserResponse user = users.register(request.email(), request.password(), request.username());
         return toResponse(tokens.issue(user.id()), user);
     }
 

@@ -61,7 +61,7 @@ public class GroupService {
      * @param members     Mitgliedschaften
      * @param groupMovies Gruppenfilme
      * @param inviteCodes Einladungscodes
-     * @param users       Konten (für Anzeigenamen)
+     * @param users       Konten (für Nutzernamen)
      * @param catalog     Katalog (für Filme)
      * @param clock       Uhr
      */
@@ -107,7 +107,7 @@ public class GroupService {
         }
         Map<Long, List<GroupMember>> membersByGroup = members.listByGroups(groupIds).stream()
                 .collect(Collectors.groupingBy(GroupMember::getGroupId));
-        Map<Long, String> names = users.findDisplayNames(membersByGroup.values().stream()
+        Map<Long, String> names = users.findUsernames(membersByGroup.values().stream()
                 .flatMap(List::stream).map(GroupMember::getUserId).collect(Collectors.toSet()));
         Map<Long, Group> groupsById = groups.list("id in ?1", groupIds).stream()
                 .collect(Collectors.toMap(Group::getId, group -> group));
@@ -203,7 +203,7 @@ public class GroupService {
         List<GroupMovie> movies = groupMovies.listByGroup(groupId);
         Set<Long> adderIds = movies.stream().map(GroupMovie::getAddedBy).filter(Objects::nonNull)
                 .collect(Collectors.toCollection(HashSet::new));
-        Map<Long, String> names = users.findDisplayNames(adderIds);
+        Map<Long, String> names = users.findUsernames(adderIds);
         return movies.stream().map(movie -> toMovieResponse(movie, names, summaryOrNull(movie.getTmdbId())))
                 .toList();
     }
@@ -226,7 +226,7 @@ public class GroupService {
         MovieSummaryResponse summary = catalog.getSummary(tmdbId);
         GroupMovie movie = new GroupMovie(groupId, tmdbId, userId);
         groupMovies.persist(movie);
-        return toMovieResponse(movie, users.findDisplayNames(Set.of(userId)), summary);
+        return toMovieResponse(movie, users.findUsernames(Set.of(userId)), summary);
     }
 
     /**
@@ -300,7 +300,7 @@ public class GroupService {
     }
 
     private GroupResponse toResponse(Group group, long userId, List<GroupMember> groupMembers) {
-        Map<Long, String> names = users.findDisplayNames(
+        Map<Long, String> names = users.findUsernames(
                 groupMembers.stream().map(GroupMember::getUserId).collect(Collectors.toSet()));
         return toResponse(group, userId, groupMembers, names);
     }
