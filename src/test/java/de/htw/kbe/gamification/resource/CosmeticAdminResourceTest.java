@@ -56,7 +56,7 @@ class CosmeticAdminResourceTest {
     private static final String PNG_TYPE = "image/png";
     private static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n', 0, 0, 0, 13};
     private static final byte[] WEBP = {'R', 'I', 'F', 'F', 4, 0, 0, 0, 'W', 'E', 'B', 'P', 'V', 'P', '8', ' '};
-    private static final String BODY_1 = "body_1";
+    private static final String BODY = "body_base";
     private static final String FIRST_MOVIE = "FIRST_MOVIE";
     private static final String UNKNOWN = "hand_gibt_es_nicht";
     private static final AtomicInteger COUNTER = new AtomicInteger();
@@ -74,8 +74,8 @@ class CosmeticAdminResourceTest {
                 .then().statusCode(200)
                 .body("find { it.key == 'shoes_red_sneaker' }.nameDe", equalTo("Rote Sneaker"))
                 .body("find { it.key == 'hair_popcorn_bun' }.milestoneKey", equalTo("LEVEL_5"))
-                .body("find { it.key == 'body_1' }.sortOrder", equalTo(10))
-                .body("find { it.key == 'body_1' }.enabled", equalTo(true));
+                .body("find { it.key == 'body_base' }.sortOrder", equalTo(10))
+                .body("find { it.key == 'body_base' }.enabled", equalTo(true));
     }
 
     @Test
@@ -137,7 +137,7 @@ class CosmeticAdminResourceTest {
 
     @Test
     void create_existingOrInvalidKey_isRejected() {
-        create(cosmetic(BODY_1, FIRST_MOVIE, false)).statusCode(409);
+        create(cosmetic(BODY, FIRST_MOVIE, false)).statusCode(409);
         create(cosmetic("ohneunterstrich", FIRST_MOVIE, false)).statusCode(400);
     }
 
@@ -155,8 +155,8 @@ class CosmeticAdminResourceTest {
 
     @Test
     void update_starterPartWithoutToken_isUnauthorized() {
-        given().contentType(ContentType.JSON).body(cosmetic(BODY_1, null, true))
-                .when().put(ONE, BODY_1).then().statusCode(401);
+        given().contentType(ContentType.JSON).body(cosmetic(BODY, null, true))
+                .when().put(ONE, BODY).then().statusCode(401);
     }
 
     @Test
@@ -175,7 +175,7 @@ class CosmeticAdminResourceTest {
 
     @Test
     void reorder_keyFromAnotherCategory_isRejected() {
-        reorder(SHOES, List.of(BODY_1)).statusCode(400)
+        reorder(SHOES, List.of(BODY)).statusCode(400)
                 .body(MESSAGE, equalTo("Bitte jedes Teil dieser Ebene genau einmal angeben."));
     }
 
@@ -203,28 +203,29 @@ class CosmeticAdminResourceTest {
 
     @Test
     void image_notAnImageOrTooLarge_isRejected() {
-        putImage(BODY_1, "kein bild".getBytes(StandardCharsets.UTF_8)).statusCode(400)
+        putImage(BODY, "kein bild".getBytes(StandardCharsets.UTF_8)).statusCode(400)
                 .body(MESSAGE, equalTo("Bitte ein Bild als WebP oder PNG hochladen."));
         byte[] large = Arrays.copyOf(PNG, 2 * 1024 * 1024 + 1);
-        putImage(BODY_1, large).statusCode(400).body(MESSAGE, equalTo("Das Bild darf höchstens 2 MB groß sein."));
+        putImage(BODY, large).statusCode(400).body(MESSAGE, equalTo("Das Bild darf höchstens 2 MB groß sein."));
     }
 
     @Test
     void image_unknownPart_returnsNotFound() {
         putImage(UNKNOWN, PNG).statusCode(404);
-        given().when().get(PUBLIC_IMAGE, BODY_1).then().statusCode(404);
+        given().when().get(PUBLIC_IMAGE, BODY).then().statusCode(404);
     }
 
     private ValidatableResponse saveAvatar(String token, String handItem) {
         Map<String, String> parts = new HashMap<>();
         parts.put("BACKGROUND", "background_cinema");
-        parts.put("BODY", "body_3");
+        parts.put("BODY", BODY);
         parts.put("FACE", "eyes_dot");
         parts.put("MOUTH", "mouth_smile");
         parts.put("OUTFIT", "outfit_sweater_blue_jeans");
-        parts.put(HAIR_FRONT, "hair_wavy_brown");
+        parts.put(HAIR_FRONT, "hair_wavy");
         parts.put(HAND_ITEM, handItem);
-        return as(token).contentType(ContentType.JSON).body(Map.of("parts", parts)).when().put("/api/me/avatar")
+        Map<String, Object> body = Map.of("parts", parts, "skinTone", "SKIN_2", "hairColor", "BLOND");
+        return as(token).contentType(ContentType.JSON).body(body).when().put("/api/me/avatar")
                 .then();
     }
 

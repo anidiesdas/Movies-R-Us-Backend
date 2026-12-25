@@ -1,8 +1,12 @@
 package de.htw.kbe.gamification.entity;
 
 import de.htw.kbe.gamification.dto.AvatarFace;
+import de.htw.kbe.gamification.dto.HairColor;
+import de.htw.kbe.gamification.dto.SkinTone;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -15,7 +19,8 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 /**
- * Avatar einer Person: nur die Auswahl der Teile je Kategorie, gezeichnet wird im Frontend.
+ * Avatar einer Person: nur die Auswahl der Teile je Kategorie und die Haut- und Haarfarbe, gezeichnet und
+ * gefärbt wird im Frontend.
  */
 @Entity
 @Table(name = "avatars")
@@ -31,6 +36,14 @@ public class Avatar {
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(nullable = false, columnDefinition = "jsonb")
     private Map<String, String> parts = new HashMap<>();
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "skin_tone", nullable = false)
+    private SkinTone skinTone = SkinTone.SKIN_3;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "hair_color", nullable = false)
+    private HairColor hairColor = HairColor.DARK_BROWN;
 
     @Column(name = "eye_height", nullable = false)
     private int eyeHeight;
@@ -94,6 +107,35 @@ public class Avatar {
     public void replaceParts(Map<String, String> parts, Instant updatedAt) {
         this.parts = new HashMap<>(parts);
         this.updatedAt = updatedAt;
+    }
+
+    /**
+     * Wählt Haut- und Haarfarbe.
+     *
+     * @param skinTone  Hautfarbe für Körper und Nase
+     * @param hairColor Haarfarbe für Frisur und Haare hinten
+     */
+    public void color(SkinTone skinTone, HairColor hairColor) {
+        this.skinTone = skinTone;
+        this.hairColor = hairColor;
+    }
+
+    /**
+     * Hautfarbe.
+     *
+     * @return Hautfarbe für Körper und Nase
+     */
+    public SkinTone getSkinTone() {
+        return skinTone;
+    }
+
+    /**
+     * Haarfarbe.
+     *
+     * @return Haarfarbe für Frisur und Haare hinten
+     */
+    public HairColor getHairColor() {
+        return hairColor;
     }
 
     /**

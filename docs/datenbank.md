@@ -54,7 +54,7 @@ Die Datenbank im Dev-Modus lässt sich in der Dev UI unter `http://localhost:808
 |---|---|---|
 | `xp_events` | Jede Gutschrift von Erfahrungspunkten mit Quelle (`ENTRY_WATCHED`, `ENTRY_RATED`, `ENTRY_REWATCHED`) und Referenz (ID des Eintrags, beim erneuten Sehen `ID:Nummer`) | eindeutig je `user_id` + `source` + `source_ref`, so zählt jede Quelle nur einmal; `points` ≥ 0; wird ein Eintrag gelöscht, verschwinden seine Gutschriften. Summe und Level unter `/api/me/progress`. `AVATAR_CREATED` (Referenz `avatar`) gibt es einmal für den ersten Avatar |
 | `cosmetics` | Teile für den Avatar mit Kategorie, Seltenheit und Art der Freischaltung (`STARTER`, `LEVEL`, `BADGE`, `CHALLENGE`) | Seed in `V7`: Starter-Set mit 22 Teilen und erste Level-Belohnungen; `key` eindeutig; wird nur gelesen |
-| `avatars` | Auswahl der Teile je Kategorie als JSON (`parts`) | eindeutig je `user_id`; nur freigeschaltete Teile; wird mit dem Konto gelöscht |
+| `avatars` | Auswahl der Teile je Kategorie als JSON (`parts`), Hautfarbe (`skin_tone`) und Haarfarbe (`hair_color`) | eindeutig je `user_id`; nur freigeschaltete Teile; wird mit dem Konto gelöscht |
 
 ### V9 – Abzeichen
 
@@ -96,3 +96,10 @@ Die Datenbank im Dev-Modus lässt sich in der Dev UI unter `http://localhost:808
 |---|---|---|
 | `cosmetics` | neue Spalte `blocks_hair_back` (`boolean`, Standard `false`); fünf Starter-Frisuren `hair_parted_*` (Mittelscheitel mit langen Strähnen vorne) und fünf Starter-Teile `hair_back_long_*` (lange Haare hinten), jeweils in `_blond`, `_brown`, `_black`, `_red` und `_grey` | `blocks_hair_back` ist bei den kurzen Schnitten `hair_shaggy_*`, `hair_quiff_*`, `hair_swept_*` und `hair_wavy_*` gesetzt: Zu ihnen darf ein Avatar keine Haare hinten tragen; die Platzhalter `hair_back_long`, `hair_back_ponytail` und `hair_back_bun` werden ausgeschaltet |
 | `avatars` | Avatare mit kurzer Frisur verlieren ihre Haare hinten (`parts - 'HAIR_BACK'`) | |
+
+### V15 – Avatar im 2D-Stil mit Farben
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `avatars` | neue Spalten `skin_tone` (`SKIN_1` bis `SKIN_6`, Standard `SKIN_3`) und `hair_color` (`BLACK`, `DARK_BROWN`, `CHESTNUT`, `BLOND`, `GINGER`, `PINK`, `TEAL`, `SILVER`, Standard `DARK_BROWN`) | per `check` auf diese Werte begrenzt; bestehende Avatare übernehmen die Farbe aus ihrer bisherigen Figur und Frisur und bekommen die Teile ohne Farbe |
+| `cosmetics` | eine Figur `body_base`, fünf Frisuren `hair_shaggy`, `hair_quiff`, `hair_swept`, `hair_wavy` und `hair_parted` ohne Farbe; `hair_back_long` wird wieder eingeschaltet | die Teile je Farbe (`body_1` bis `body_5`, `hair_*_blond` usw., `hair_back_long_*`) werden gelöscht, ihre Bilder mit; die Studio-Hintergründe werden ausgeschaltet, Avatare damit bekommen den Kinosaal |

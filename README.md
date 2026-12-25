@@ -219,6 +219,7 @@ src/main/resources/db/migration/
 ├── V12__verwaltung.sql              milestones, cosmetic_images, cosmetics mit Namen         (umgesetzt)
 ├── V13__hintergruende_und_frisuren.sql Studio-Hintergründe und Frisuren in fünf Farben     (umgesetzt)
 ├── V14__haare_hinten.sql            Haare hinten und Mittelscheitel                          (umgesetzt)
+├── V15__avatar_2d_mit_farben.sql    avatars: skin_tone, hair_color; Teile ohne Farbvarianten (umgesetzt)
 ├── V…__discovery.sql                swipes, taste_profiles, duels, duel_ratings, trailer_signals, match_sessions
 ├── V…__gamification.sql             user_cosmetics, timeline_highlights, challenges, quiz_results
 ├── V…__statistiken.sql              recaps
@@ -316,7 +317,7 @@ Endpunkte je Modul. Umgesetzt sind bisher `auth`, `user`, `catalog` und `group` 
 | discovery | `GET` | `/api/rooms/{code}/stream` | Live-Zustand des Raums (SSE) |
 | gamification | `GET` | `/api/me/progress` | Erfahrungspunkte, Level, Welt und Feld auf dem Spielfeld |
 | gamification | `GET` | `/api/me/timeline` | Highlights der eigenen Film-Timeline mit Feld auf dem Spielfeld |
-| gamification | `GET`, `PUT` | `/api/me/avatar` | Eigenen Avatar lesen und zusammenstellen |
+| gamification | `GET`, `PUT` | `/api/me/avatar` | Eigenen Avatar lesen und zusammenstellen: Teile je Ebene, Hautfarbe (`skinTone`, `SKIN_1`–`SKIN_6`), Haarfarbe (`hairColor`) und Gesicht (`face`) |
 | gamification | `GET` | `/api/cosmetics` | Alle eingeschalteten Cosmetics nach Ebene und Reihenfolge, mit Namen, Bildpfad (`imageUrl`), Meilenstein (`milestone`) und Freischaltstatus für die angemeldete Person |
 | gamification | `GET` | `/api/cosmetics/{key}/image` | Hochgeladenes Bild eines Cosmetics (WebP oder PNG), öffentlich, mit `ETag` |
 | gamification | `GET` | `/api/me/badges` | Alle eingeschalteten Abzeichen mit Namen, Regel, Ziel, Fortschritt und Avatar-Teilen als Belohnung (`rewards`); erreichte Meilensteine werden dabei verliehen |
@@ -435,7 +436,7 @@ Fortschritt soll sich wie ein Spiel anfühlen, ohne Druck und ohne Käufe.
 - **Level:** Aus der XP-Summe ergibt sich das Level. Die Schwellen werden nach oben hin größer (siehe `CLAUDE.md`).
 - **Spielfeld:** Jedes Level ist ein Feld auf einem Spielbrett, das die Person entlangläuft. Alle 10 Level beginnt eine neue **Welt** (z. B. Kinosaal, Autokino, Filmstudio, Festival). Jedes fünfte Feld ist ein Belohnungsfeld.
 - **Timeline-Highlights:** Besondere Momente werden als Markierung an dem Feld gespeichert, auf dem die Person gerade stand, z. B. der erste Film, der 100. Film, ein neues Abzeichen, der erste Filmabend oder ein Rückblick. So zeigt das Spielfeld gleichzeitig die eigene Film-Geschichte.
-- **Avatar:** Jede Person stellt sich einen Avatar in 16 Ebenen zusammen, von hinten nach vorne: Hintergrund, Aura, Haare hinten, Körper, Gesicht, Nase, Mund, Schuhe, Kleidung, Hand-Item, Frisur, Gesichts-Accessoire, Kopfbedeckung, Begleiter, Rahmen und Status-Bubble. Der Körper ist eine 3D-Figur auf einem Podest in fünf Hautfarben; jede Farbvariante ist ein eigenes Teil. Augen gibt es in zehn Formen, Münder in acht. Wie bei Spielfiguren lassen sich Größe, Höhe und Abstand der Augen und Größe und Höhe von Nase und Mund unabhängig voneinander in drei Stufen einstellen. Pflicht sind Hintergrund, Körper, Gesicht, Mund, Kleidung und Frisur, alles andere ist freiwillig. Gespeichert wird nur die Auswahl als JSON; gezeichnet wird im Frontend. Erlaubt sind das Starter-Set und freigeschaltete Teile; gesperrte Teile lassen sich nicht speichern.
+- **Avatar:** Jede Person stellt sich einen Avatar in 16 Ebenen zusammen, von hinten nach vorne: Hintergrund, Aura, Haare hinten, Körper, Gesicht, Nase, Mund, Schuhe, Kleidung, Hand-Item, Frisur, Gesichts-Accessoire, Kopfbedeckung, Begleiter, Rahmen und Status-Bubble. Der Avatar ist im 2D-Stil gezeichnet (dicke schwarze Linien). Der Körper ist eine einheitliche Figur; Hautfarbe (sechs Stufen) und Haarfarbe (acht Farben) wählt man getrennt, und die App färbt Körper, Nase, Frisur und Haare hinten damit ein. Jedes Teil gibt es deshalb nur einmal, nicht je Farbe. Augen gibt es in zehn Formen, Münder in acht. Wie bei Spielfiguren lassen sich Größe, Höhe und Abstand der Augen und Größe und Höhe von Nase und Mund unabhängig voneinander in drei Stufen einstellen. Pflicht sind Hintergrund, Körper, Gesicht, Mund, Kleidung und Frisur, alles andere ist freiwillig. Gespeichert werden nur die Auswahl als JSON und die beiden Farben; gezeichnet und gefärbt wird im Frontend. Erlaubt sind das Starter-Set und freigeschaltete Teile; gesperrte Teile lassen sich nicht speichern.
 - **Cosmetics:** Zusätzliche Teile werden durch Meilensteine (z. B. Level oder Abzeichen) und Challenges freigeschaltet. Das Backend prüft beim Speichern, dass nur freigeschaltete Teile verwendet werden. Ein Starter-Set ist von Anfang an frei.
 - **Sichtbarkeit:** Avatar und Level sehen auch die Mitglieder der eigenen Gruppen, z. B. in der Mitgliederliste, im Gruppen-Match und im Großbild-Modus. XP-Details und Timeline bleiben privat.
 

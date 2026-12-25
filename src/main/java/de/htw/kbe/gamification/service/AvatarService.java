@@ -34,7 +34,8 @@ import org.jboss.logging.Logger;
 /**
  * Avatar zusammenstellen und Cosmetics mit Freischaltstatus.
  *
- * <p>Gespeichert wird nur die Auswahl je Kategorie. Erlaubt sind eingeschaltete Teile des Starter-Sets und
+ * <p>Gespeichert werden nur die Auswahl je Kategorie und die Haut- und Haarfarbe, mit denen die App die
+ * Teile färbt. Erlaubt sind eingeschaltete Teile des Starter-Sets und
  * Teile, die die Person mit einem Meilenstein freigeschaltet hat. Ein Teil, das das Team ausschaltet, darf
  * behalten, wer es schon trägt. Der erste gespeicherte Avatar bringt einmalig Erfahrungspunkte,
  * weil er ein Schritt im Onboarding ist.
@@ -98,7 +99,7 @@ public class AvatarService {
      * Speichert den Avatar. Der erste Avatar bringt einmalig Erfahrungspunkte.
      *
      * @param userId  angemeldete Person
-     * @param request Teile je Kategorie
+     * @param request Teile je Kategorie, Haut- und Haarfarbe
      * @return gespeicherter Avatar mit den gutgeschriebenen Punkten
      * @throws InvalidInputException wenn ein Teil fehlt, unbekannt, falsch einsortiert oder gesperrt ist oder
      *                               die Frisur keine Haare hinten zulässt
@@ -138,6 +139,7 @@ public class AvatarService {
             throw new InvalidInputException(NO_HAIR_BACK);
         }
         avatar.replaceParts(stored, clock.instant());
+        avatar.color(request.skinTone(), request.hairColor());
         avatar.adjustFace(AvatarFace.complete(request.face()));
         avatars.persist(avatar);
         int awarded = xp.awardOnce(userId, XpSource.AVATAR_CREATED, XP_REF, config.xp().avatarCreated());
@@ -205,7 +207,7 @@ public class AvatarService {
     private static AvatarResponse toResponse(Avatar avatar, int xpAwarded) {
         Map<CosmeticCategory, String> parts = new EnumMap<>(CosmeticCategory.class);
         avatar.getParts().forEach((category, key) -> parts.put(CosmeticCategory.valueOf(category), key));
-        return new AvatarResponse(parts, avatar.getFace(), avatar.getUpdatedAt(),
-                xpAwarded);
+        return new AvatarResponse(parts, avatar.getSkinTone(), avatar.getHairColor(), avatar.getFace(),
+                avatar.getUpdatedAt(), xpAwarded);
     }
 }

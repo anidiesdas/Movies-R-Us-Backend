@@ -1,0 +1,69 @@
+-- Avatar im 2D-Stil: Haut und Haare färbt die App selbst.
+--
+-- Statt eines Teils je Farbe gibt es jedes Teil nur einmal; Hautfarbe und Haarfarbe stehen am Avatar.
+-- Die Hautfarbe färbt Körper und Nase, die Haarfarbe Frisur und Haare hinten. Die Farbwerte stehen im
+-- Frontend, hier nur ihre Schlüssel: sechs Hautfarben von hell nach dunkel, acht Haarfarben.
+alter table avatars
+    add column skin_tone  varchar(20) not null default 'SKIN_3',
+    add column hair_color varchar(20) not null default 'DARK_BROWN',
+    add constraint avatars_skin_tone_check
+        check (skin_tone in ('SKIN_1', 'SKIN_2', 'SKIN_3', 'SKIN_4', 'SKIN_5', 'SKIN_6')),
+    add constraint avatars_hair_color_check
+        check (hair_color in ('BLACK', 'DARK_BROWN', 'CHESTNUT', 'BLOND', 'GINGER', 'PINK', 'TEAL', 'SILVER'));
+
+-- Farben aus den bisherigen Teilen übernehmen: Figur in fünf Hautfarben, Haare in fünf Farben
+update avatars set skin_tone = case parts ->> 'BODY'
+        when 'body_1' then 'SKIN_1'
+        when 'body_2' then 'SKIN_2'
+        when 'body_4' then 'SKIN_5'
+        when 'body_5' then 'SKIN_6'
+        else 'SKIN_3'
+    end;
+
+update avatars set hair_color = case substring(coalesce(parts ->> 'HAIR_FRONT', '') from '_([a-z]+)$')
+        when 'blond' then 'BLOND'
+        when 'brown' then 'CHESTNUT'
+        when 'black' then 'BLACK'
+        when 'red' then 'GINGER'
+        when 'grey' then 'SILVER'
+        else hair_color
+    end
+where parts ->> 'HAIR_FRONT' ~ '^hair_(shaggy|quiff|swept|wavy|parted)_(blond|brown|black|red|grey)$';
+
+-- Eine Figur statt einer je Hautfarbe
+insert into cosmetics (key, category, rarity, unlock_type, name_de, name_en, sort_order) values
+    ('body_base', 'BODY', 'COMMON', 'STARTER', 'Figur', 'Figure', 10);
+
+-- Fünf Frisuren und lange Haare hinten ohne Farbe; die kurzen Schnitte sperren weiter die Haare hinten
+insert into cosmetics (key, category, rarity, unlock_type, name_de, name_en, sort_order, blocks_hair_back) values
+    ('hair_shaggy', 'HAIR_FRONT', 'COMMON', 'STARTER', 'Strubbelig', 'Shaggy', 10, true),
+    ('hair_quiff', 'HAIR_FRONT', 'COMMON', 'STARTER', 'Tolle', 'Quiff', 20, true),
+    ('hair_swept', 'HAIR_FRONT', 'COMMON', 'STARTER', 'Seitenscheitel', 'Side-swept', 30, true),
+    ('hair_wavy', 'HAIR_FRONT', 'COMMON', 'STARTER', 'Wellen', 'Wavy', 40, true),
+    ('hair_parted', 'HAIR_FRONT', 'COMMON', 'STARTER', 'Mittelscheitel', 'Centre part', 50, false);
+
+update cosmetics set enabled = true, sort_order = 10 where key = 'hair_back_long';
+
+update avatars set parts = parts
+        || jsonb_build_object('BODY', 'body_base')
+        || case
+            when parts ->> 'HAIR_FRONT' ~ '^hair_(shaggy|quiff|swept|wavy|parted)_[a-z]+$'
+                then jsonb_build_object('HAIR_FRONT', substring(parts ->> 'HAIR_FRONT' from '^(hair_[a-z]+)_'))
+            else '{}'::jsonb
+        end
+        || case
+            when parts ->> 'HAIR_BACK' ~ '^hair_back_long_[a-z]+$'
+                then jsonb_build_object('HAIR_BACK', 'hair_back_long')
+            else '{}'::jsonb
+        end;
+
+-- Teile je Farbe gibt es nicht mehr; ihre hochgeladenen Bilder gehen mit (on delete cascade)
+delete from cosmetics
+where key ~ '^body_[1-5]$'
+   or key ~ '^hair_(shaggy|quiff|swept|wavy|parted)_(blond|brown|black|red|grey)$'
+   or key ~ '^hair_back_long_(blond|brown|black|red|grey)$';
+
+-- Die Studio-Hintergründe waren Bilder im 3D-Stil; Avatare damit bekommen den Kinosaal
+update cosmetics set enabled = false where key like 'background_studio_%';
+update avatars set parts = parts || jsonb_build_object('BACKGROUND', 'background_cinema')
+where parts ->> 'BACKGROUND' like 'background_studio_%';
