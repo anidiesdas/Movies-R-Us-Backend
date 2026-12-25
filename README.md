@@ -208,14 +208,16 @@ src/main/resources/db/migration/
 │                                    entries                                                (umgesetzt)
 ├── V3__gruppen.sql                  groups, group_members, group_movies,
 │                                    group_movie_proposals                                  (umgesetzt)
-├── V4__eintraege_mit_zeitpunkt.sql  entries: watched_at mit Datum und Uhrzeit                (umgesetzt)
-├── V5__discovery.sql                swipes, taste_profiles, duels, duel_ratings, trailer_signals, match_sessions
-├── V6__gamification.sql             xp_events, avatars, cosmetics, user_cosmetics, timeline_highlights, badges, challenges, quiz_results
-├── V7__statistiken.sql              recaps
-└── V8__events_und_kalender.sql      events, event_rsvps, availabilities, calendar_connections, calendar_feed_tokens
+├── V4__eintraege_mit_zeitpunkt.sql  entries: watched_at mit Uhrzeit (von V6 zurückgenommen)  (umgesetzt)
+├── V5__erfahrungspunkte.sql         xp_events                                              (umgesetzt)
+├── V6__eintraege_nur_datum.sql      entries: watched_on nur mit Datum                      (umgesetzt)
+├── V…__discovery.sql                swipes, taste_profiles, duels, duel_ratings, trailer_signals, match_sessions
+├── V…__gamification.sql             avatars, cosmetics, user_cosmetics, timeline_highlights, badges, challenges, quiz_results
+├── V…__statistiken.sql              recaps
+└── V…__events_und_kalender.sql      events, event_rsvps, availabilities, calendar_connections, calendar_feed_tokens
 ```
 
-`V1` bis `V4` gibt es bereits; `V5` bis `V8` folgen mit den jeweiligen Modulen. Tabellen, Spalten, Schlüssel und Regeln beschreibt [`docs/datenbank.md`](docs/datenbank.md) mit einem ER-Diagramm.
+`V1` bis `V6` gibt es bereits; die übrigen folgen mit den jeweiligen Modulen und bekommen dann die nächste freie Nummer. Tabellen, Spalten, Schlüssel und Regeln beschreibt [`docs/datenbank.md`](docs/datenbank.md) mit einem ER-Diagramm.
 
 Regeln:
 
@@ -267,8 +269,9 @@ Endpunkte je Modul. Umgesetzt sind bisher `auth`, `user`, `catalog` und `group` 
 | catalog | `GET` | `/api/collections/{id}` | Filmreihe mit allen Teilen |
 | catalog | `GET` | `/api/providers?country=` | Alle Streamingdienste eines Landes, z. B. für die Auswahl im Profil |
 | entry | `GET` | `/api/me/entries?status=&tmdbId=&page=&size=` | Eigene Einträge, neueste zuerst; mit `tmdbId` höchstens einer (zeigt in den Filmdetails, ob der Film schon in der Liste ist) |
-| entry | `POST` | `/api/me/entries` | Film eintragen (gesehen mit Datum und Uhrzeit, Watchlist, abgebrochen); schon vorhanden `409` |
+| entry | `POST` | `/api/me/entries` | Film eintragen (gesehen mit Datum, Watchlist, abgebrochen); schon vorhanden `409` |
 | entry | `GET`, `PUT`, `DELETE` | `/api/me/entries/{id}` | Eintrag lesen, ändern (mit `version`, sonst `409`) oder löschen; fremde Einträge `404` |
+| entry | `POST` | `/api/me/entries/{id}/rewatch` | Film nochmal gesehen: `rewatchCount` + 1 und 2 XP, `watchedOn` wird das letzte Schauen (mit `version`); nur bei `WATCHED` |
 | entry | `POST` | `/api/me/import?source=letterboxd\|imdb\|netflix` | CSV-Datei importieren |
 | entry | `GET` | `/api/me/export` | Eigene Daten als CSV |
 | entry | `POST` | `/api/me/scan` | Erkannte Texte aus einem Foto Filmen zuordnen |
@@ -336,7 +339,7 @@ Fehler werden über `ExceptionMapper` einheitlich als JSON zurückgegeben (Statu
 
 ### Onboarding-Swipe und Geschmacksprofil
 
-Neue Nutzer bekommen Karten mit bekannten Filmen aus vielen Genres und Jahrzehnten. Eine Karte kann auch eine ganze **Filmreihe** sein (TMDB-Collection, im Frontend mit drei Postern); ein Swipe gilt dann für alle Teile.
+Neue Nutzer bekommen Karten mit bekannten Filmen aus vielen Genres und Jahrzehnten. Eine Karte kann auch eine ganze **Filmreihe** sein (TMDB-Collection, im Frontend mit drei Postern); ein Swipe gilt dann für alle Teile. Gemeint ist die genaue Reihe, z. B. nur die Avengers-Filme und nicht das ganze MCU. Filmreihen gibt es nur hier; eine ganze Reihe auf einmal als gesehen markieren lässt sich bewusst nicht.
 
 | Geste | Bedeutung | Wirkung auf das Profil |
 |---|---|---|

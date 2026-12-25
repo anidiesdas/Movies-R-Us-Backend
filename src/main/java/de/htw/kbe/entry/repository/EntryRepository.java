@@ -13,8 +13,9 @@ import java.util.Optional;
 @ApplicationScoped
 public class EntryRepository implements PanacheRepository<Entry> {
 
-    /** Neueste zuerst: gesehene Filme nach Gesehen-Zeitpunkt, alle anderen nach Speicherzeitpunkt. */
-    private static final String NEWEST_FIRST = " order by coalesce(watchedAt, createdAt) desc, id desc";
+    /** Neueste zuerst: gesehene Filme nach Gesehen-Datum, alle anderen nach dem Tag des Speicherns. */
+    private static final String NEWEST_FIRST =
+            " order by coalesce(watchedOn, cast(createdAt as LocalDate)) desc, createdAt desc, id desc";
 
     /**
      * Einträge einer Person, neueste zuerst.

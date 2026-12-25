@@ -37,7 +37,7 @@ Die Datenbank im Dev-Modus lässt sich in der Dev UI unter `http://localhost:808
 | `movies` | Zwischenspeicher der Filmdetails von TMDB, 7 Tage gültig | `tmdb_id` eindeutig; `payload` ist die Roh-Antwort, damit bei einem Ausfall von TMDB der letzte Stand gezeigt werden kann |
 | `genres`, `keywords` | Genres und Stichwörter von TMDB | `tmdb_id` eindeutig; Grundlage für Geschmacksprofil und Statistiken |
 | `movie_genres`, `movie_keywords` | Zuordnung Film ↔ Genre bzw. Stichwort | Paar eindeutig |
-| `entries` | Filmliste einer Person (gesehen, Watchlist, abgebrochen) | eindeutig je `user_id` + `tmdb_id`; Bewertung 0,5–5 in 0,5er-Schritten und nur bei `WATCHED`; höchstens 10 Tags; `version` für Optimistic Locking; `watched_at` (`timestamptz`, seit `V4`) mit Datum und Uhrzeit, `created_at` ist der Zeitpunkt des Speicherns. Endpunkte unter `/api/me/entries` |
+| `entries` | Filmliste einer Person (gesehen, Watchlist, abgebrochen) | eindeutig je `user_id` + `tmdb_id`; Bewertung 0,5–5 in 0,5er-Schritten und nur bei `WATCHED`; höchstens 10 Tags; `version` für Optimistic Locking; `watched_on` (`date`, seit `V6` wieder ohne Uhrzeit), `created_at` ist der Zeitpunkt des Speicherns. Endpunkte unter `/api/me/entries` |
 
 ### V3 – Gruppen
 
@@ -48,12 +48,19 @@ Die Datenbank im Dev-Modus lässt sich in der Dev UI unter `http://localhost:808
 | `group_movies` | Filme, die die Gruppe zusammen gesehen hat | eindeutig je Gruppe und Film |
 | `group_movie_proposals` | Vorschläge der Mitglieder | Zustand `OPEN`, `ACCEPTED`, `REJECTED`; Endpunkte folgen in Meilenstein 5 |
 
+### V5 – Erfahrungspunkte
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `xp_events` | Jede Gutschrift von Erfahrungspunkten mit Quelle (`ENTRY_WATCHED`, `ENTRY_RATED`, `ENTRY_REWATCHED`) und Referenz (ID des Eintrags, beim erneuten Sehen `ID:Nummer`) | eindeutig je `user_id` + `source` + `source_ref`, so zählt jede Quelle nur einmal; `points` ≥ 0; wird ein Eintrag gelöscht, verschwinden seine Gutschriften. Summe und Level unter `/api/me/progress` |
+
 ## ER-Diagramm
 
 ```mermaid
 erDiagram
     users ||--o{ refresh_tokens : "hat"
     users ||--o{ entries : "führt"
+    users ||--o{ xp_events : "sammelt"
     users ||--o{ group_members : "ist"
     groups ||--o{ group_members : "hat"
     groups ||--o{ group_movies : "hat"
@@ -98,9 +105,18 @@ erDiagram
         bigint tmdb_id
         text status
         numeric rating
-        timestamptz watched_at
+        date watched_on
+        integer rewatch_count
         timestamptz created_at
         bigint version
+    }
+    xp_events {
+        bigint id PK
+        bigint user_id FK
+        text source
+        text source_ref
+        integer points
+        timestamptz created_at
     }
     groups {
         bigint id PK
@@ -136,9 +152,10 @@ erDiagram
 | `group_members` | `de.htw.kbe.group.entity.GroupMember` | `GroupMemberRepository` |
 | `group_movies` | `de.htw.kbe.group.entity.GroupMovie` | `GroupMovieRepository` |
 | `entries` | `de.htw.kbe.entry.entity.Entry` | `EntryRepository` |
+| `xp_events` | `de.htw.kbe.gamification.entity.XpEvent` | `XpEventRepository` |
 
 `group_movie_proposals` bekommt seine Entity mit dem Meilenstein, der sie benutzt. Entities verlassen nie ihr Modul: Services geben nur DTOs zurück, das prüft `ArchitectureTest`.
 
 ## Konto löschen
 
-`DELETE /api/me` prüft das Passwort und feuert dann `UserDeletionRequestedEvent`. Das Gruppenmodul tritt daraufhin aus allen Gruppen aus (mit Übergabe der Admin-Rolle). Anschließend wird die Zeile in `users` gelöscht; `refresh_tokens`, `entries` und `group_members` verschwinden per `on delete cascade`. Ein Test (`UserResourceTest.delete_withPassword_removesAllPersonalData`) prüft das direkt in der Datenbank.
+`DELETE /api/me` prüft das Passwort und feuert dann `UserDeletionRequestedEvent`. Das Gruppenmodul tritt daraufhin aus allen Gruppen aus (mit Übergabe der Admin-Rolle). Anschließend wird die Zeile in `users` gelöscht; `refresh_tokens`, `entries`, `xp_events` und `group_members` verschwinden per `on delete cascade`. Ein Test (`UserResourceTest.delete_withPassword_removesAllPersonalData`) prüft das direkt in der Datenbank.

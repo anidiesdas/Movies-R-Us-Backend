@@ -3,6 +3,7 @@ package de.htw.kbe.entry.dto;
 import de.htw.kbe.catalog.dto.MovieSummaryResponse;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
@@ -13,7 +14,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
  * @param tmdbId       TMDB-ID des Films
  * @param status       Status
  * @param rating       Sterne oder {@code null}
- * @param watchedAt    Zeitpunkt des Schauens (Datum und Uhrzeit) oder {@code null}
+ * @param watchedOn    Datum des Schauens (ohne Uhrzeit) oder {@code null}
  * @param rewatchCount wie oft der Film erneut gesehen wurde
  * @param tags         eigene Schlagwörter, klein geschrieben
  * @param version      Version für Optimistic Locking; beim Ändern mitschicken
@@ -22,7 +23,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
  * @param movie        Kurzform des Films; {@code null}, wenn TMDB gerade nicht erreichbar ist
  */
 @Schema(description = "Eintrag der eigenen Filmliste", example = """
-        {"id": 1, "tmdbId": 157336, "status": "WATCHED", "rating": 4.5, "watchedAt": "2026-12-17T20:15:00Z",
+        {"id": 1, "tmdbId": 157336, "status": "WATCHED", "rating": 4.5, "watchedOn": "2026-12-17",
          "rewatchCount": 0, "tags": ["kino"], "version": 0, "createdAt": "2026-12-17T22:41:09Z",
          "updatedAt": "2026-12-17T22:41:09Z",
          "movie": {"tmdbId": 157336, "title": "Interstellar", "originalTitle": "Interstellar", "year": 2014,
@@ -33,7 +34,7 @@ public record EntryResponse(
         long tmdbId,
         EntryStatus status,
         BigDecimal rating,
-        Instant watchedAt,
+        LocalDate watchedOn,
         int rewatchCount,
         List<String> tags,
         long version,
