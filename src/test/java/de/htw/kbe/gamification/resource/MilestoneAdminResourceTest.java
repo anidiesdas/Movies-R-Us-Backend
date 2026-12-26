@@ -65,7 +65,8 @@ class MilestoneAdminResourceTest {
                 .body(FIRST + ".type", equalTo(WATCHED))
                 .body(FIRST + ".badgeCategory", equalTo("MOVIES"))
                 .body("find { it.key == 'LEVEL_5' }.type", equalTo("LEVEL_REACHED"))
-                .body("find { it.key == 'LEVEL_5' }.badgeCategory", nullValue())
+                .body("find { it.key == 'LEVEL_5' }.badgeCategory", equalTo("MOMENTS"))
+                .body("find { it.key == 'LEVEL_11' }.badgeCategory", nullValue())
                 .body("find { it.key == 'FIRST_QUIZ_WIN' }.available", equalTo(false));
     }
 

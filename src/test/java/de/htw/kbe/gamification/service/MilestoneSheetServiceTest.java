@@ -61,7 +61,7 @@ class MilestoneSheetServiceTest {
         assertFalse(find("MOVIES_10").isEnabled());
         // Stand schon vor dem Sheet in der Datenbank, hat eine Regel, aber keine Zeile
         assertFalse(find("TEN_GENRES").isEnabled());
-        assertTrue(find("LEVEL_5").isEnabled());
+        assertTrue(find("LEVEL_11").isEnabled());
     }
 
     @Test

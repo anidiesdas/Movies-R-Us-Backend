@@ -10,7 +10,9 @@ import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import de.htw.kbe.gamification.dto.XpSource;
 import de.htw.kbe.gamification.repository.BadgeRepository;
+import de.htw.kbe.gamification.service.XpService;
 import de.htw.kbe.support.TestAccounts;
 import de.htw.kbe.support.TmdbWireMock;
 import io.quarkus.narayana.jta.QuarkusTransaction;
@@ -32,7 +34,7 @@ import org.junit.jupiter.api.Test;
 class BadgeResourceTest {
 
     private static final String BADGES = "/api/me/badges";
-    private static final int VISIBLE_BADGES = 57;
+    private static final int VISIBLE_BADGES = 61;
     private static final String ENTRIES = "/api/me/entries";
     private static final String FIRST = "find { it.key == 'FIRST_MOVIE' }";
     private static final String TEN = "find { it.key == 'MOVIES_10' }";
@@ -60,6 +62,9 @@ class BadgeResourceTest {
 
     @Inject
     BadgeRepository badges;
+
+    @Inject
+    XpService xpService;
 
     @BeforeEach
     void setUp() {
@@ -122,6 +127,22 @@ class BadgeResourceTest {
                 .then().statusCode(200)
                 .body("$", hasSize(VISIBLE_BADGES + 1))
                 .body(KEYS, hasItem(END_CREDITS));
+    }
+
+    @Test
+    void list_enoughXp_earnsLevelBadgesUpToTheOwnLevel() {
+        long userId = userId();
+        // 1000 XP sind genau Level 5
+        QuarkusTransaction.requiringNew()
+                .run(() -> xpService.awardOnce(userId, XpSource.AVATAR_CREATED, "level-test", 1000));
+
+        as(token).when().get(BADGES)
+                .then().statusCode(200)
+                .body("find { it.key == 'LEVEL_5' }.earned", equalTo(true))
+                .body("find { it.key == 'LEVEL_5' }.nameDe", equalTo("Stammplatz"))
+                .body("find { it.key == 'LEVEL_10' }.earned", equalTo(false))
+                .body("find { it.key == 'LEVEL_10' }.progress", equalTo(5))
+                .body(KEYS, not(hasItem("LEVEL_30")));
     }
 
     @Test

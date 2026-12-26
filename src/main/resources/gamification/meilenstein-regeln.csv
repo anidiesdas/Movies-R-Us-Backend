@@ -15,6 +15,13 @@ Einen Film zum zweiten Mal sehen,FIRST_REWATCH,SPECIAL,1,MOVIES,Rewind,Watch a m
 250 Filme gesehen,MOVIES_250,MOVIES_WATCHED,250,MOVIES,Popcorn machine,250 movies watched
 500 Filme gesehen,MOVIES_500,MOVIES_WATCHED,500,MOVIES,Cinema owner,500 movies watched
 1001 Filme gesehen,MOVIES_1001,MOVIES_WATCHED,1001,MOVIES,One thousand and one movies,1001 movies watched
+Level 5 erreicht,LEVEL_5,LEVEL_REACHED,5,MOMENTS,Regular seat,Level 5 reached
+Level 10 erreicht,LEVEL_10,LEVEL_REACHED,10,MOMENTS,Front row,Level 10 reached
+Level 15 erreicht,LEVEL_15,LEVEL_REACHED,15,MOMENTS,Crumbs on the back seat,Level 15 reached
+Level 20 erreicht,LEVEL_20,LEVEL_REACHED,20,MOMENTS,Headlights off,Level 20 reached
+Level 30 erreicht,LEVEL_30,LEVEL_REACHED,30,MOMENTS,Quiet on set,Level 30 reached
+Level 50 erreicht,LEVEL_50,LEVEL_REACHED,50,MOMENTS,Star on the pavement,Level 50 reached
+Level 100 erreicht,LEVEL_100,LEVEL_REACHED,100,MOMENTS,And the Oscar goes to …,Level 100 reached
 Insgesamt 24 Stunden Laufzeit gesehen,HOURS_24,SPECIAL,24,MOVIES,A day in the dark,24 hours of running time watched in total
 Insgesamt 168 Stunden Laufzeit gesehen,HOURS_168,SPECIAL,168,MOVIES,A week without daylight,168 hours of running time watched in total
 3 Filme an einem Tag gesehen,MARATHON,MOVIES_ON_ONE_DAY,3,MOMENTS,Marathon,3 movies watched on one day
