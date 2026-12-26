@@ -36,6 +36,9 @@ public class User {
     @Column(name = "streaming_services", nullable = false)
     private Integer[] streamingServices = new Integer[0];
 
+    @Column(nullable = false)
+    private String bio = "";
+
     @Column(name = "failed_logins", nullable = false)
     private int failedLogins;
 
@@ -130,5 +133,13 @@ public class User {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public String getBio() {
+        return bio;
+    }
+
+    public void setBio(String bio) {
+        this.bio = bio;
     }
 }

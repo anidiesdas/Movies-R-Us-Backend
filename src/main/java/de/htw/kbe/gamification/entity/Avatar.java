@@ -103,6 +103,10 @@ public class Avatar {
         this.userId = userId;
     }
 
+    public long getUserId() {
+        return userId;
+    }
+
     /**
      * Teile je Kategorie.
      *

@@ -22,6 +22,7 @@ import jakarta.transaction.Transactional;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
@@ -93,6 +94,21 @@ public class AvatarService {
     public AvatarResponse get(long userId) {
         Avatar avatar = avatars.findByUser(userId).orElseThrow(() -> new ResourceNotFoundException(NO_AVATAR));
         return toResponse(avatar, 0);
+    }
+
+    /**
+     * Avatare mehrerer Personen, z. B. für Profile und Freundeslisten.
+     *
+     * @param userIds Personen
+     * @return Avatar je Nutzer-ID; Personen ohne Avatar fehlen
+     */
+    @Transactional
+    public Map<Long, AvatarResponse> findAll(Collection<Long> userIds) {
+        if (userIds.isEmpty()) {
+            return Map.of();
+        }
+        return avatars.list("userId in ?1", userIds).stream()
+                .collect(Collectors.toMap(Avatar::getUserId, avatar -> toResponse(avatar, 0)));
     }
 
     /**

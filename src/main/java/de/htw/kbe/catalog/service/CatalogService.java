@@ -37,6 +37,7 @@ import java.time.format.DateTimeParseException;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -236,8 +237,24 @@ public class CatalogService {
                         movie.getTmdbId(),
                         movie.getReleaseDate() == null ? null : movie.getReleaseDate().getYear(),
                         movie.getGenres().stream().map(Genre::getTmdbId).collect(Collectors.toSet()),
-                        movie.getCollectionId()))
+                        movie.getCollectionId(),
+                        movie.getRuntime()))
                 .toList();
+    }
+
+    /**
+     * Namen gespeicherter Genres, z. B. für den Geschmack auf dem Profil.
+     *
+     * @param genreIds TMDB-IDs der Genres
+     * @return Name je TMDB-ID; unbekannte fehlen
+     */
+    @Transactional
+    public Map<Integer, String> genreNames(Collection<Integer> genreIds) {
+        if (genreIds.isEmpty()) {
+            return Map.of();
+        }
+        return genreRepository.list("tmdbId in ?1", genreIds).stream()
+                .collect(Collectors.toMap(Genre::getTmdbId, Genre::getName));
     }
 
     /**

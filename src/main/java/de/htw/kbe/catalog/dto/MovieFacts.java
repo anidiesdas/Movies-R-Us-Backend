@@ -9,6 +9,7 @@ import java.util.Set;
  * @param year         Erscheinungsjahr oder {@code null}
  * @param genreIds     TMDB-IDs der Genres
  * @param collectionId TMDB-ID der Filmreihe oder {@code null}
+ * @param runtime      Laufzeit in Minuten oder {@code null}
  */
-public record MovieFacts(long tmdbId, Integer year, Set<Integer> genreIds, Long collectionId) {
+public record MovieFacts(long tmdbId, Integer year, Set<Integer> genreIds, Long collectionId, Integer runtime) {
 }

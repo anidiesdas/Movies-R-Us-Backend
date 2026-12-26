@@ -13,6 +13,8 @@ import java.util.List;
  * @param username          Nutzername ohne @, eindeutig (Regeln wie bei der Registrierung)
  * @param country           Land als ISO-3166-1-Code
  * @param streamingServices TMDB-Provider-IDs der eigenen Streamingdienste
+ * @param bio               kurzer Text über sich fürs Profil, höchstens 300 Zeichen; ohne Angabe bleibt er, wie
+ *                          er ist
  */
 public record UserUpdateRequest(
         @NotBlank(message = AccountRules.REQUIRED_MESSAGE)
@@ -23,5 +25,7 @@ public record UserUpdateRequest(
         String country,
         @NotNull(message = AccountRules.REQUIRED_MESSAGE)
         @Size(max = 50, message = "Höchstens 50 Streamingdienste.")
-        List<@NotNull @Positive Integer> streamingServices) {
+        List<@NotNull @Positive Integer> streamingServices,
+        @Size(max = 300, message = "Die Bio darf höchstens 300 Zeichen lang sein.")
+        String bio) {
 }

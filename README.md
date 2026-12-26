@@ -46,6 +46,7 @@ Alle Funktionen sind Pflicht, außer **KI-Funktionen** und **Benachrichtigungen*
 | `catalog` | Filmsuche, Filmdetails, Filmreihen, Trailer und Streaming-Anbieter weltweit über die TMDB-API (REST Client), mit Zwischenspeicher |
 | `entry` | Persönlicher Tracker (Status, Bewertung, Datum, Tags), Import und Export, Scan-Zuordnung |
 | `group` | Gruppen, Einladungscodes, Rollen, Gruppenfilme, Filmvorschläge der Mitglieder, Wertungsmodus |
+| `social` | Profilseite wie bei Steam (Avatar, Bio, Level, Zahlen, Statistiken, Geschmack, letzte Aktivität, Watchlist, Abzeichen, Freunde), Freundschaften und Kommentare auf Profilen |
 | `stats` | Statistiken pro Person und Gruppe, Geschmackslandkarte, Geschmacks-Match, Rückblicke |
 | `discovery` | Onboarding-Swipe, Geschmacksprofil, Duelle, Trailer-Feed, Vorschläge, Gruppenvorschläge, Gruppen-Match, Räume für den Großbild-Modus |
 | `gamification` | Erfahrungspunkte, Level, Spielfeld und Timeline, Avatar und Cosmetics, Abzeichen, Gruppen-Challenges, Poster-Quiz |
@@ -181,6 +182,7 @@ src/main/java/de/htw/kbe/
 ├── catalog/         TMDB-REST-Client, Filmreihen, Trailer, Anbieter, Caching
 ├── entry/           Tracker, CSV-Import und -Export, Scan-Zuordnung
 ├── group/           Gruppen, Mitgliedschaften, Gruppenfilme, Vorschläge, Wertungsmodus
+├── social/          Profilseite, Freundschaften, Kommentare auf Profilen
 ├── stats/           Statistiken, Geschmackslandkarte, Geschmacks-Match, Rückblicke
 ├── discovery/       Swipes, Geschmacksprofil, Duelle, Trailer-Feed, Vorschläge, Match, Räume
 ├── gamification/    Level, Spielfeld, Avatar, Cosmetics, Abzeichen, Challenges, Quiz
@@ -222,6 +224,7 @@ src/main/resources/db/migration/
 ├── V15__avatar_2d_mit_farben.sql    avatars: skin_tone, hair_color, eye_color; Teile ohne Farbvarianten (umgesetzt)
 ├── V16__gespeicherte_outfits.sql    avatar_looks: gespeicherte Outfits je Person                (umgesetzt)
 ├── V17__glatze_ohne_haare_hinten.sql Frisur freiwillig, Haare hinten aus, Nasen kleiner      (umgesetzt)
+├── V18__profil_freunde_kommentare.sql users.bio, friendships, profile_comments              (umgesetzt)
 ├── V…__discovery.sql                swipes, taste_profiles, duels, duel_ratings, trailer_signals, match_sessions
 ├── V…__gamification.sql             user_cosmetics, timeline_highlights, challenges, quiz_results
 ├── V…__statistiken.sql              recaps
@@ -269,9 +272,14 @@ Endpunkte je Modul. Umgesetzt sind bisher `auth`, `user`, `catalog` und `group` 
 | auth | `POST` | `/api/auth/login` | Anmelden, JWT und Refresh-Token erhalten |
 | auth | `POST` | `/api/auth/refresh` | Neues JWT mit dem Refresh-Token |
 | auth | `POST` | `/api/auth/logout?all=` | Refresh-Token ungültig machen; mit `all=true` auf allen Geräten |
-| user | `GET`, `PUT` | `/api/me` | Profil: Nutzername, Land und eigene Streamingdienste |
+| user | `GET`, `PUT` | `/api/me` | Profil: Nutzername, Land, eigene Streamingdienste und Bio (höchstens 300 Zeichen; ohne `bio` bleibt sie, wie sie ist) |
 | user | `GET` | `/api/users/username-available?username=` | Prüfen, ob ein Nutzername frei ist (öffentlich, für die Registrierung) |
 | user | `GET` | `/api/users/search?q=` | Andere Personen nach Nutzernamen suchen (mit oder ohne `@`); bis zu 20 Treffer, Namen mit diesem Anfang zuerst; nur angemeldet, ohne E-Mail |
+| social | `GET` | `/api/users/{username}/profile` | Profil einer Person wie bei Steam: Avatar, Nutzername, Bio, Level, Zahlen, die wichtigsten Statistiken, meistgesehene Genres, zuletzt gesehene Filme, Watchlist, Abzeichen, Freunde und die eigene Beziehung (`friendship`); nur angemeldet, ohne E-Mail; unbekannt `404` |
+| social | `GET`, `POST` | `/api/users/{username}/comments` | Kommentare auf einem Profil lesen (neueste zuerst, 20 je Seite) und schreiben (1–500 Zeichen, nur Freunde und die Person selbst, sonst `403`) |
+| social | `DELETE` | `/api/users/{username}/comments/{id}` | Eigenen Kommentar oder einen auf dem eigenen Profil löschen (`204`; sonst `403`, anderes Profil `404`) |
+| social | `GET`, `POST` | `/api/me/friends` | Eigene Freunde und offene Anfragen lesen; Person per Nutzername anfragen oder ihre Anfrage annehmen (schon befreundet oder schon angefragt `409`) |
+| social | `DELETE` | `/api/me/friends/{userId}` | Freundschaft beenden, Anfrage ablehnen oder eigene zurückziehen (`204`, sonst `404`) |
 | user | `PUT` | `/api/me/password` | Passwort ändern |
 | user | `DELETE` | `/api/me` | Konto und alle eigenen Daten löschen |
 | catalog | `GET` | `/api/movies/search?q=&page=` | Filme suchen (TMDB); unter 2 Zeichen leere Seite ohne TMDB-Aufruf |
@@ -392,6 +400,10 @@ TMDB liefert mit einem Aufruf die Anbieter (Flatrate, Leihen, Kaufen) für alle 
 ### Regal- und Plakat-Scan
 
 Die Texterkennung läuft im Browser (Tesseract.js). Das Frontend schickt nur die erkannten Textzeilen an `POST /api/me/scan`. Das Backend sucht dazu passende Filme bei TMDB und gibt Kandidaten mit Trefferwahrscheinlichkeit zurück; eingetragen wird erst nach einem Tipp der Person. Mit Gemini-Schlüssel kann die Zuordnung optional verbessert werden.
+
+### Profilseite, Freunde und Kommentare
+
+Wie bei Steam hat jede Person eine Profilseite (`GET /api/users/{username}/profile`): oben Avatar, Nutzername, Bio und Level, dazu auf einen Blick, wie viele Filme die Person gesehen hat, was auf ihrer Watchlist steht, wie viele Abzeichen und Freunde sie hat. Darunter stehen die wichtigsten Statistiken (Filme in diesem Jahr, Durchschnittsbewertung, Zeit im Kino, erneut gesehen), der Geschmack als meistgesehene Genres mit Durchschnittsbewertung, die zuletzt gesehenen Filme, die neuesten Filme der Watchlist, die zuletzt erhaltenen Abzeichen und Freunde. Jede angemeldete Person darf jedes Profil sehen, die E-Mail-Adresse steht nie darin. Freundschaften beginnen als Anfrage und gelten nach dem Annehmen für beide. Kommentare schreiben nur Freunde und die Person selbst; löschen darf, wer den Kommentar geschrieben hat oder wem das Profil gehört.
 
 ### Statistiken, Geschmackslandkarte und Rückblicke
 

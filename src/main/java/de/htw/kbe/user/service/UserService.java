@@ -6,6 +6,7 @@ import de.htw.kbe.common.ResourceNotFoundException;
 import de.htw.kbe.common.UnauthenticatedException;
 import de.htw.kbe.common.config.MoviesRusConfig;
 import de.htw.kbe.user.dto.AccountRules;
+import de.htw.kbe.user.dto.UserPublicResponse;
 import de.htw.kbe.user.dto.UserResponse;
 import de.htw.kbe.user.dto.UserSummaryResponse;
 import de.htw.kbe.user.dto.UserUpdateRequest;
@@ -41,6 +42,7 @@ public class UserService {
 
     private static final Logger LOG = Logger.getLogger(UserService.class);
     private static final String NOT_FOUND = "Dieses Konto gibt es nicht.";
+    private static final String PROFILE_NOT_FOUND = "Diese Person gibt es nicht.";
     private static final int MIN_SEARCH_LENGTH = 2;
     private static final int MAX_SEARCH_RESULTS = 20;
     private static final String SEARCH_CHARACTERS = "[a-z0-9._]+";
@@ -164,6 +166,9 @@ public class UserService {
         user.setUsername(name);
         user.setCountry(request.country());
         user.setStreamingServices(request.streamingServices().stream().distinct().sorted().toArray(Integer[]::new));
+        if (request.bio() != null) {
+            user.setBio(request.bio().strip());
+        }
         return toResponse(user);
     }
 
@@ -238,6 +243,25 @@ public class UserService {
     }
 
     /**
+     * Öffentliche Angaben einer Person fürs Profil, ohne E-Mail-Adresse.
+     *
+     * @param username Nutzername, mit oder ohne @, in beliebiger Schreibweise
+     * @return Angaben der Person
+     * @throws ResourceNotFoundException wenn es den Nutzernamen nicht gibt
+     */
+    @Transactional
+    public UserPublicResponse findPublic(String username) {
+        String name = normalizeUsername(username);
+        if (name.startsWith("@")) {
+            name = name.substring(1);
+        }
+        return users.findByUsername(name)
+                .map(user -> new UserPublicResponse(user.getId(), user.getUsername(), user.getBio(),
+                        user.getCreatedAt()))
+                .orElseThrow(() -> new ResourceNotFoundException(PROFILE_NOT_FOUND));
+    }
+
+    /**
      * Nutzernamen mehrerer Personen, z. B. für Mitgliederlisten.
      *
      * @param userIds Nutzer-IDs
@@ -286,6 +310,6 @@ public class UserService {
         List<Integer> services = user.getStreamingServices() == null ? List.of()
                 : Arrays.asList(user.getStreamingServices());
         return new UserResponse(user.getId(), user.getEmail(), user.getUsername(), user.getCountry(),
-                List.copyOf(services), user.getCreatedAt());
+                List.copyOf(services), user.getBio(), user.getCreatedAt());
     }
 }

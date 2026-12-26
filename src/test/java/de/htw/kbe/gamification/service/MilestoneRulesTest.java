@@ -57,7 +57,7 @@ class MilestoneRulesTest {
     void progress_moviesFromSixDecades_reachesSixDecades() {
         int[] years = {1955, 1959, 1968, 1977, 1985, 1994, 2014};
         List<MovieFacts> facts = LongStream.range(0, years.length)
-                .mapToObj(id -> new MovieFacts(id, years[(int) id], Set.of(), null)).toList();
+                .mapToObj(id -> new MovieFacts(id, years[(int) id], Set.of(), null, null)).toList();
 
         MilestoneRules.Progress decades = progress(MilestoneType.DECADES_WATCHED, 6, movies(years.length), facts,
                 List.of(), 1);
@@ -69,7 +69,7 @@ class MilestoneRulesTest {
     @Test
     void progress_moviesWithoutYear_doNotCountAsDecade() {
         List<WatchedMovie> watched = List.of(new WatchedMovie(1, null, false));
-        List<MovieFacts> facts = List.of(new MovieFacts(1, null, Set.of(18), null));
+        List<MovieFacts> facts = List.of(new MovieFacts(1, null, Set.of(18), null, null));
 
         assertEquals(0, progress(MilestoneType.DECADES_WATCHED, 6, watched, facts, List.of(), 1).progress());
         assertEquals(1, progress(MilestoneType.GENRES_WATCHED, 10, watched, facts, List.of(), 1).progress());
@@ -78,8 +78,8 @@ class MilestoneRulesTest {
     @Test
     void progress_genresOverSeveralMovies_countsEachGenreOnce() {
         List<MovieFacts> facts = List.of(
-                new MovieFacts(1, 2000, Set.of(12, 18, 878), null),
-                new MovieFacts(2, 2001, Set.of(18, 35), null));
+                new MovieFacts(1, 2000, Set.of(12, 18, 878), null, null),
+                new MovieFacts(2, 2001, Set.of(18, 35), null, null));
 
         assertEquals(4, progress(MilestoneType.GENRES_WATCHED, 10, movies(2), facts, List.of(), 1).progress());
     }
