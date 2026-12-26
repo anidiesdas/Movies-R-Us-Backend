@@ -308,6 +308,19 @@ class AvatarResourceTest {
     }
 
     @Test
+    void cosmetics_shoesOfTheDesignTeamWithOnePartPerColor() {
+        given().auth().oauth2(token).when().get(COSMETICS)
+                .then().statusCode(200)
+                .body("findAll { it.category == 'SHOES' }.key", equalTo(List.of(
+                        "shoes_runner_blue", "shoes_runner_green", "shoes_runner_black", "shoes_high_top_red",
+                        "shoes_high_top_navy", "shoes_high_top_green", "shoes_boot_wheat", "shoes_boot_black",
+                        "shoes_slip_on_checker_black", "shoes_slip_on_checker_pink", "shoes_slip_on_black",
+                        "shoes_slip_on_white", "shoes_fluffy")))
+                .body("findAll { it.category == 'SHOES' }.unlocked", everyItem(equalTo(true)))
+                .body("find { it.key == 'shoes_red_sneaker' }", nullValue());
+    }
+
+    @Test
     void put_withoutColors_returnsBadRequest() {
         as(token).contentType(ContentType.JSON).body(Map.of(PARTS, starterParts()))
                 .when().put(AVATAR).then().statusCode(400);
@@ -389,11 +402,11 @@ class AvatarResourceTest {
     @Test
     void cosmetics_newAccount_showsStarterSetUnlockedAndRewardsLocked() {
         List<Map<String, Object>> list = as(token).when().get(COSMETICS)
-                .then().statusCode(200).body("$", hasSize(100))
+                .then().statusCode(200).body("$", hasSize(108))
                 .extract().path("$");
 
         long unlocked = list.stream().filter(cosmetic -> Boolean.TRUE.equals(cosmetic.get("unlocked"))).count();
-        assertEquals(77, unlocked);
+        assertEquals(85, unlocked);
     }
 
     @Test

@@ -263,3 +263,39 @@ where parts ->> 'OUTFIT' in ('outfit_tshirt', 'outfit_hoodie', 'outfit_cardigan'
 
 update cosmetics set enabled = false where key in ('outfit_tshirt', 'outfit_hoodie', 'outfit_cardigan', 'outfit_usher');
 update cosmetics set sort_order = sort_order + 200 where category = 'OUTFIT' and unlock_type = 'MILESTONE';
+
+-- Schuhe des Design-Teams im Urban-Stil, wie die Outfits ein Teil je Farbe und vorerst alle von Anfang an frei. Die
+-- Plüschschuhe gehören zum Bienenkostüm und haben nur eine Farbe.
+insert into cosmetics (key, category, rarity, unlock_type, name_de, name_en, sort_order) values
+    ('shoes_runner_blue', 'SHOES', 'COMMON', 'STARTER', 'Laufschuhe mit blauen Akzenten',
+     'Running shoes with blue accents', 10),
+    ('shoes_runner_green', 'SHOES', 'COMMON', 'STARTER', 'Laufschuhe mit grünen Akzenten',
+     'Running shoes with green accents', 20),
+    ('shoes_runner_black', 'SHOES', 'COMMON', 'STARTER', 'Schwarze Laufschuhe', 'Black running shoes', 30),
+    ('shoes_high_top_red', 'SHOES', 'COMMON', 'STARTER', 'Rote High-Tops', 'Red high-tops', 40),
+    ('shoes_high_top_navy', 'SHOES', 'COMMON', 'STARTER', 'Dunkelblaue High-Tops', 'Navy high-tops', 50),
+    ('shoes_high_top_green', 'SHOES', 'COMMON', 'STARTER', 'Dunkelgrüne High-Tops', 'Dark green high-tops', 60),
+    ('shoes_boot_wheat', 'SHOES', 'COMMON', 'STARTER', 'Gelbe Boots', 'Wheat boots', 70),
+    ('shoes_boot_black', 'SHOES', 'COMMON', 'STARTER', 'Schwarze Boots', 'Black boots', 80),
+    ('shoes_slip_on_checker_black', 'SHOES', 'COMMON', 'STARTER', 'Slip-ons mit Karo', 'Checkered slip-ons', 90),
+    ('shoes_slip_on_checker_pink', 'SHOES', 'COMMON', 'STARTER', 'Slip-ons mit rosa Karo', 'Pink checkered slip-ons',
+     100),
+    ('shoes_slip_on_black', 'SHOES', 'COMMON', 'STARTER', 'Schwarze Slip-ons', 'Black slip-ons', 110),
+    ('shoes_slip_on_white', 'SHOES', 'COMMON', 'STARTER', 'Weiße Slip-ons', 'White slip-ons', 120),
+    ('shoes_fluffy', 'SHOES', 'COMMON', 'STARTER', 'Plüschschuhe', 'Fluffy shoes', 130);
+
+-- Platzhalter ohne Bild: Wer sie trägt, bekommt die nächstliegenden Schuhe des Teams; die Verwaltung kann sie wieder
+-- einschalten.
+update avatars set parts = parts || jsonb_build_object('SHOES', case parts ->> 'SHOES'
+        when 'shoes_sneaker_black' then 'shoes_runner_black'
+        when 'shoes_sneaker_green' then 'shoes_runner_green'
+        when 'shoes_red_sneaker' then 'shoes_high_top_red'
+        when 'shoes_loafer_black' then 'shoes_slip_on_black'
+        else 'shoes_boot_wheat'
+    end)
+where parts ->> 'SHOES' in ('shoes_sneaker_black', 'shoes_sneaker_green', 'shoes_red_sneaker', 'shoes_loafer_black',
+    'shoes_loafer_brown');
+
+update cosmetics set enabled = false, sort_order = sort_order + 200
+where key in ('shoes_sneaker_black', 'shoes_sneaker_green', 'shoes_red_sneaker', 'shoes_loafer_black',
+    'shoes_loafer_brown');
