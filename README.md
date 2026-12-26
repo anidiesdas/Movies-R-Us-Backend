@@ -220,6 +220,7 @@ src/main/resources/db/migration/
 ├── V13__hintergruende_und_frisuren.sql Studio-Hintergründe und Frisuren in fünf Farben     (umgesetzt)
 ├── V14__haare_hinten.sql            Haare hinten und Mittelscheitel                          (umgesetzt)
 ├── V15__avatar_2d_mit_farben.sql    avatars: skin_tone, hair_color, eye_color; Teile ohne Farbvarianten (umgesetzt)
+├── V16__gespeicherte_outfits.sql    avatar_looks: gespeicherte Outfits je Person                (umgesetzt)
 ├── V…__discovery.sql                swipes, taste_profiles, duels, duel_ratings, trailer_signals, match_sessions
 ├── V…__gamification.sql             user_cosmetics, timeline_highlights, challenges, quiz_results
 ├── V…__statistiken.sql              recaps
@@ -318,6 +319,8 @@ Endpunkte je Modul. Umgesetzt sind bisher `auth`, `user`, `catalog` und `group` 
 | gamification | `GET` | `/api/me/progress` | Erfahrungspunkte, Level, Welt und Feld auf dem Spielfeld |
 | gamification | `GET` | `/api/me/timeline` | Highlights der eigenen Film-Timeline mit Feld auf dem Spielfeld |
 | gamification | `GET`, `PUT` | `/api/me/avatar` | Eigenen Avatar lesen und zusammenstellen: Teile je Ebene, Hautfarbe (`skinTone`, `SKIN_1`–`SKIN_6`), Haarfarbe (`hairColor`), Augenfarbe (`eyeColor`) und Gesicht (`face`) |
+| gamification | `GET`, `POST` | `/api/me/avatar/looks` | Gespeicherte Outfits lesen (neueste zuerst) und speichern: Name, Haare, Kleidung, Schuhe und Zubehör mit Haarfarbe; höchstens 20 (`409`) |
+| gamification | `DELETE` | `/api/me/avatar/looks/{id}` | Eigenes Outfit löschen (`204`; fremde `404`) |
 | gamification | `GET` | `/api/cosmetics` | Alle eingeschalteten Cosmetics nach Ebene und Reihenfolge, mit Namen, Bildpfad (`imageUrl`), Meilenstein (`milestone`) und Freischaltstatus für die angemeldete Person |
 | gamification | `GET` | `/api/cosmetics/{key}/image` | Hochgeladenes Bild eines Cosmetics (WebP oder PNG), öffentlich, mit `ETag` |
 | gamification | `GET` | `/api/me/badges` | Alle eingeschalteten Abzeichen mit Namen, Regel, Ziel, Fortschritt und Avatar-Teilen als Belohnung (`rewards`); erreichte Meilensteine werden dabei verliehen |

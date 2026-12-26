@@ -55,4 +55,19 @@ public enum CosmeticCategory {
     public boolean required() {
         return required;
     }
+
+    /**
+     * Ob die Kategorie zu einem gespeicherten Outfit gehört: Haare, Kleidung, Schuhe und Zubehör. Figur, Gesicht
+     * und alles um die Figur herum (Hintergrund, Aura, Begleiter, Rahmen, Status) bleiben beim Anziehen, wie sie
+     * sind.
+     *
+     * @return {@code true} für Frisur, Haare hinten, Kleidung, Schuhe, Hand-Item, Gesichts-Accessoire und
+     *         Kopfbedeckung
+     */
+    public boolean wearable() {
+        return switch (this) {
+            case HAIR_BACK, HAIR_FRONT, OUTFIT, SHOES, HAND_ITEM, FACE_ACCESSORY, HEADWEAR -> true;
+            default -> false;
+        };
+    }
 }
