@@ -530,6 +530,16 @@ Alle Regeln zu Benennung, Code-Stil, REST, Datenbank, Tests und Git stehen in **
 - Änderungen an der API zuerst in der OpenAPI-Spezifikation sichtbar machen und mit dem Frontend abstimmen
 - Umsetzungsreihenfolge und Standardwerte: [CLAUDE.md](CLAUDE.md)
 
+### Arbeiten mit dem Claude-Code-Team
+
+In `.claude/agents/` liegen Rollen für Claude Code, die in beiden Repositories gleich sind. Gestartet wird mit dem Projektkoordinator als einziger Ansprechperson:
+
+```bash
+claude --agent projektkoordinator
+```
+
+Er verteilt die Arbeit an Software-Architekt, UI/UX-Experte, Backend- und Frontend-Entwicklung, Qualitätssicherung, Code-Review, Sicherheit und Datenschutz, DevOps und CI sowie technische Redaktion und meldet sich bei laufender Arbeit alle 5 Minuten mit einem Bericht. Jedes Feature wird in fünf Arten getestet: UI/UX, Stabilität, Qualität, Logik und Technik.
+
 ## Team
 
 Gruppe 8 · Komponentenbasierte Entwicklung, HTW Berlin, Wintersemester 2026/27
