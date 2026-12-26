@@ -67,7 +67,7 @@ Alle Funktionen sind Pflicht, außer **KI-Funktionen** und **Benachrichtigungen*
 | Externe APIs | Quarkus REST Client (TMDB, Google Calendar API, Microsoft Graph, Gemini) |
 | Kalender-Login | Quarkus OIDC Client bzw. OAuth 2.0 (Google, Microsoft) |
 | CSV | Apache Commons CSV (Import und Export) |
-| Zwischenspeicher | Quarkus Cache (`quarkus-cache`) |
+| Zwischenspeicher | Quarkus Cache (`quarkus-cache`, Caffeine mit Laufzeit und Obergrenze je Cache) |
 | Geplante Aufgaben | Quarkus Scheduler (Rückblicke, Challenge-Fortschritt) |
 | API-Dokumentation | SmallRye OpenAPI, Swagger UI |
 | Betrieb | SmallRye Health |
