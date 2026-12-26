@@ -29,7 +29,7 @@ public class AvatarLookService {
     private static final Logger LOG = Logger.getLogger(AvatarLookService.class);
     private static final String NOT_FOUND = "Dieses Outfit gibt es nicht.";
     private static final String NOT_WEARABLE = "Zu einem Outfit gehören nur Haare, Kleidung, Schuhe und Zubehör.";
-    private static final String MISSING = "Ein Outfit braucht eine Frisur und Kleidung.";
+    private static final String MISSING = "Ein Outfit braucht Kleidung.";
     private static final String TOO_MANY = "Du kannst höchstens %d Outfits speichern.";
 
     private final AvatarLookRepository looks;
@@ -66,7 +66,7 @@ public class AvatarLookService {
      * @param userId  angemeldete Person
      * @param request Name, Teile und Haarfarbe
      * @return gespeichertes Outfit
-     * @throws InvalidInputException wenn eine Kategorie nicht zum Outfit gehört, Frisur oder Kleidung fehlen oder
+     * @throws InvalidInputException wenn eine Kategorie nicht zum Outfit gehört, die Kleidung fehlt oder
      *                               ein Teil gesperrt ist
      * @throws ConflictException     wenn schon die Höchstzahl an Outfits gespeichert ist
      */
@@ -76,7 +76,7 @@ public class AvatarLookService {
         if (!parts.keySet().stream().allMatch(CosmeticCategory::wearable)) {
             throw new InvalidInputException(NOT_WEARABLE);
         }
-        if (!parts.containsKey(CosmeticCategory.HAIR_FRONT) || !parts.containsKey(CosmeticCategory.OUTFIT)) {
+        if (!parts.containsKey(CosmeticCategory.OUTFIT)) {
             throw new InvalidInputException(MISSING);
         }
         int max = config.avatar().maxLooks();

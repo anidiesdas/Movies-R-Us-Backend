@@ -82,7 +82,7 @@ class AvatarLookResourceTest {
         parts.remove(OUTFIT);
 
         post(CINEMA_NIGHT, parts).statusCode(400)
-                .body(MESSAGE, equalTo("Ein Outfit braucht eine Frisur und Kleidung."));
+                .body(MESSAGE, equalTo("Ein Outfit braucht Kleidung."));
     }
 
     @Test
@@ -95,12 +95,20 @@ class AvatarLookResourceTest {
     }
 
     @Test
-    void create_withHairBackToShortHair_returnsBadRequest() {
+    void create_withHairBack_returnsBadRequest() {
         Map<String, String> parts = look();
-        parts.put(HAIR_FRONT, "hair_shaggy");
+        parts.put(HAIR_BACK, "hair_back_long");
 
         post(CINEMA_NIGHT, parts).statusCode(400)
-                .body(MESSAGE, equalTo("Zu dieser Frisur passen keine Haare hinten."));
+                .body(MESSAGE, equalTo("Dieses Teil ist noch nicht freigeschaltet."));
+    }
+
+    @Test
+    void create_withoutHairstyle_isAllowed() {
+        Map<String, String> parts = look();
+        parts.remove(HAIR_FRONT);
+
+        post(CINEMA_NIGHT, parts).statusCode(201).body(PARTS + "." + HAIR_FRONT, nullValue());
     }
 
     @Test
@@ -134,7 +142,6 @@ class AvatarLookResourceTest {
     private static Map<String, String> look() {
         Map<String, String> parts = new HashMap<>();
         parts.put(HAIR_FRONT, MEDIUM);
-        parts.put(HAIR_BACK, "hair_back_long");
         parts.put(OUTFIT, DRESS);
         parts.put(SHOES, "shoes_high_top_red");
         return parts;

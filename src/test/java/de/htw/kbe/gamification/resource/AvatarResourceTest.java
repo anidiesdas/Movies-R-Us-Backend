@@ -179,11 +179,10 @@ class AvatarResourceTest {
     void put_optionalStarterLayers_savesEveryLayer() {
         Map<String, String> parts = starterParts();
         parts.put(HAIR, MEDIUM);
-        parts.put(HAIR_BACK, LONG_BACK);
         parts.put("FACE_ACCESSORY", "glasses_round");
 
         put(parts).statusCode(200)
-                .body(PARTS + "." + HAIR_BACK, equalTo(LONG_BACK))
+                .body(PARTS + "." + HAIR, equalTo(MEDIUM))
                 .body(PARTS + ".FACE_ACCESSORY", equalTo("glasses_round"));
     }
 
@@ -275,8 +274,7 @@ class AvatarResourceTest {
                 .body("findAll { it.category == 'HAIR_FRONT' && it.blocksHairBack }.key",
                         equalTo(List.of(SHAGGY, QUIFF, BUN, CURLS_SHORT)))
                 .body("find { it.key == 'hair_swept' }", nullValue())
-                .body("find { it.key == 'hair_back_long' }.unlocked", equalTo(true))
-                .body("findAll { it.category == 'HAIR_BACK' }[0].key", equalTo("hair_back_long"));
+                .body("findAll { it.category == 'HAIR_BACK' }", hasSize(0));
     }
 
     @Test
@@ -357,20 +355,24 @@ class AvatarResourceTest {
     }
 
     @Test
-    void put_shortHairWithHairBack_isRejected() {
-        Map<String, String> parts = starterParts();
-        parts.put(HAIR_BACK, LONG_BACK);
-
-        put(parts).statusCode(400).body(MESSAGE, equalTo("Zu dieser Frisur passen keine Haare hinten."));
-    }
-
-    @Test
-    void put_hairBackWithFrontThatAllowsIt_isSaved() {
+    void put_hairBack_isNoLongerAvailable() {
         Map<String, String> parts = starterParts();
         parts.put(HAIR, MEDIUM);
         parts.put(HAIR_BACK, LONG_BACK);
 
-        put(parts).statusCode(200).body(PARTS + "." + HAIR_BACK, equalTo(LONG_BACK));
+        put(parts).statusCode(400).body(MESSAGE, equalTo("Dieses Teil ist noch nicht freigeschaltet."));
+    }
+
+    @Test
+    void put_withoutHairstyle_savesBaldAvatarWithHairColor() {
+        Map<String, String> parts = starterParts();
+        parts.remove(HAIR);
+        Map<String, Object> body = Map.of(PARTS, parts, SKIN_TONE, "SKIN_2", HAIR_COLOR, "BLOND",
+                EYE_COLOR, "DARK_BROWN");
+
+        as(token).contentType(ContentType.JSON).body(body).when().put(AVATAR).then().statusCode(200)
+                .body(PARTS + "." + HAIR, nullValue())
+                .body(HAIR_COLOR, equalTo("BLOND"));
     }
 
     @Test
@@ -402,11 +404,11 @@ class AvatarResourceTest {
     @Test
     void cosmetics_newAccount_showsStarterSetUnlockedAndRewardsLocked() {
         List<Map<String, Object>> list = as(token).when().get(COSMETICS)
-                .then().statusCode(200).body("$", hasSize(108))
+                .then().statusCode(200).body("$", hasSize(107))
                 .extract().path("$");
 
         long unlocked = list.stream().filter(cosmetic -> Boolean.TRUE.equals(cosmetic.get("unlocked"))).count();
-        assertEquals(85, unlocked);
+        assertEquals(84, unlocked);
     }
 
     @Test

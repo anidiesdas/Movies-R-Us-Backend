@@ -10,11 +10,11 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
  * @param id        ID
  * @param name      Name
  * @param parts     Schlüssel des Cosmetics je Kategorie
- * @param hairColor Haarfarbe für Frisur, Haare hinten und Augenbrauen
+ * @param hairColor Haarfarbe für Frisur und Augenbrauen
  * @param createdAt gespeichert am
  */
 @Schema(description = "Gespeichertes Outfit", example = """
-        {"id": 7, "name": "Kinoabend", "parts": {"HAIR_FRONT": "hair_medium", "HAIR_BACK": "hair_back_long",
+        {"id": 7, "name": "Kinoabend", "parts": {"HAIR_FRONT": "hair_medium",
          "OUTFIT": "outfit_dress_red", "SHOES": "shoes_high_top_red"}, "hairColor": "CHESTNUT",
          "createdAt": "2026-12-26T18:00:00Z"}""")
 public record AvatarLookResponse(long id, String name, Map<CosmeticCategory, String> parts, HairColor hairColor,

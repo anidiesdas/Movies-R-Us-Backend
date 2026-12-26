@@ -179,7 +179,7 @@ class CosmeticAdminResourceTest {
     void placement_seed_happyEyesHigherAndNosesSmaller() {
         given().auth().oauth2(TestAccounts.accessToken()).when().get(COSMETICS).then().statusCode(200)
                 .body("find { it.key == 'eyes_happy' }." + PLACEMENT + "." + HEIGHT, equalTo(8))
-                .body("findAll { it.category == 'NOSE' }." + PLACEMENT + "." + SIZE, everyItem(equalTo(80)))
+                .body("findAll { it.category == 'NOSE' }." + PLACEMENT + "." + SIZE, everyItem(equalTo(65)))
                 .body("find { it.key == 'eyes_wide' }." + PLACEMENT + "." + HEIGHT, equalTo(0));
     }
 

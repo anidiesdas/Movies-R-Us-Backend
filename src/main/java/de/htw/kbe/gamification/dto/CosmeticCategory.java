@@ -16,14 +16,14 @@ public enum CosmeticCategory {
     BODY(true),
     /** Ebene 5: Augen; Größe, Höhe und Abstand stellt man am Avatar ein. */
     FACE(true),
-    /** Ebene 6: Augenbrauen in der Haarfarbe; sie folgen Höhe und Abstand der Augen; freiwillig. */
+    /** Ebene 6: Augenbrauen in der Haarfarbe, mit eigenen Reglern unabhängig von den Augen; freiwillig. */
     EYEBROWS(false),
     /** Ebene 7: Nase im Hautton des Körpers; freiwillig. */
     NOSE(false),
     /** Ebene 8: Mund; Größe und Höhe stellt man am Avatar ein. */
     MOUTH(true),
-    /** Ebene 9: Haare vor dem Kopf, also die Frisur; lange Haare fallen hinter die Kleidung. */
-    HAIR_FRONT(true),
+    /** Ebene 9: Haare vor dem Kopf, also die Frisur; lange Haare fallen hinter die Kleidung; ohne ist eine Glatze. */
+    HAIR_FRONT(false),
     /** Ebene 10: Kleidung, über der Frisur. */
     OUTFIT(true),
     /** Ebene 11: Schuhe, über der Kleidung gezeichnet; freiwillig. */
@@ -50,7 +50,7 @@ public enum CosmeticCategory {
     /**
      * Ob jeder Avatar ein Teil dieser Kategorie haben muss.
      *
-     * @return {@code true} für Hintergrund, Körper, Gesicht, Kleidung und Frisur
+     * @return {@code true} für Hintergrund, Körper, Gesicht, Mund und Kleidung
      */
     public boolean required() {
         return required;
