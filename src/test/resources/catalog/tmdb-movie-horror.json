@@ -1,0 +1,27 @@
+{
+  "id": 694,
+  "title": "Shining",
+  "original_title": "The Shining",
+  "original_language": "en",
+  "overview": "Jack Torrance wird Hausmeister im abgelegenen Overlook-Hotel.",
+  "tagline": "",
+  "release_date": "1980-05-23",
+  "runtime": 144,
+  "poster_path": "/shining.jpg",
+  "backdrop_path": "/shining-backdrop.jpg",
+  "vote_average": 8.2,
+  "vote_count": 17000,
+  "imdb_id": "tt0081505",
+  "genres": [{"id": 27, "name": "Horror"}, {"id": 53, "name": "Thriller"}],
+  "belongs_to_collection": null,
+  "credits": {
+    "cast": [
+      {"id": 514, "name": "Jack Nicholson", "character": "Jack Torrance", "profile_path": null, "order": 0},
+      {"id": 10409, "name": "Shelley Duvall", "character": "Wendy Torrance", "profile_path": null, "order": 1}
+    ],
+    "crew": [{"id": 240, "name": "Stanley Kubrick", "job": "Director", "profile_path": null}]
+  },
+  "videos": {"results": []},
+  "release_dates": {"results": []},
+  "keywords": {"keywords": [{"id": 3, "name": "hotel"}]}
+}

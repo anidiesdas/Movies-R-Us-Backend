@@ -6,6 +6,7 @@ import de.htw.kbe.catalog.dto.CollectionFacts;
 import de.htw.kbe.catalog.dto.CollectionResponse;
 import de.htw.kbe.catalog.dto.MovieDetailResponse;
 import de.htw.kbe.catalog.dto.MovieFacts;
+import de.htw.kbe.catalog.dto.MovieFeatures;
 import de.htw.kbe.catalog.dto.MovieListType;
 import de.htw.kbe.catalog.dto.MovieSummaryResponse;
 import de.htw.kbe.catalog.dto.PersonSummaryResponse;
@@ -62,6 +63,7 @@ public class CatalogService {
     public static final int MAX_PAGE = 499;
 
     private static final Logger LOG = Logger.getLogger(CatalogService.class);
+    private static final String DIRECTOR = "Director";
 
     private final TmdbGateway tmdb;
     private final MovieMapper mapper;
@@ -240,6 +242,51 @@ public class CatalogService {
                         movie.getCollectionId(),
                         movie.getRuntime()))
                 .toList();
+    }
+
+    /**
+     * Merkmale gespeicherter Filme für das Geschmacksprofil, ohne TMDB aufzurufen. Filme, die noch nicht im
+     * Zwischenspeicher liegen, fehlen in der Antwort.
+     *
+     * @param tmdbIds     TMDB-IDs
+     * @param maxKeywords höchstens so viele Stichwörter je Film
+     * @param maxCast     höchstens so viele Hauptrollen je Film
+     * @return Merkmale der gespeicherten Filme
+     */
+    @Transactional
+    public List<MovieFeatures> movieFeatures(Collection<Long> tmdbIds, int maxKeywords, int maxCast) {
+        if (tmdbIds.isEmpty()) {
+            return List.of();
+        }
+        return movieRepository.findByTmdbIds(tmdbIds).stream()
+                .map(movie -> toFeatures(movie, readPayload(movie), maxKeywords, maxCast))
+                .toList();
+    }
+
+    private static MovieFeatures toFeatures(Movie movie, TmdbMovieDetails details, int maxKeywords, int maxCast) {
+        List<MovieFeatures.Feature> genres = details.genres() == null ? List.of() : details.genres().stream()
+                .map(genre -> new MovieFeatures.Feature(genre.id(), genre.name()))
+                .toList();
+        List<MovieFeatures.Feature> keywords = details.keywords() == null || details.keywords().keywords() == null
+                ? List.of()
+                : details.keywords().keywords().stream()
+                        .limit(maxKeywords)
+                        .map(keyword -> new MovieFeatures.Feature(keyword.id(), keyword.name()))
+                        .toList();
+        TmdbMovieDetails.Credits credits = details.credits();
+        List<MovieFeatures.Feature> directors = credits == null || credits.crew() == null ? List.of()
+                : credits.crew().stream()
+                        .filter(member -> DIRECTOR.equals(member.job()))
+                        .map(member -> new MovieFeatures.Feature(member.id(), member.name()))
+                        .distinct()
+                        .toList();
+        List<MovieFeatures.Feature> cast = credits == null || credits.cast() == null ? List.of()
+                : credits.cast().stream()
+                        .limit(maxCast)
+                        .map(member -> new MovieFeatures.Feature(member.id(), member.name()))
+                        .toList();
+        Integer year = movie.getReleaseDate() == null ? null : movie.getReleaseDate().getYear();
+        return new MovieFeatures(movie.getTmdbId(), year, genres, keywords, directors, cast);
     }
 
     /**

@@ -26,6 +26,9 @@ public class TmdbWireMock implements QuarkusTestResourceLifecycleManager {
     /** Film mit allen Daten (Interstellar). */
     public static final long MOVIE_ID = 157_336L;
 
+    /** Zweiter Film mit anderen Genres und anderem Jahrzehnt (Shining, 1980, Horror). */
+    public static final long HORROR_ID = 694L;
+
     /** Film, den TMDB nicht kennt. */
     public static final long UNKNOWN_ID = 404_404L;
 
@@ -63,6 +66,7 @@ public class TmdbWireMock implements QuarkusTestResourceLifecycleManager {
         stubJson("/movie/popular", "tmdb-trending.json");
         stubJson(MOVIE + MOVIE_ID, "tmdb-movie.json");
         stubJson(MOVIE + MOVIE_ID + "/watch/providers", "tmdb-providers.json");
+        stubJson(MOVIE + HORROR_ID, "tmdb-movie-horror.json");
         stubJson("/collection/" + COLLECTION_ID, "tmdb-collection.json");
         stubJson("/watch/providers/movie", "tmdb-provider-catalog.json");
         server.stubFor(get(urlPathMatching(MOVIE + UNKNOWN_ID + ".*"))

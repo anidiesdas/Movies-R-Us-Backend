@@ -72,6 +72,13 @@ public interface MoviesRusConfig {
     Avatar avatar();
 
     /**
+     * Geschmacksprofil.
+     *
+     * @return Einstellungen
+     */
+    Taste taste();
+
+    /**
      * Einstellungen für den Kalenderabgleich.
      *
      * @return Kalendereinstellungen
@@ -298,6 +305,74 @@ public interface MoviesRusConfig {
          */
         @WithDefault("100")
         int maxLevel();
+    }
+
+    /** Geschmacksprofil aus der Filmliste. */
+    interface Taste {
+
+        /**
+         * Nach so vielen Tagen zählt ein Signal nur noch halb.
+         *
+         * @return Tage
+         */
+        @WithDefault("180")
+        int halfLifeDays();
+
+        /**
+         * Beitrag eines gesehenen Films ohne Bewertung.
+         *
+         * @return Beitrag
+         */
+        @WithDefault("0.3")
+        double watchedUnrated();
+
+        /**
+         * Zusätzlicher Beitrag je erneutem Sehen.
+         *
+         * @return Beitrag
+         */
+        @WithDefault("0.25")
+        double rewatchBonus();
+
+        /**
+         * Höchstens so viele erneute Male zählen.
+         *
+         * @return Anzahl
+         */
+        @WithDefault("4")
+        int maxRewatches();
+
+        /**
+         * Beitrag eines Films auf der Watchlist.
+         *
+         * @return Beitrag
+         */
+        @WithDefault("0.5")
+        double watchlist();
+
+        /**
+         * Beitrag eines abgebrochenen Films.
+         *
+         * @return Beitrag, negativ
+         */
+        @WithDefault("-0.5")
+        double dropped();
+
+        /**
+         * Höchstens so viele Stichwörter je Film zählen.
+         *
+         * @return Anzahl
+         */
+        @WithDefault("10")
+        int keywordsPerMovie();
+
+        /**
+         * Höchstens so viele Hauptrollen je Film zählen.
+         *
+         * @return Anzahl
+         */
+        @WithDefault("3")
+        int castPerMovie();
     }
 
     /** Avatar und gespeicherte Outfits. */
