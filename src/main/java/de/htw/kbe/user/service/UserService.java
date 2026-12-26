@@ -148,6 +148,17 @@ public class UserService {
     }
 
     /**
+     * Prüft, ob es ein Konto noch gibt, z. B. für ein JWT, das nach dem Löschen noch gültig ist.
+     *
+     * @param userId Nutzer-ID
+     * @return {@code true}, wenn das Konto existiert
+     */
+    @Transactional
+    public boolean exists(long userId) {
+        return users.count("id", userId) > 0;
+    }
+
+    /**
      * Ändert Nutzername, Land und eigene Streamingdienste.
      *
      * @param userId  Nutzer-ID

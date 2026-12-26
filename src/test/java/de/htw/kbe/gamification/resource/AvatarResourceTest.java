@@ -35,6 +35,7 @@ class AvatarResourceTest {
     private static final String MESSAGE = "message";
     private static final String XP_AWARDED = "xpAwarded";
     private static final String POPCORN_BUN = "hair_popcorn_bun";
+    private static final String LOGIN_REQUIRED = "Bitte melde dich an.";
 
     @Inject
     XpService xpService;
@@ -130,6 +131,13 @@ class AvatarResourceTest {
 
         long unlocked = list.stream().filter(cosmetic -> Boolean.TRUE.equals(cosmetic.get("unlocked"))).count();
         assertEquals(22, unlocked);
+    }
+
+    @Test
+    void save_afterAccountDeleted_returnsUnauthorized() {
+        TestAccounts.deleteAccount(token);
+
+        put(starterParts()).statusCode(401).body(MESSAGE, equalTo(LOGIN_REQUIRED));
     }
 
     private Map<String, String> starterParts() {

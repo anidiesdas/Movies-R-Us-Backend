@@ -69,4 +69,16 @@ public final class TestAccounts {
     public static String accessToken() {
         return register().path("accessToken");
     }
+
+    /**
+     * Löscht das Konto zum Zugangs-Token; das Token selbst bleibt bis zu seinem Ablauf gültig.
+     *
+     * @param accessToken Zugangs-Token des Kontos
+     */
+    public static void deleteAccount(String accessToken) {
+        given().header("Authorization", "Bearer " + accessToken).contentType(ContentType.JSON)
+                .body(Map.of("password", PASSWORD))
+                .when().delete("/api/me")
+                .then().statusCode(204);
+    }
 }

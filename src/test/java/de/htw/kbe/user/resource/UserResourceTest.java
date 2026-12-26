@@ -136,6 +136,29 @@ class UserResourceTest {
     }
 
     @Test
+    void writeProfile_afterAccountDeleted_returnsUnauthorized() {
+        TestAccounts.deleteAccount(token);
+
+        given().header(AUTHORIZATION, BEARER + token).contentType(ContentType.JSON)
+                .body(Map.of(USERNAME, TestAccounts.uniqueUsername(), COUNTRY, GERMANY, SERVICES, List.of()))
+                .when().put(ME)
+                .then().statusCode(401);
+        given().header(AUTHORIZATION, BEARER + token).contentType(ContentType.JSON)
+                .body(Map.of("name", "Filmclub"))
+                .when().post("/api/groups")
+                .then().statusCode(401);
+    }
+
+    @Test
+    void publicCatalog_afterAccountDeleted_stillAnswersWithOldToken() {
+        TestAccounts.deleteAccount(token);
+
+        given().header(AUTHORIZATION, BEARER + token)
+                .when().get("/api/movies/{id}", TmdbWireMock.MOVIE_ID)
+                .then().statusCode(200);
+    }
+
+    @Test
     void delete_withPassword_removesAllPersonalData() {
         long userId = ((Number) account.path(USER_ID)).longValue();
         given().header(AUTHORIZATION, BEARER + token).contentType(ContentType.JSON)
@@ -153,7 +176,7 @@ class UserResourceTest {
         given().contentType(ContentType.JSON).body(Map.of(REFRESH_TOKEN, account.path(REFRESH_TOKEN)))
                 .when().post("/api/auth/refresh")
                 .then().statusCode(401);
-        given().header(AUTHORIZATION, BEARER + token).when().get(ME).then().statusCode(404);
+        given().header(AUTHORIZATION, BEARER + token).when().get(ME).then().statusCode(401);
     }
 
     @Test

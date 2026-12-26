@@ -252,7 +252,7 @@ Die Dokumentation erzeugt SmallRye OpenAPI automatisch aus den Resources:
 - Health-Check: `http://localhost:8080/q/health`
 - Status für das Frontend: `http://localhost:8080/api/status`
 
-Endpunkte je Modul. Umgesetzt sind bisher `auth`, `user`, `catalog` und `group` (ohne Vorschläge); der Katalog (alle `catalog`-Endpunkte), Registrieren, Anmelden, Erneuern, Abmelden und `/api/status` sind ohne Anmeldung erreichbar; alle anderen Endpunkte brauchen ein JWT im Header `Authorization: Bearer …`.
+Endpunkte je Modul. Umgesetzt sind bisher `auth`, `user`, `catalog` und `group` (ohne Vorschläge); der Katalog (alle `catalog`-Endpunkte), Registrieren, Anmelden, Erneuern, Abmelden und `/api/status` sind ohne Anmeldung erreichbar; alle anderen Endpunkte brauchen ein JWT im Header `Authorization: Bearer …`. Ohne JWT, mit ungültigem JWT oder mit dem JWT eines gelöschten Kontos antworten sie mit `401`.
 
 | Modul | Methode | Pfad | Zweck |
 |---|---|---|---|

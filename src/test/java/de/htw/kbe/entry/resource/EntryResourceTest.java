@@ -68,6 +68,13 @@ class EntryResourceTest {
     }
 
     @Test
+    void create_afterAccountDeleted_returnsUnauthorized() {
+        TestAccounts.deleteAccount(token);
+
+        createWith(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHLIST)).then().statusCode(401);
+    }
+
+    @Test
     void create_withoutToken_returnsUnauthorized() {
         given().contentType(ContentType.JSON).body(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHLIST))
                 .when().post(ENTRIES)
