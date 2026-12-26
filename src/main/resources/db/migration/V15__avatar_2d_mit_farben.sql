@@ -40,13 +40,20 @@ where parts ->> 'HAIR_FRONT' ~ '^hair_(shaggy|quiff|swept|wavy|parted)_(blond|br
 insert into cosmetics (key, category, rarity, unlock_type, name_de, name_en, sort_order) values
     ('body_base', 'BODY', 'COMMON', 'STARTER', 'Figur', 'Figure', 10);
 
--- Fünf Frisuren und lange Haare hinten ohne Farbe; die kurzen Schnitte sperren weiter die Haare hinten
+-- Zehn Frisuren des Design-Teams in seiner Reihenfolge und lange Haare hinten, alle ohne Farbe. Seitenscheitel und
+-- Mittelscheitel gibt es darin nicht mehr; ihre Avatare bekommen weiter unten Strubbelig bzw. Mittellang. Kurze
+-- Schnitte und der Dutt sperren die Haare hinten.
 insert into cosmetics (key, category, rarity, unlock_type, name_de, name_en, sort_order, blocks_hair_back) values
     ('hair_shaggy', 'HAIR_FRONT', 'COMMON', 'STARTER', 'Strubbelig', 'Shaggy', 10, true),
-    ('hair_quiff', 'HAIR_FRONT', 'COMMON', 'STARTER', 'Tolle', 'Quiff', 20, true),
-    ('hair_swept', 'HAIR_FRONT', 'COMMON', 'STARTER', 'Seitenscheitel', 'Side-swept', 30, true),
-    ('hair_wavy', 'HAIR_FRONT', 'COMMON', 'STARTER', 'Wellen', 'Wavy', 40, true),
-    ('hair_parted', 'HAIR_FRONT', 'COMMON', 'STARTER', 'Mittelscheitel', 'Centre part', 50, false);
+    ('hair_bob', 'HAIR_FRONT', 'COMMON', 'STARTER', 'Bob mit Pony', 'Bob with bangs', 20, false),
+    ('hair_afro', 'HAIR_FRONT', 'COMMON', 'STARTER', 'Afro', 'Afro', 30, false),
+    ('hair_medium', 'HAIR_FRONT', 'COMMON', 'STARTER', 'Mittellang', 'Medium length', 40, false),
+    ('hair_locs', 'HAIR_FRONT', 'COMMON', 'STARTER', 'Dreadlocks', 'Locs', 50, false),
+    ('hair_pigtails', 'HAIR_FRONT', 'COMMON', 'STARTER', 'Zwei Zöpfe', 'Pigtails', 60, false),
+    ('hair_wavy', 'HAIR_FRONT', 'COMMON', 'STARTER', 'Lange Wellen', 'Long waves', 70, false),
+    ('hair_quiff', 'HAIR_FRONT', 'COMMON', 'STARTER', 'Tolle', 'Quiff', 80, true),
+    ('hair_bun', 'HAIR_FRONT', 'COMMON', 'STARTER', 'Dutt', 'Bun', 90, true),
+    ('hair_layered', 'HAIR_FRONT', 'COMMON', 'STARTER', 'Stufenschnitt', 'Layered', 100, false);
 
 update cosmetics set enabled = true, sort_order = 10 where key = 'hair_back_long';
 
@@ -180,3 +187,11 @@ alter table cosmetics
 
 update cosmetics set placement_height = 8 where key = 'eyes_happy';
 update cosmetics set placement_size = 80 where category = 'NOSE';
+
+-- Seitenscheitel und Mittelscheitel aus den Farbteilen oben gibt es nicht als Teil; ihre Avatare bekommen die
+-- nächstliegenden Frisuren des Design-Teams.
+update avatars set parts = parts || jsonb_build_object('HAIR_FRONT', case parts ->> 'HAIR_FRONT'
+        when 'hair_swept' then 'hair_shaggy'
+        else 'hair_medium'
+    end)
+where parts ->> 'HAIR_FRONT' in ('hair_swept', 'hair_parted');

@@ -19,7 +19,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
  */
 @Schema(description = "Avatar zusammenstellen", example = """
         {"parts": {"BACKGROUND": "background_cinema", "BODY": "body_base", "FACE": "eyes_wide",
-         "MOUTH": "mouth_smile", "OUTFIT": "outfit_sweater_blue_jeans", "HAIR_FRONT": "hair_parted",
+         "MOUTH": "mouth_smile", "OUTFIT": "outfit_sweater_blue_jeans", "HAIR_FRONT": "hair_medium",
          "HAIR_BACK": "hair_back_long", "FRAME": "frame_simple"},
          "skinTone": "SKIN_3", "hairColor": "CHESTNUT", "eyeColor": "LIGHT_BLUE",
          "face": {"eyeHeight": 2, "eyeSpacing": 3, "eyeSize": 2, "mouthHeight": 1, "mouthSize": 2}}""")

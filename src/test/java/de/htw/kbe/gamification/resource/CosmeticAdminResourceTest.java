@@ -153,6 +153,13 @@ class CosmeticAdminResourceTest {
         brows.remove(PLACEMENT);
         update((String) brows.get(KEY), brows).statusCode(200).body(PLACEMENT + "." + SIZE, equalTo(110));
 
+        Map<String, Object> hair = cosmetic(faceKey("hair"), null, false);
+        hair.put(CATEGORY, HAIR_FRONT);
+        hair.put(UNLOCK_TYPE, STARTER);
+        hair.put(PLACEMENT, Map.of(HEIGHT, 10, SIZE, 95, SPACING, 7));
+        create(hair).statusCode(201)
+                .body(PLACEMENT, equalTo(Map.of(HEIGHT, 10, SIZE, 95, SPACING, 0)));
+
         Map<String, Object> handItem = cosmetic(uniqueKey(), null, false);
         handItem.put(UNLOCK_TYPE, STARTER);
         handItem.put(PLACEMENT, Map.of(HEIGHT, 4, SIZE, 110, SPACING, -3));

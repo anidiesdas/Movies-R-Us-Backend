@@ -51,10 +51,12 @@ class AvatarResourceTest {
     private static final String HAND_ITEM = "HAND_ITEM";
     private static final String TICKET_STUB = "hand_ticket_stub";
     private static final String LOCKED = "Dieses Teil ist noch nicht freigeschaltet.";
-    private static final String WAVY = "hair_wavy";
+    private static final String SHAGGY = "hair_shaggy";
+    private static final String QUIFF = "hair_quiff";
+    private static final String BUN = "hair_bun";
     private static final String HAIR_BACK = "HAIR_BACK";
     private static final String LONG_BACK = "hair_back_long";
-    private static final String PARTED = "hair_parted";
+    private static final String MEDIUM = "hair_medium";
     private static final String SKIN_TONE = "skinTone";
     private static final String HAIR_COLOR = "hairColor";
     private static final String EYE_COLOR = "eyeColor";
@@ -91,7 +93,7 @@ class AvatarResourceTest {
     @Test
     void put_firstAvatar_savesPartsAndGives25Xp() {
         put(starterParts()).statusCode(200)
-                .body(PARTS + "." + HAIR, equalTo(WAVY))
+                .body(PARTS + "." + HAIR, equalTo(SHAGGY))
                 .body(XP_AWARDED, equalTo(25));
 
         as(token).when().get(AVATAR).then().statusCode(200)
@@ -106,9 +108,9 @@ class AvatarResourceTest {
     void put_changedAgain_givesXpOnlyOnce() {
         put(starterParts()).statusCode(200);
         Map<String, String> changed = starterParts();
-        changed.put(HAIR, "hair_quiff");
+        changed.put(HAIR, QUIFF);
 
-        put(changed).statusCode(200).body(XP_AWARDED, equalTo(0)).body(PARTS + "." + HAIR, equalTo("hair_quiff"));
+        put(changed).statusCode(200).body(XP_AWARDED, equalTo(0)).body(PARTS + "." + HAIR, equalTo(QUIFF));
         assertEquals(25, xp());
     }
 
@@ -174,7 +176,7 @@ class AvatarResourceTest {
     @Test
     void put_optionalStarterLayers_savesEveryLayer() {
         Map<String, String> parts = starterParts();
-        parts.put(HAIR, PARTED);
+        parts.put(HAIR, MEDIUM);
         parts.put(HAIR_BACK, LONG_BACK);
         parts.put("FACE_ACCESSORY", "glasses_round");
 
@@ -261,13 +263,16 @@ class AvatarResourceTest {
     }
 
     @Test
-    void cosmetics_shortHairBlocksHairBackAndCentrePartAllowsLongHairBack() {
+    void cosmetics_tenHairstylesInOrderOfTheDesignTeam() {
         given().auth().oauth2(token).when().get(COSMETICS)
                 .then().statusCode(200)
-                .body("findAll { it.key ==~ /hair_(shaggy|quiff|swept|wavy)/ && it.blocksHairBack }", hasSize(4))
-                .body("find { it.key == 'hair_parted' }.blocksHairBack", equalTo(false))
+                .body("findAll { it.category == 'HAIR_FRONT' && it.unlockType == 'STARTER' }.key", equalTo(List.of(
+                        SHAGGY, "hair_bob", "hair_afro", MEDIUM, "hair_locs", "hair_pigtails", "hair_wavy",
+                        QUIFF, BUN, "hair_layered")))
+                .body("findAll { it.category == 'HAIR_FRONT' && it.blocksHairBack }.key",
+                        equalTo(List.of(SHAGGY, QUIFF, BUN)))
+                .body("find { it.key == 'hair_swept' }", nullValue())
                 .body("find { it.key == 'hair_back_long' }.unlocked", equalTo(true))
-                .body("findAll { it.category == 'HAIR_FRONT' }[0].key", equalTo("hair_shaggy"))
                 .body("findAll { it.category == 'HAIR_BACK' }[0].key", equalTo("hair_back_long"));
     }
 
@@ -304,7 +309,7 @@ class AvatarResourceTest {
                 .body(SKIN_TONE, equalTo("SKIN_1"))
                 .body(HAIR_COLOR, equalTo("PINK"))
                 .body(EYE_COLOR, equalTo("RED"))
-                .body(PARTS + "." + HAIR, equalTo(WAVY));
+                .body(PARTS + "." + HAIR, equalTo(SHAGGY));
     }
 
     @Test
@@ -318,7 +323,7 @@ class AvatarResourceTest {
     @Test
     void put_hairBackWithFrontThatAllowsIt_isSaved() {
         Map<String, String> parts = starterParts();
-        parts.put(HAIR, PARTED);
+        parts.put(HAIR, MEDIUM);
         parts.put(HAIR_BACK, LONG_BACK);
 
         put(parts).statusCode(200).body(PARTS + "." + HAIR_BACK, equalTo(LONG_BACK));
@@ -353,11 +358,11 @@ class AvatarResourceTest {
     @Test
     void cosmetics_newAccount_showsStarterSetUnlockedAndRewardsLocked() {
         List<Map<String, Object>> list = as(token).when().get(COSMETICS)
-                .then().statusCode(200).body("$", hasSize(78))
+                .then().statusCode(200).body("$", hasSize(83))
                 .extract().path("$");
 
         long unlocked = list.stream().filter(cosmetic -> Boolean.TRUE.equals(cosmetic.get("unlocked"))).count();
-        assertEquals(59, unlocked);
+        assertEquals(64, unlocked);
     }
 
     @Test
@@ -402,7 +407,7 @@ class AvatarResourceTest {
         parts.put("FACE", "eyes_wide");
         parts.put("MOUTH", "mouth_smile");
         parts.put("OUTFIT", "outfit_hoodie");
-        parts.put(HAIR, WAVY);
+        parts.put(HAIR, SHAGGY);
         parts.put(FRAME, "frame_simple");
         return parts;
     }
