@@ -326,7 +326,7 @@ Endpunkte je Modul. Umgesetzt sind bisher `auth`, `user`, `catalog` und `group` 
 | admin | `PUT`, `DELETE` | `/api/admin/milestones/{key}` | Meilenstein ändern; löschen nur, solange ihn niemand erreicht hat und kein Teil an ihm hängt |
 | admin | `PUT` | `/api/admin/milestones/order` | Reihenfolge aller Meilensteine setzen |
 | admin | `GET`, `POST` | `/api/admin/cosmetics` | Cosmetics lesen (auch ausgeschaltete) und anlegen |
-| admin | `PUT` | `/api/admin/cosmetics/{key}` | Cosmetic ändern, an- oder ausschalten, mit einem Meilenstein verbinden |
+| admin | `PUT` | `/api/admin/cosmetics/{key}` | Cosmetic ändern, an- oder ausschalten, mit einem Meilenstein verbinden, im Gesicht feinjustieren (`placement`) |
 | admin | `PUT` | `/api/admin/cosmetics/order` | Reihenfolge der Teile einer Ebene setzen |
 | admin | `PUT`, `DELETE` | `/api/admin/cosmetics/{key}/image` | Bild hochladen (WebP oder PNG, höchstens 2 MB) oder entfernen |
 | gamification | `GET`, `POST` | `/api/groups/{id}/challenges` | Challenges lesen und anlegen |

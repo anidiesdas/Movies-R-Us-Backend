@@ -108,3 +108,5 @@ Die Datenbank im Dev-Modus lässt sich in der Dev UI unter `http://localhost:808
 | `cosmetics` (Münder) | vier neue Münder `mouth_wide`, `mouth_wavy`, `mouth_dimple`, `mouth_grimace`; alle zehn in der Reihenfolge des Teams, `sort_order` 10 bis 100 | `mouth_tongue` und `mouth_cat` werden gelöscht; Avatare damit bekommen `mouth_laugh` bzw. `mouth_smile` |
 | `cosmetics` (Augenbrauen) | neue Ebene `EYEBROWS` im `check` von `category`; zehn Brauen `brows_block` bis `brows_bushy`, `sort_order` 10 bis 100 | – |
 | `avatars.hair_color` | `LIGHT_BROWN` kommt als neunte Haarfarbe in den `check` | – |
+| `avatars` (Augenbrauen) | neue Spalten `brow_height`, `brow_spacing`, `brow_size` (je 1–3, Standard 2) | Höhe und Abstand kommen zu denen der Augen dazu |
+| `cosmetics` (Feinjustierung) | neue Spalten `placement_height` (−60 bis 60, positiv höher), `placement_size` (40 bis 200 %) und `placement_spacing` (−60 bis 60) für Stufe 2 der Regler; `eyes_happy` Höhe 8, alle Nasen Größe 80 | nur bei Augen, Augenbrauen, Nase und Mund, Abstand nur bei Augen und Augenbrauen |

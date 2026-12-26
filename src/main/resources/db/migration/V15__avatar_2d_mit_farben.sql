@@ -163,3 +163,20 @@ insert into cosmetics (key, category, rarity, unlock_type, name_de, name_en, sor
     ('brows_flat', 'EYEBROWS', 'COMMON', 'STARTER', 'Gerade', 'Flat', 80),
     ('brows_skeptical', 'EYEBROWS', 'COMMON', 'STARTER', 'Skeptisch', 'Skeptical', 90),
     ('brows_bushy', 'EYEBROWS', 'COMMON', 'STARTER', 'Buschig', 'Bushy', 100);
+
+-- Augenbrauen wie die Augen in drei Stufen einstellbar (1 tiefer, enger oder kleiner, 2 wie gezeichnet, 3 höher,
+-- weiter oder größer); Höhe und Abstand kommen zu denen der Augen dazu.
+alter table avatars
+    add column brow_height smallint not null default 2 check (brow_height between 1 and 3),
+    add column brow_spacing smallint not null default 2 check (brow_spacing between 1 and 3),
+    add column brow_size smallint not null default 2 check (brow_size between 1 and 3);
+
+-- Feinjustierung je Teil für Stufe 2 der Regler, in Bildpunkten der Zeichenfläche (432 × 576); die Stufen 1 und 3
+-- liegen einen festen Schritt darunter und darüber. Fröhliche Augen sitzen eine Stufe höher, Nasen sind kleiner.
+alter table cosmetics
+    add column placement_height smallint not null default 0 check (placement_height between -60 and 60),
+    add column placement_size smallint not null default 100 check (placement_size between 40 and 200),
+    add column placement_spacing smallint not null default 0 check (placement_spacing between -60 and 60);
+
+update cosmetics set placement_height = 8 where key = 'eyes_happy';
+update cosmetics set placement_size = 80 where category = 'NOSE';

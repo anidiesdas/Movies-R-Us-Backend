@@ -15,13 +15,14 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
  * @param imageUrl   Pfad zum hochgeladenen Bild oder {@code null}, dann zeichnet das Frontend selbst
  * @param unlocked   ob die Person das Teil benutzen darf
  * @param blocksHairBack ob die Frisur keine Haare hinten zulässt (kurze Frisuren)
+ * @param placement  Feinjustierung für Stufe 2 der Regler
  */
 @Schema(description = "Cosmetic mit Freischaltstatus", example = """
         {"key": "hair_popcorn_bun", "category": "HAIR_FRONT", "rarity": "COMMON", "unlockType": "MILESTONE",
          "milestone": {"key": "LEVEL_5", "type": "LEVEL_REACHED", "target": 5, "nameDe": null, "nameEn": null},
          "nameDe": "Popcorn-Dutt", "nameEn": "Popcorn bun", "imageUrl": null, "unlocked": false,
-         "blocksHairBack": false}""")
+         "blocksHairBack": false, "placement": {"height": 0, "size": 100, "spacing": 0}}""")
 public record CosmeticResponse(String key, CosmeticCategory category, Rarity rarity, UnlockType unlockType,
         MilestoneSummaryResponse milestone, String nameDe, String nameEn, String imageUrl, boolean unlocked,
-        boolean blocksHairBack) {
+        boolean blocksHairBack, CosmeticPlacement placement) {
 }

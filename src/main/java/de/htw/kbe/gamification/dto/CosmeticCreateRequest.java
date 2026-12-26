@@ -1,5 +1,6 @@
 package de.htw.kbe.gamification.dto;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -18,11 +19,13 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
  * @param nameEn       englischer Name
  * @param enabled      ob das Teil angeboten wird
  * @param blocksHairBack ob die Frisur keine Haare hinten zulässt; zählt nur bei {@code HAIR_FRONT}
+ * @param placement    Feinjustierung für Stufe 2 der Regler (nur Augen, Augenbrauen, Nase und Mund);
+ *                     {@code null} lässt sie, wie sie ist
  */
 @Schema(description = "Neues Cosmetic", example = """
         {"key": "headwear_director_cap", "category": "HEADWEAR", "rarity": "RARE", "unlockType": "MILESTONE",
          "milestoneKey": "MOVIES_50", "nameDe": "Regie-Kappe", "nameEn": "Director's cap",
-         "enabled": true, "blocksHairBack": false}""")
+         "enabled": true, "blocksHairBack": false, "placement": null}""")
 public record CosmeticCreateRequest(
         @NotBlank(message = ManagementRules.COSMETIC_KEY_MESSAGE)
         @Pattern(regexp = ManagementRules.COSMETIC_KEY_PATTERN, message = ManagementRules.COSMETIC_KEY_MESSAGE)
@@ -41,5 +44,7 @@ public record CosmeticCreateRequest(
         @Size(max = ManagementRules.NAME_MAX, message = ManagementRules.NAME_MESSAGE)
         String nameEn,
         boolean enabled,
-        boolean blocksHairBack) {
+        boolean blocksHairBack,
+        @Valid
+        CosmeticPlacement placement) {
 }

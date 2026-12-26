@@ -163,7 +163,8 @@ public class AvatarService {
                 .map(cosmetic -> new CosmeticResponse(cosmetic.getKey(), cosmetic.getCategory(), cosmetic.getRarity(),
                         cosmetic.getUnlockType(), summary(cosmetic.getMilestone()), cosmetic.getNameDe(),
                         cosmetic.getNameEn(), imageUrl(cosmetic.getKey(), versions.get(cosmetic.getId())),
-                        unlocked(cosmetic, level, earned), cosmetic.isBlockingHairBack()))
+                        unlocked(cosmetic, level, earned), cosmetic.isBlockingHairBack(),
+                        cosmetic.getPlacement()))
                 .toList();
     }
 

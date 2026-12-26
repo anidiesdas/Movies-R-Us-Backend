@@ -37,6 +37,9 @@ class AvatarResourceTest {
     private static final String EYE_HEIGHT = "eyeHeight";
     private static final String EYE_SPACING = "eyeSpacing";
     private static final String EYE_SIZE = "eyeSize";
+    private static final String BROW_HEIGHT = "browHeight";
+    private static final String BROW_SPACING = "browSpacing";
+    private static final String BROW_SIZE = "browSize";
     private static final String NOSE_HEIGHT = "noseHeight";
     private static final String NOSE_SIZE = "noseSize";
     private static final String MOUTH_HEIGHT = "mouthHeight";
@@ -115,6 +118,9 @@ class AvatarResourceTest {
                 .body(face(EYE_HEIGHT), equalTo(2))
                 .body(face(EYE_SPACING), equalTo(2))
                 .body(face(EYE_SIZE), equalTo(2))
+                .body(face(BROW_HEIGHT), equalTo(2))
+                .body(face(BROW_SPACING), equalTo(2))
+                .body(face(BROW_SIZE), equalTo(2))
                 .body(face(NOSE_HEIGHT), equalTo(2))
                 .body(face(NOSE_SIZE), equalTo(2))
                 .body(face(MOUTH_HEIGHT), equalTo(2))
@@ -123,13 +129,17 @@ class AvatarResourceTest {
 
     @Test
     void put_faceSteps_areSavedIndependently() {
-        Map<String, Integer> face = Map.of(EYE_HEIGHT, 3, EYE_SPACING, 1, NOSE_SIZE, 1, MOUTH_SIZE, 3);
+        Map<String, Integer> face = Map.of(EYE_HEIGHT, 3, EYE_SPACING, 1, BROW_HEIGHT, 1, BROW_SIZE, 3, NOSE_SIZE, 1,
+                MOUTH_SIZE, 3);
         putWithFace(face).statusCode(200);
 
         as(token).when().get(AVATAR).then().statusCode(200)
                 .body(face(EYE_HEIGHT), equalTo(3))
                 .body(face(EYE_SPACING), equalTo(1))
                 .body(face(EYE_SIZE), equalTo(2))
+                .body(face(BROW_HEIGHT), equalTo(1))
+                .body(face(BROW_SPACING), equalTo(2))
+                .body(face(BROW_SIZE), equalTo(3))
                 .body(face(NOSE_HEIGHT), equalTo(2))
                 .body(face(NOSE_SIZE), equalTo(1))
                 .body(face(MOUTH_HEIGHT), equalTo(2))
