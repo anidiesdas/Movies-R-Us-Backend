@@ -106,7 +106,8 @@ public class UserService {
 
     /**
      * Prüft E-Mail-Adresse und Passwort. Nach zu vielen Fehlversuchen ist das Konto eine Weile
-     * gesperrt. Fehlversuche werden auch gespeichert, wenn die Anmeldung scheitert.
+     * gesperrt. Fehlversuche werden auch gespeichert, wenn die Anmeldung scheitert, und zwar atomar in der
+     * Datenbank, damit gleichzeitige Versuche die Sperre nicht umgehen.
      *
      * @param email    E-Mail-Adresse
      * @param password Passwort im Klartext
@@ -264,13 +265,9 @@ public class UserService {
     }
 
     private void registerFailedLogin(User user, Instant now) {
-        int failed = user.getFailedLogins() + 1;
-        if (failed >= maxFailedLogins) {
-            user.setFailedLogins(0);
-            user.setLockedUntil(now.plus(lockDuration));
-            LOG.infof("Locked user %d after %d failed logins", user.getId(), failed);
-        } else {
-            user.setFailedLogins(failed);
+        users.registerFailedLogin(user, maxFailedLogins, now.plus(lockDuration));
+        if (user.getFailedLogins() == 0 && user.getLockedUntil() != null && user.getLockedUntil().isAfter(now)) {
+            LOG.infof("Locked user %d after %d failed logins", user.getId(), maxFailedLogins);
         }
     }
 

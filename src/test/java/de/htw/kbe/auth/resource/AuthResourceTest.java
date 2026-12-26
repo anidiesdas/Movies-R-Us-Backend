@@ -5,6 +5,7 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.startsWith;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -17,9 +18,17 @@ import io.restassured.http.ContentType;
 import io.restassured.response.ValidatableResponse;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 
 @QuarkusTest
@@ -39,6 +48,9 @@ class AuthResourceTest {
     private static final String REFRESH_TOKEN = "refreshToken";
     private static final String FIELDS = "fields.field";
     private static final String LOGIN_FAILED = "E-Mail oder Passwort falsch.";
+    private static final int PARALLEL_LOGINS = 20;
+    private static final int PARALLEL_REFRESHES = 10;
+    private static final long PARALLEL_TIMEOUT_SECONDS = 60;
 
     @Inject
     EntityManager entityManager;
@@ -204,6 +216,93 @@ class AuthResourceTest {
                 .then().statusCode(204);
 
         refresh(first).then().statusCode(401);
+    }
+
+    @Test
+    void login_parallelFailures_stillLocksAfterFive() throws Exception {
+        String email = TestAccounts.uniqueEmail();
+        TestAccounts.register(email);
+
+        List<Integer> statuses = inParallel(PARALLEL_LOGINS,
+                () -> login(email, "falsches-passwort").then().body(MESSAGE, equalTo(LOGIN_FAILED))
+                        .extract().statusCode());
+
+        assertEquals(PARALLEL_LOGINS, Collections.frequency(statuses, 401));
+        login(email, TestAccounts.PASSWORD)
+                .then().statusCode(401).body(MESSAGE, equalTo(LOGIN_FAILED));
+    }
+
+    @Test
+    void refresh_parallelWithSameToken_onlyOneSucceeds() throws Exception {
+        String refreshToken = TestAccounts.register().path(REFRESH_TOKEN);
+
+        List<Integer> statuses = inParallel(PARALLEL_REFRESHES, () -> refresh(refreshToken).statusCode());
+
+        assertEquals(1, Collections.frequency(statuses, 200), () -> "Antworten: " + statuses);
+        assertEquals(PARALLEL_REFRESHES - 1, Collections.frequency(statuses, 401), () -> "Antworten: " + statuses);
+    }
+
+    @Test
+    void refresh_parallelWithSameToken_keepsWinningSessionWithinGrace() throws Exception {
+        String refreshToken = TestAccounts.register().path(REFRESH_TOKEN);
+
+        List<io.restassured.response.Response> responses = inParallel(PARALLEL_REFRESHES,
+                () -> refresh(refreshToken));
+
+        String winner = responses.stream().filter(response -> response.statusCode() == 200)
+                .map(response -> response.<String>path(REFRESH_TOKEN))
+                .findFirst().orElseThrow();
+        refresh(winner).then().statusCode(200);
+    }
+
+    @Test
+    void logout_allWithRotatedToken_keepsOtherSessions() {
+        String oldToken = TestAccounts.register().path(REFRESH_TOKEN);
+        String current = refresh(oldToken).then().statusCode(200).extract().path(REFRESH_TOKEN);
+
+        logout(oldToken, true).then().statusCode(204);
+
+        refresh(current).then().statusCode(200);
+    }
+
+    @Test
+    void logout_allWithRevokedToken_keepsOtherSessions() {
+        String email = TestAccounts.uniqueEmail();
+        String loggedOut = TestAccounts.register(email).path(REFRESH_TOKEN);
+        String other = login(email, TestAccounts.PASSWORD).then().extract().path(REFRESH_TOKEN);
+        logout(loggedOut, false).then().statusCode(204);
+
+        logout(loggedOut, true).then().statusCode(204);
+
+        refresh(other).then().statusCode(200);
+    }
+
+    private static io.restassured.response.Response logout(String refreshToken, boolean allDevices) {
+        return given().contentType(ContentType.JSON).body(Map.of(REFRESH_TOKEN, refreshToken))
+                .queryParam("all", allDevices)
+                .when().post(LOGOUT);
+    }
+
+    /**
+     * Startet dieselbe Anfrage mehrmals gleichzeitig: Alle Threads warten an einem Startsignal.
+     */
+    private static <T> List<T> inParallel(int count, Callable<T> request) throws Exception {
+        try (ExecutorService executor = Executors.newFixedThreadPool(count)) {
+            CountDownLatch start = new CountDownLatch(1);
+            List<Future<T>> futures = new ArrayList<>();
+            for (int i = 0; i < count; i++) {
+                futures.add(executor.submit(() -> {
+                    start.await();
+                    return request.call();
+                }));
+            }
+            start.countDown();
+            List<T> results = new ArrayList<>();
+            for (Future<T> future : futures) {
+                results.add(future.get(PARALLEL_TIMEOUT_SECONDS, TimeUnit.SECONDS));
+            }
+            return results;
+        }
     }
 
     private static io.restassured.response.Response login(String email, String password) {

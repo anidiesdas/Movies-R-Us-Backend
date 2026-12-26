@@ -3,6 +3,7 @@ package de.htw.kbe.user.repository;
 import de.htw.kbe.user.entity.User;
 import io.quarkus.hibernate.orm.panache.PanacheRepository;
 import jakarta.enterprise.context.ApplicationScoped;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -30,6 +31,23 @@ public class UserRepository implements PanacheRepository<User> {
      */
     public Optional<User> findByUsername(String username) {
         return find("username", username).firstResultOptional();
+    }
+
+    /**
+     * Zählt einen Fehlversuch in einer einzigen Anweisung in der Datenbank hoch, statt den gelesenen Wert
+     * zurückzuschreiben. So gehen bei gleichzeitigen Anmeldeversuchen keine Fehlversuche verloren. Erreicht der
+     * Zähler die Grenze, wird das Konto gesperrt und der Zähler beginnt wieder bei 0. Danach ist {@code user}
+     * auf dem Stand der Datenbank.
+     *
+     * @param user        Konto, wird neu geladen
+     * @param maxFailures Fehlversuche bis zur Sperre
+     * @param lockedUntil Ende der Sperre, falls sie jetzt beginnt
+     */
+    public void registerFailedLogin(User user, int maxFailures, Instant lockedUntil) {
+        update("failedLogins = case when failedLogins + 1 >= ?1 then 0 else failedLogins + 1 end, "
+                + "lockedUntil = case when failedLogins + 1 >= ?1 then ?2 else lockedUntil end "
+                + "where id = ?3", maxFailures, lockedUntil, user.getId());
+        getEntityManager().refresh(user);
     }
 
     /**

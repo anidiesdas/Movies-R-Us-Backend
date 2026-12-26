@@ -74,14 +74,15 @@ public class AuthService {
     }
 
     /**
-     * Meldet ab: nur dieses Gerät oder alle Geräte.
+     * Meldet ab: nur dieses Gerät oder alle Geräte. Alle Geräte nur mit einem Token, das noch gültig war, damit
+     * ein altes, schon ersetztes Token niemanden überall abmelden kann.
      *
      * @param refreshToken Refresh-Token dieses Geräts
      * @param allDevices   {@code true}, um alle Sitzungen zu beenden
      */
     public void logout(String refreshToken, boolean allDevices) {
         long userId = tokens.revoke(refreshToken);
-        if (allDevices && userId >= 0) {
+        if (allDevices && userId != TokenService.NO_SESSION) {
             tokens.revokeAll(userId);
         }
     }
