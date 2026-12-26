@@ -80,6 +80,12 @@ public class Avatar {
     @Column(name = "mouth_size", nullable = false)
     private int mouthSize;
 
+    @Column(name = "glasses_height", nullable = false)
+    private int glassesHeight;
+
+    @Column(name = "glasses_size", nullable = false)
+    private int glassesSize;
+
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
@@ -168,7 +174,7 @@ public class Avatar {
     }
 
     /**
-     * Stellt Augen, Augenbrauen, Nase und Mund ein.
+     * Stellt Augen, Augenbrauen, Nase, Mund und Brille ein.
      *
      * @param face vollständige Einstellungen, je Stufe 1 bis 3
      */
@@ -183,16 +189,18 @@ public class Avatar {
         this.noseSize = face.noseSize();
         this.mouthHeight = face.mouthHeight();
         this.mouthSize = face.mouthSize();
+        this.glassesHeight = face.glassesHeight();
+        this.glassesSize = face.glassesSize();
     }
 
     /**
-     * Einstellungen von Augen, Augenbrauen, Nase und Mund.
+     * Einstellungen von Augen, Augenbrauen, Nase, Mund und Brille.
      *
      * @return je Stufe 1 bis 3
      */
     public AvatarFace getFace() {
         return new AvatarFace(eyeHeight, eyeSpacing, eyeSize, browHeight, browSpacing, browSize, noseHeight, noseSize,
-                mouthHeight, mouthSize);
+                mouthHeight, mouthSize, glassesHeight, glassesSize);
     }
 
     /**

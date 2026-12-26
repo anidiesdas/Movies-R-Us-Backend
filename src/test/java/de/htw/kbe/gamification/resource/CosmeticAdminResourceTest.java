@@ -47,6 +47,7 @@ class CosmeticAdminResourceTest {
     private static final String MILESTONE_KEY = "milestoneKey";
     private static final String ENABLED = "enabled";
     private static final String BLOCKS_HAIR_BACK = "blocksHairBack";
+    private static final String HAIR = "hair";
     private static final String STARTER = "STARTER";
     private static final String MOUTH = "MOUTH";
     private static final String PLACEMENT = "placement";
@@ -118,8 +119,7 @@ class CosmeticAdminResourceTest {
 
     @Test
     void create_blocksHairBack_onlyCountsForHairFront() {
-        Map<String, Object> hair = cosmetic("hair_test_" + System.nanoTime() + "_" + COUNTER.incrementAndGet(),
-                null, false);
+        Map<String, Object> hair = cosmetic(faceKey(HAIR), null, false);
         hair.put(CATEGORY, HAIR_FRONT);
         hair.put(UNLOCK_TYPE, STARTER);
         hair.put(BLOCKS_HAIR_BACK, true);
@@ -131,6 +131,35 @@ class CosmeticAdminResourceTest {
         handItem.put(UNLOCK_TYPE, STARTER);
         handItem.put(BLOCKS_HAIR_BACK, true);
         create(handItem).statusCode(201).body(BLOCKS_HAIR_BACK, equalTo(false));
+    }
+
+    @Test
+    void hairTraits_areSavedForHairFrontAndIgnoredElsewhere() {
+        Map<String, Object> hair = cosmetic(faceKey(HAIR), null, false);
+        hair.put(CATEGORY, HAIR_FRONT);
+        hair.put(UNLOCK_TYPE, STARTER);
+        Map<String, Object> traits = new HashMap<>(Map.of("length", "LONG", "shape", "UPDO"));
+        hair.put(HAIR, traits);
+        create(hair).statusCode(201).body("hair.length", equalTo("LONG")).body("hair.shape", equalTo("UPDO"))
+                .body("hair.texture", nullValue());
+        traits.put("texture", "CURLY");
+        update((String) hair.get(KEY), hair).statusCode(200).body("hair.texture", equalTo("CURLY"));
+        hair.put(HAIR, null);
+        update((String) hair.get(KEY), hair).statusCode(200).body(HAIR, nullValue());
+
+        Map<String, Object> handItem = cosmetic(uniqueKey(), null, false);
+        handItem.put(UNLOCK_TYPE, STARTER);
+        handItem.put(HAIR, traits);
+        create(handItem).statusCode(201).body(HAIR, nullValue());
+    }
+
+    @Test
+    void hairTraits_withoutLength_isBadRequest() {
+        Map<String, Object> hair = cosmetic(faceKey(HAIR), null, false);
+        hair.put(CATEGORY, HAIR_FRONT);
+        hair.put(UNLOCK_TYPE, STARTER);
+        hair.put(HAIR, Map.of("shape", "OPEN"));
+        create(hair).statusCode(400);
     }
 
     @Test
@@ -153,7 +182,7 @@ class CosmeticAdminResourceTest {
         brows.remove(PLACEMENT);
         update((String) brows.get(KEY), brows).statusCode(200).body(PLACEMENT + "." + SIZE, equalTo(110));
 
-        Map<String, Object> hair = cosmetic(faceKey("hair"), null, false);
+        Map<String, Object> hair = cosmetic(faceKey(HAIR), null, false);
         hair.put(CATEGORY, HAIR_FRONT);
         hair.put(UNLOCK_TYPE, STARTER);
         hair.put(PLACEMENT, Map.of(HEIGHT, 10, SIZE, 95, SPACING, 7));

@@ -206,7 +206,7 @@ public class AvatarService {
                         cosmetic.getUnlockType(), summary(cosmetic.getMilestone()), cosmetic.getNameDe(),
                         cosmetic.getNameEn(), imageUrl(cosmetic.getKey(), versions.get(cosmetic.getId())),
                         unlocked(cosmetic, level, earned), cosmetic.isBlockingHairBack(),
-                        cosmetic.getPlacement()))
+                        cosmetic.getHairTraits(), cosmetic.getPlacement()))
                 .toList();
     }
 

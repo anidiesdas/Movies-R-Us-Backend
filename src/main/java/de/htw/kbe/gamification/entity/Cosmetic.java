@@ -2,6 +2,10 @@ package de.htw.kbe.gamification.entity;
 
 import de.htw.kbe.gamification.dto.CosmeticCategory;
 import de.htw.kbe.gamification.dto.CosmeticPlacement;
+import de.htw.kbe.gamification.dto.HairLength;
+import de.htw.kbe.gamification.dto.HairShape;
+import de.htw.kbe.gamification.dto.HairTexture;
+import de.htw.kbe.gamification.dto.HairTraits;
 import de.htw.kbe.gamification.dto.Rarity;
 import de.htw.kbe.gamification.dto.UnlockType;
 import jakarta.persistence.Column;
@@ -59,6 +63,18 @@ public class Cosmetic {
 
     @Column(name = "blocks_hair_back", nullable = false)
     private boolean blocksHairBack;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "hair_length")
+    private HairLength hairLength;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "hair_texture")
+    private HairTexture hairTexture;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "hair_shape")
+    private HairShape hairShape;
 
     @Column(name = "placement_height", nullable = false)
     private int placementHeight;
@@ -191,6 +207,27 @@ public class Cosmetic {
      */
     public void blockHairBack(boolean blocksHairBack) {
         this.blocksHairBack = blocksHairBack && category == CosmeticCategory.HAIR_FRONT;
+    }
+
+    /**
+     * Merkmale der Frisur zum Filtern.
+     *
+     * @return Länge, Struktur und Form; {@code null} bei anderen Ebenen oder wenn noch keine gesetzt sind
+     */
+    public HairTraits getHairTraits() {
+        return hairLength == null || hairShape == null ? null : new HairTraits(hairLength, hairTexture, hairShape);
+    }
+
+    /**
+     * Setzt die Merkmale der Frisur. Gilt nur für {@link CosmeticCategory#HAIR_FRONT}.
+     *
+     * @param traits Länge, Struktur und Form; {@code null} entfernt sie
+     */
+    public void describeHair(HairTraits traits) {
+        boolean hair = traits != null && category == CosmeticCategory.HAIR_FRONT;
+        this.hairLength = hair ? traits.length() : null;
+        this.hairTexture = hair ? traits.texture() : null;
+        this.hairShape = hair ? traits.shape() : null;
     }
 
     /**
