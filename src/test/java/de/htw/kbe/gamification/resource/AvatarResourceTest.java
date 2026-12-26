@@ -2,6 +2,7 @@ package de.htw.kbe.gamification.resource;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
@@ -279,6 +280,19 @@ class AvatarResourceTest {
     }
 
     @Test
+    void cosmetics_headwearOfTheDesignTeamAreLevelRewards() {
+        given().auth().oauth2(token).when().get(COSMETICS)
+                .then().statusCode(200)
+                .body("findAll { it.category == 'HEADWEAR' }.key", equalTo(List.of("headwear_cap",
+                        "headwear_beanie", "headwear_bucket_hat", "headwear_headphones", "headwear_crown")))
+                .body("findAll { it.category == 'HEADWEAR' }.milestone.key",
+                        equalTo(List.of("LEVEL_35", "LEVEL_20", "LEVEL_45", "LEVEL_40", "LEVEL_100")))
+                .body("findAll { it.category == 'HEADWEAR' }.unlocked", everyItem(equalTo(false)))
+                .body("find { it.key == 'headwear_crown' }.rarity", equalTo("LEGENDARY"))
+                .body("find { it.key == 'headwear_cap' }.placement.height", equalTo(25));
+    }
+
+    @Test
     void put_withoutColors_returnsBadRequest() {
         as(token).contentType(ContentType.JSON).body(Map.of(PARTS, starterParts()))
                 .when().put(AVATAR).then().statusCode(400);
@@ -360,7 +374,7 @@ class AvatarResourceTest {
     @Test
     void cosmetics_newAccount_showsStarterSetUnlockedAndRewardsLocked() {
         List<Map<String, Object>> list = as(token).when().get(COSMETICS)
-                .then().statusCode(200).body("$", hasSize(88))
+                .then().statusCode(200).body("$", hasSize(92))
                 .extract().path("$");
 
         long unlocked = list.stream().filter(cosmetic -> Boolean.TRUE.equals(cosmetic.get("unlocked"))).count();

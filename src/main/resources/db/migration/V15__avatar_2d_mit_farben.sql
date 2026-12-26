@@ -200,3 +200,24 @@ update avatars set parts = parts || jsonb_build_object('HAIR_FRONT', case parts 
         else 'hair_medium'
     end)
 where parts ->> 'HAIR_FRONT' in ('hair_swept', 'hair_parted');
+
+-- Kopfbedeckungen des Design-Teams im Urban-Stil, fertig gefärbt (die App färbt sie nicht). Die Mütze gibt es
+-- schon als Belohnung für Level 20; die anderen sind weitere Belohnungsfelder: Feld 35 und 45 COMMON, Feld 40 RARE,
+-- Level 100 LEGENDARY. Die Basecap sitzt etwas höher, damit der Schirm über den Augenbrauen endet.
+insert into milestones (key, type, target, sort_order)
+select 'LEVEL_' || level, 'LEVEL_REACHED', level, 1000 + level
+from (values (35), (40), (45), (100)) as levels (level)
+where not exists (select 1 from milestones m where m.key = 'LEVEL_' || level);
+
+insert into cosmetics (key, category, rarity, unlock_type, milestone_id, name_de, name_en, sort_order)
+select c.key, 'HEADWEAR', c.rarity, 'MILESTONE', m.id, c.name_de, c.name_en, c.sort_order
+from (values
+    ('headwear_cap', 'COMMON', 'LEVEL_35', 'Basecap', 'Baseball cap', 10),
+    ('headwear_bucket_hat', 'COMMON', 'LEVEL_45', 'Fischerhut', 'Bucket hat', 30),
+    ('headwear_headphones', 'RARE', 'LEVEL_40', 'Kopfhörer', 'Headphones', 40),
+    ('headwear_crown', 'LEGENDARY', 'LEVEL_100', 'Krone', 'Crown', 50)
+) as c (key, rarity, milestone, name_de, name_en, sort_order)
+join milestones m on m.key = c.milestone;
+
+update cosmetics set sort_order = 20 where key = 'headwear_beanie';
+update cosmetics set placement_height = 25 where key = 'headwear_cap';
