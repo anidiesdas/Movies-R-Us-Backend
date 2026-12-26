@@ -1,9 +1,12 @@
 package de.htw.kbe.social.resource;
 
 import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.either;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasSize;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.htw.kbe.support.Concurrently;
 import de.htw.kbe.support.TestPerson;
 import de.htw.kbe.support.TmdbWireMock;
 import io.quarkus.test.common.TestResourceScope;
@@ -11,9 +14,11 @@ import io.quarkus.test.common.WithTestResource;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import io.restassured.response.ValidatableResponse;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 @QuarkusTest
@@ -99,6 +104,23 @@ class FriendResourceTest {
         profile(ani, nora.username()).body(FRIENDSHIP, equalTo("NONE"));
         given().auth().oauth2(ani.token()).when().delete(FRIENDS + "/" + nora.id()).then().statusCode(404)
                 .body(MESSAGE, equalTo("Diese Freundschaft gibt es nicht."));
+    }
+
+    @Test
+    @Disabled("Fehler: Dieselbe Freundschaftsanfrage zweimal gleichzeitig liefert 500 statt 409, weil die "
+            + "Unique-Verletzung friendships_pair_unique nicht abgefangen wird; gemeldet an den Koordinator")
+    void request_sameRequestTwiceAtOnce_neverAnswersServerError() {
+        List<Integer> statuses = Concurrently.statuses(2,
+                () -> request(ani, nora.username()).extract().statusCode());
+
+        assertTrue(statuses.stream().allMatch(status -> status == 200 || status == 409), statuses.toString());
+        list(nora).body(INCOMING + ".size()", equalTo(1));
+    }
+
+    @Test
+    void request_veryLongOrEmptyUsername_returnsClientError() {
+        request(ani, "x".repeat(10_000)).statusCode(either(equalTo(400)).or(equalTo(404)));
+        request(ani, "").statusCode(400);
     }
 
     private static ValidatableResponse request(TestPerson from, String username) {

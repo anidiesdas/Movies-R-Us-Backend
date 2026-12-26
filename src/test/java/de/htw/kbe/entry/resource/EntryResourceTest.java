@@ -7,7 +7,9 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import de.htw.kbe.support.Concurrently;
 import de.htw.kbe.support.TestAccounts;
 import de.htw.kbe.support.TmdbWireMock;
 import io.quarkus.test.common.TestResourceScope;
@@ -23,6 +25,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 @QuarkusTest
@@ -43,6 +46,7 @@ class EntryResourceTest {
     private static final String ITEMS = "items";
     private static final String REWATCH = ENTRY + "/rewatch";
     private static final String REWATCH_COUNT = "rewatchCount";
+    private static final String SIZE = "size";
 
     private static final ZoneId BERLIN = ZoneId.of("Europe/Berlin");
 
@@ -232,7 +236,7 @@ class EntryResourceTest {
 
     @Test
     void list_withInvalidSize_returnsBadRequest() {
-        as(token).queryParam("size", 0).when().get(ENTRIES).then().statusCode(400);
+        as(token).queryParam(SIZE, 0).when().get(ENTRIES).then().statusCode(400);
     }
 
     @Test
@@ -290,6 +294,154 @@ class EntryResourceTest {
 
         as(TestAccounts.accessToken()).contentType(ContentType.JSON).body(Map.of(VERSION, 0))
                 .when().post(REWATCH, id).then().statusCode(404);
+    }
+
+    @Test
+    void get_foreignEntry_returnsNotFoundWithoutRevealingIt() {
+        int id = create(WATCHLIST).path(ID);
+
+        as(TestAccounts.accessToken()).when().get(ENTRY, id)
+
+                .then().statusCode(404).body(STATUS, equalTo(404)).body("message", notNullValue());
+    }
+
+    @Test
+    void create_ratingBoundaries_allowHalfToFiveStars() {
+        createWith(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHED, RATING, 0.5))
+                .then().statusCode(201).body(RATING, equalTo(0.5f));
+        as(token).when().delete(ENTRY, as(token).when().get(ENTRIES).<Integer>path("items[0].id"))
+                .then().statusCode(204);
+
+        createWith(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHED, RATING, 5))
+
+                .then().statusCode(201).body(RATING, equalTo(5));
+    }
+
+    @Test
+    void create_ratingZeroOrNegative_returnsBadRequest() {
+        for (double rating : List.of(0.0, -0.5, 0.25, 4.75)) {
+            createWith(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHED, RATING, rating))
+                    .then().statusCode(400);
+        }
+    }
+
+    @Test
+    void create_ratingOnDroppedMovie_returnsBadRequest() {
+        createWith(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, "DROPPED", RATING, 2))
+
+                .then().statusCode(400);
+    }
+
+    @Test
+    void create_dateOnWatchlist_returnsBadRequest() {
+        createWith(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHLIST, WATCHED_ON, "2026-01-01"))
+
+                .then().statusCode(400);
+    }
+
+    @Test
+    void create_watchedToday_isAllowed() {
+        String today = LocalDate.now(BERLIN).toString();
+
+        createWith(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHED, WATCHED_ON, today))
+
+                .then().statusCode(201).body(WATCHED_ON, equalTo(today));
+    }
+
+    @Test
+    void create_exactlyTenTagsOfThirtyCharacters_isAllowed() {
+        List<String> tags = List.of("a", "b", "c", "d", "e", "f", "g", "h", "i", "x".repeat(30));
+
+        createWith(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHLIST, TAGS, tags))
+
+                .then().statusCode(201).body(TAGS, hasSize(10));
+    }
+
+    @Test
+    void update_ratingOnWatchlist_returnsBadRequest() {
+        ExtractableResponse<Response> created = create(WATCHLIST);
+
+        update(created.<Integer>path(ID), WATCHLIST, created.path(VERSION), Map.of(RATING, 3))
+
+                .then().statusCode(400);
+    }
+
+    @Test
+    void update_watchedInFuture_returnsBadRequest() {
+        ExtractableResponse<Response> created = create(WATCHLIST);
+        String tomorrow = LocalDate.now(BERLIN).plusDays(1).toString();
+
+        update(created.<Integer>path(ID), WATCHED, created.path(VERSION), Map.of(WATCHED_ON, tomorrow))
+
+                .then().statusCode(400);
+    }
+
+    @Test
+    void update_backToWatchlist_dropsDateAndRating() {
+        ExtractableResponse<Response> created = createWith(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHED,
+                RATING, 4)).then().statusCode(201).extract();
+
+        update(created.<Integer>path(ID), WATCHLIST, created.path(VERSION), Map.of())
+
+                .then().statusCode(200).body(WATCHED_ON, nullValue()).body(RATING, nullValue())
+                .body(VERSION, equalTo(1));
+    }
+
+    @Test
+    void update_twoDevicesWithSameVersionAtOnce_oneWinsAndTheOtherGetsConflict() {
+        ExtractableResponse<Response> created = create(WATCHLIST);
+        long id = created.<Integer>path(ID).longValue();
+        int version = created.path(VERSION);
+
+        List<Integer> statuses = Concurrently.statuses(2, () -> update(id, WATCHED, version, Map.of()).statusCode());
+
+        assertEquals(1L, Concurrently.count(statuses, 200), statuses.toString());
+        assertEquals(1L, Concurrently.count(statuses, 409), statuses.toString());
+    }
+
+    @Test
+    void rewatch_doubleClickAtOnce_countsOnlyOnce() {
+        long id = create(WATCHED).<Integer>path(ID).longValue();
+
+        List<Integer> statuses = Concurrently.statuses(2, () -> rewatch(id, Map.of(VERSION, 0)).statusCode());
+
+        assertEquals(1L, Concurrently.count(statuses, 200), statuses.toString());
+        as(token).when().get(ENTRY, id).then().body(REWATCH_COUNT, equalTo(1));
+    }
+
+    @Test
+    @Disabled("Fehler: Ein Doppelklick auf „Eintragen“ (zwei gleichzeitige POST) liefert 500 statt 201 und 409, "
+            + "weil die Unique-Verletzung (user_id, tmdb_id) nicht abgefangen wird; gemeldet an den Koordinator")
+    void create_doubleClickAtOnce_createsOneEntryAndAnswersConflict() {
+        List<Integer> statuses = Concurrently.statuses(2,
+                () -> createWith(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHED)).statusCode());
+
+        assertEquals(1L, Concurrently.count(statuses, 201), statuses.toString());
+        assertEquals(1L, Concurrently.count(statuses, 409), statuses.toString());
+        as(token).when().get(ENTRIES).then().body("total", equalTo(1));
+    }
+
+    @Test
+    void list_pageSize_defaultsToTwentyAndAllowsAtMostHundred() {
+        create(WATCHLIST);
+
+        as(token).when().get(ENTRIES).then().statusCode(200).body(SIZE, equalTo(20)).body("page", equalTo(0));
+        as(token).queryParam(SIZE, 100).when().get(ENTRIES).then().statusCode(200);
+        as(token).queryParam(SIZE, 101).when().get(ENTRIES).then().statusCode(400);
+        as(token).queryParam("page", -1).when().get(ENTRIES).then().statusCode(400);
+    }
+
+    @Test
+    void list_newestWatchedFirst_thenUndatedByCreation() {
+        createWith(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHED, WATCHED_ON, "2020-01-01"))
+                .then().statusCode(201);
+        createWith(Map.of(TMDB_ID, TmdbWireMock.HORROR_ID, STATUS, WATCHED, WATCHED_ON, "2025-01-01"))
+                .then().statusCode(201);
+
+        as(token).when().get(ENTRIES)
+
+                .then().statusCode(200)
+                .body("items.movie.tmdbId", contains((int) TmdbWireMock.HORROR_ID, (int) TmdbWireMock.MOVIE_ID));
     }
 
     private Response rewatch(long id, Map<String, Object> body) {

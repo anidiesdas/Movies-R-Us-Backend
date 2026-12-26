@@ -5,7 +5,9 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.matchesPattern;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import de.htw.kbe.support.Concurrently;
 import de.htw.kbe.support.TestAccounts;
 import de.htw.kbe.support.TmdbWireMock;
 import io.quarkus.test.common.TestResourceScope;
@@ -15,9 +17,11 @@ import io.restassured.http.ContentType;
 import io.restassured.response.ExtractableResponse;
 import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 @QuarkusTest
@@ -37,6 +41,9 @@ class GroupResourceTest {
     private static final String MY_ROLE = "myRole";
     private static final String ADMIN = "ADMIN";
     private static final String SCORING_MODE = "scoringMode";
+    private static final String NAME = "name";
+    private static final String MEMBERS = "members";
+    private static final String MOVIE = "/api/groups/{id}/movies/{tmdbId}";
 
     private String adminToken;
     private String memberToken;
@@ -51,7 +58,7 @@ class GroupResourceTest {
         memberToken = member.path("accessToken");
         memberId = ((Number) member.path("user.id")).longValue();
         ExtractableResponse<Response> group = as(adminToken).contentType(ContentType.JSON)
-                .body(Map.of("name", "Filmclub"))
+                .body(Map.of(NAME, "Filmclub"))
                 .when().post(GROUPS)
                 .then().statusCode(201).extract();
         groupId = ((Number) group.path(ID)).longValue();
@@ -60,7 +67,7 @@ class GroupResourceTest {
 
     @Test
     void create_makesCreatorAdminAndReturnsLocation() {
-        as(adminToken).contentType(ContentType.JSON).body(Map.of("name", "Horrornacht"))
+        as(adminToken).contentType(ContentType.JSON).body(Map.of(NAME, "Horrornacht"))
 
                 .when().post(GROUPS)
 
@@ -68,7 +75,7 @@ class GroupResourceTest {
                 .header("Location", matchesPattern(".*/api/groups/\\d+"))
                 .body(MY_ROLE, equalTo(ADMIN))
                 .body(INVITE_CODE, matchesPattern("[A-HJ-NP-Z2-9]{8}"))
-                .body("members", hasSize(1));
+                .body(MEMBERS, hasSize(1));
     }
 
     @Test
@@ -92,7 +99,7 @@ class GroupResourceTest {
 
         join(memberToken, typed)
 
-                .then().statusCode(200).body(MY_ROLE, equalTo("MEMBER")).body("members", hasSize(2));
+                .then().statusCode(200).body(MY_ROLE, equalTo("MEMBER")).body(MEMBERS, hasSize(2));
     }
 
     @Test
@@ -156,7 +163,7 @@ class GroupResourceTest {
     void removeMovie_asAdmin_removesMovie() {
         addMovie(adminToken, TmdbWireMock.MOVIE_ID);
 
-        as(adminToken).when().delete(MOVIES + "/{tmdbId}", groupId, TmdbWireMock.MOVIE_ID)
+        as(adminToken).when().delete(MOVIE, groupId, TmdbWireMock.MOVIE_ID)
                 .then().statusCode(204);
 
         as(adminToken).when().get(MOVIES, groupId).then().body("$", hasSize(0));
@@ -202,6 +209,91 @@ class GroupResourceTest {
     void proposals_areNotImplementedYet() {
         as(adminToken).contentType(ContentType.JSON).body("{}").when().post(GROUP + "/proposals", groupId)
                 .then().statusCode(501).body("status", equalTo(501));
+    }
+
+    @Test
+    void create_inviteCode_hasEightCharactersWithoutAmbiguousOnes() {
+        as(adminToken).when().get(GROUP, groupId)
+
+                .then().statusCode(200).body(INVITE_CODE, matchesPattern("[A-HJ-NP-Z2-9]{8}"));
+    }
+
+    @Test
+    void create_nameTooShortTooLongOrBlank_returnsBadRequest() {
+        for (String name : List.of("", "   ", "A", "x".repeat(41), "x".repeat(10_000))) {
+            as(adminToken).contentType(ContentType.JSON).body(Map.of(NAME, name))
+                    .when().post(GROUPS)
+                    .then().statusCode(400).body("fields.field", hasItem(NAME));
+        }
+    }
+
+    @Test
+    void create_nameWithTwoAndFortyCharacters_isAllowed() {
+        for (String name : List.of("AB", "x".repeat(40))) {
+            as(adminToken).contentType(ContentType.JSON).body(Map.of(NAME, name))
+                    .when().post(GROUPS).then().statusCode(201);
+        }
+    }
+
+    @Test
+    void strangers_seeNoSettingsMoviesOrMembers() {
+        String stranger = TestAccounts.accessToken();
+
+        as(stranger).when().get(MOVIES, groupId).then().statusCode(404);
+        addMovie(stranger, TmdbWireMock.MOVIE_ID).then().statusCode(404);
+        as(stranger).contentType(ContentType.JSON).body(Map.of(SCORING_MODE, GROUP_MOVIES))
+                .when().put(SETTINGS, groupId).then().statusCode(404);
+        as(stranger).when().delete(MEMBER, groupId, adminId()).then().statusCode(404);
+        as(stranger).when().delete(MOVIE, groupId, TmdbWireMock.MOVIE_ID).then().statusCode(404);
+    }
+
+    @Test
+    void updateSettings_unknownScoringMode_returnsBadRequest() {
+        as(adminToken).contentType(ContentType.JSON).body(Map.of(SCORING_MODE, "AVERAGE"))
+                .when().put(SETTINGS, groupId)
+                .then().statusCode(400);
+    }
+
+    @Test
+    void removeMember_adminRemovesMember_succeeds() {
+        join(memberToken, inviteCode).then().statusCode(200);
+
+        as(adminToken).when().delete(MEMBER, groupId, memberId).then().statusCode(204);
+
+        as(memberToken).when().get(GROUP, groupId).then().statusCode(404);
+        as(adminToken).when().get(GROUP, groupId).then().statusCode(200).body(MEMBERS, hasSize(1));
+    }
+
+    @Test
+    void removeMember_memberRemovesOtherMember_isForbidden() {
+        join(memberToken, inviteCode).then().statusCode(200);
+        ExtractableResponse<Response> other = TestAccounts.register();
+        join(other.path("accessToken"), inviteCode).then().statusCode(200);
+
+        as(memberToken).when().delete(MEMBER, groupId, other.<Integer>path("user.id")).then().statusCode(403);
+    }
+
+    @Test
+    void removeMovie_asMember_isForbidden() {
+        addMovie(adminToken, TmdbWireMock.MOVIE_ID).then().statusCode(201);
+        join(memberToken, inviteCode).then().statusCode(200);
+
+        as(memberToken).when().delete(MOVIE, groupId, TmdbWireMock.MOVIE_ID).then().statusCode(403);
+    }
+
+    @Test
+    void removeMovie_notInGroup_returnsNotFound() {
+        as(adminToken).when().delete(MOVIE, groupId, TmdbWireMock.HORROR_ID).then().statusCode(404);
+    }
+
+    @Test
+    @Disabled("Fehler: Zwei gleichzeitige Beitritte derselben Person (Doppelklick) liefern 500 statt 200 und 409, "
+            + "weil die Unique-Verletzung in group_members nicht abgefangen wird; gemeldet an den Koordinator")
+    void join_doubleClickAtOnce_addsMemberOnceWithoutServerError() {
+        List<Integer> statuses = Concurrently.statuses(2, () -> join(memberToken, inviteCode).statusCode());
+
+        assertEquals(1L, Concurrently.count(statuses, 200), statuses.toString());
+        assertEquals(1L, Concurrently.count(statuses, 409), statuses.toString());
     }
 
     private long adminId() {

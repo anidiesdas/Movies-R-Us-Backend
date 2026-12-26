@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 
 import de.htw.kbe.gamification.dto.ProgressResponse;
 import de.htw.kbe.gamification.dto.World;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class XpServiceTest {
@@ -61,5 +63,30 @@ class XpServiceTest {
         assertNull(progress.nextLevelXp());
         assertEquals(World.OSCAR_GALA, progress.world());
         assertEquals(10, progress.fieldInWorld());
+    }
+
+    @Test
+    void progressFor_everyTenLevels_entersTheNextWorldInTheAgreedOrder() {
+        List<String> names = new ArrayList<>();
+        for (int level = 1; level <= MAX_LEVEL; level += World.LEVELS_PER_WORLD) {
+            ProgressResponse progress = XpService.progressFor(XpService.xpForLevel(level, STEP), STEP, MAX_LEVEL);
+            assertEquals(1, progress.fieldInWorld());
+            assertEquals(level / World.LEVELS_PER_WORLD + 1, progress.worldNumber());
+            names.add(progress.worldName());
+        }
+
+        assertEquals(List.of("Kinosaal", "Autokino", "Filmstudio", "Filmfestival", "Walk of Fame", "Sci-Fi-Station",
+                "Gruselschloss", "Western-Stadt", "Animationswelt", "Oscar-Gala"), names);
+    }
+
+    @Test
+    void xpForLevel_everyLevel_matchesFormulaAndThreshold() {
+        for (int level = 1; level <= MAX_LEVEL; level++) {
+            assertEquals(50L * level * (level - 1), XpService.xpForLevel(level, STEP), "Level " + level);
+            assertEquals(level, XpService.levelFor(XpService.xpForLevel(level, STEP), STEP, MAX_LEVEL));
+            if (level > 1) {
+                assertEquals(level - 1, XpService.levelFor(XpService.xpForLevel(level, STEP) - 1, STEP, MAX_LEVEL));
+            }
+        }
     }
 }

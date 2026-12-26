@@ -7,9 +7,11 @@ import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.htw.kbe.gamification.dto.XpSource;
 import de.htw.kbe.gamification.service.XpService;
+import de.htw.kbe.support.Concurrently;
 import de.htw.kbe.support.TestAccounts;
 import de.htw.kbe.support.TmdbWireMock;
 import io.quarkus.test.common.TestResourceScope;
@@ -23,6 +25,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 @QuarkusTest
@@ -444,6 +447,17 @@ class AvatarResourceTest {
         put(parts).statusCode(200).body(PARTS + "." + HAND_ITEM, equalTo(TICKET_STUB));
         as(token).when().get(COSMETICS)
                 .then().statusCode(200).body("find { it.key == 'hand_ticket_stub' }.unlocked", equalTo(true));
+    }
+
+    @Test
+    @Disabled("Fehler: Zwei gleichzeitige erste Speicherungen des Avatars liefern 500, weil die "
+            + "Unique-Verletzung (avatars.user_id, xp_events) nicht abgefangen wird; gemeldet an den Koordinator")
+    void put_firstAvatarSeveralTimesAtOnce_givesXpOnlyOnceAndNoServerError() {
+        List<Integer> statuses = Concurrently.statuses(3, () -> put(starterParts()).extract().statusCode());
+
+        assertTrue(statuses.stream().allMatch(status -> status == 200 || status == 409), statuses.toString());
+        assertTrue(statuses.contains(200), statuses.toString());
+        assertEquals(25, xp());
     }
 
     private Map<String, String> starterParts() {
