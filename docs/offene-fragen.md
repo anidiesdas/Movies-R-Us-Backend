@@ -1,0 +1,22 @@
+# Offene Fragen an Ani
+
+Fragen, die das Team nicht selbst entscheiden kann. Bis Ani antwortet, gilt die **vorläufige Entscheidung des Product Owners**; sie ist so umgesetzt, dass die App vollständig läuft. Geklärt wird gesammelt, sobald alle Features umgesetzt und getestet sind.
+
+Neue Fragen kommen unten dazu. Beantwortete Fragen wandern mit Antwort und Datum nach „Geklärt“.
+
+| # | Frage | Vorläufige Entscheidung (PO) | Betrifft |
+|---|---|---|---|
+| 1 | In welcher Reihenfolge sollen die beiden Entwicklungslinien (Avatar/Profil/Geschmacksprofil und Meilensteine/Abzeichen) nach `main`? | Beide Linien werden in `build/zusammenfuehrung-der-entwicklungslinien` zusammengeführt. Die Avatar-Linie behält V9–V20, die Migrationen der Meilenstein-Linie bekommen die nächsten freien Nummern. Neue Features bauen auf dieser Basis auf. | Backend, Frontend |
+| 2 | Bewertung mit Sternen (0,5–5) oder mit Punkten (`feature/bewertung-mit-punkten`)? | Sterne bleiben der Standard laut `CLAUDE.md`; der Punkte-Branch wird nicht übernommen, bis Ani entscheidet. | Backend, Frontend |
+| 3 | Soll beim Markieren als gesehen ein Pop-up für eigene Listen erscheinen? | Ja, als freiwilliger Schritt nach dem Speichern („Zu einer Liste hinzufügen“), jederzeit überspringbar. | Frontend |
+| 4 | Wer sieht eigene Listen? | Standard privat; pro Liste umschaltbar auf „Freunde“ oder „öffentlich“. | Backend, Frontend |
+| 5 | Grenzen für eigene Listen? | Höchstens 50 Listen je Person, 500 Filme je Liste, Name 1–60 Zeichen (als `moviesrus.lists.*` konfigurierbar). | Backend |
+| 6 | Bekommt die Gruppe einen neuen Einladungscode, wenn ein Mitglied entfernt wird? | Ja, automatisch, damit die entfernte Person nicht mit dem alten Code zurückkommt. Admins sehen einen Hinweis. | Backend, Frontend |
+| 7 | Soll die Registrierung bei vergebener E-Mail mit `409` antworten (verrät, dass das Konto existiert)? | `409` bleibt für den Nutzernamen; bei der E-Mail bleibt das jetzige Verhalten, bis Ani entscheidet. | Backend |
+| 8 | Sollen andere auf dem Profil Level und XP sehen? | Level ja, genaue XP nein. | Backend, Frontend |
+| 9 | „Schuhe 1 löschen“ und „Lederschuhe durch Bild 3 ersetzen“ | Schuhe 1 = Laufschuhe (ausgeschaltet, Träger bekommen weiße Sneaker); Lederschuhe = bisherige Platzhalter, jetzt mit Bild in Braun und Schwarz. | Backend, Frontend |
+| 10 | Hintergründe mit Jurassic-Park- und Batman-Logo | Nicht eingebaut (keine geschützten Inhalte). Einbau, sobald Versionen ohne Logo kommen. | Frontend |
+
+## Geklärt
+
+Noch nichts.
