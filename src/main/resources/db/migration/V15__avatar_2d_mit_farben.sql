@@ -40,9 +40,9 @@ where parts ->> 'HAIR_FRONT' ~ '^hair_(shaggy|quiff|swept|wavy|parted)_(blond|br
 insert into cosmetics (key, category, rarity, unlock_type, name_de, name_en, sort_order) values
     ('body_base', 'BODY', 'COMMON', 'STARTER', 'Figur', 'Figure', 10);
 
--- Zehn Frisuren des Design-Teams in seiner Reihenfolge und lange Haare hinten, alle ohne Farbe. Seitenscheitel und
+-- Fünfzehn Frisuren des Design-Teams in seiner Reihenfolge und lange Haare hinten, alle ohne Farbe. Seitenscheitel und
 -- Mittelscheitel gibt es darin nicht mehr; ihre Avatare bekommen weiter unten Strubbelig bzw. Mittellang. Kurze
--- Schnitte und der Dutt sperren die Haare hinten.
+-- Schnitte, kurze Locken und der Dutt sperren die Haare hinten.
 insert into cosmetics (key, category, rarity, unlock_type, name_de, name_en, sort_order, blocks_hair_back) values
     ('hair_shaggy', 'HAIR_FRONT', 'COMMON', 'STARTER', 'Strubbelig', 'Shaggy', 10, true),
     ('hair_bob', 'HAIR_FRONT', 'COMMON', 'STARTER', 'Bob mit Pony', 'Bob with bangs', 20, false),
@@ -53,7 +53,12 @@ insert into cosmetics (key, category, rarity, unlock_type, name_de, name_en, sor
     ('hair_wavy', 'HAIR_FRONT', 'COMMON', 'STARTER', 'Lange Wellen', 'Long waves', 70, false),
     ('hair_quiff', 'HAIR_FRONT', 'COMMON', 'STARTER', 'Tolle', 'Quiff', 80, true),
     ('hair_bun', 'HAIR_FRONT', 'COMMON', 'STARTER', 'Dutt', 'Bun', 90, true),
-    ('hair_layered', 'HAIR_FRONT', 'COMMON', 'STARTER', 'Stufenschnitt', 'Layered', 100, false);
+    ('hair_layered', 'HAIR_FRONT', 'COMMON', 'STARTER', 'Stufenschnitt', 'Layered', 100, false),
+    ('hair_shoulder', 'HAIR_FRONT', 'COMMON', 'STARTER', 'Schulterlang', 'Shoulder length', 110, false),
+    ('hair_straight', 'HAIR_FRONT', 'COMMON', 'STARTER', 'Lang und glatt', 'Long and straight', 120, false),
+    ('hair_curls_short', 'HAIR_FRONT', 'COMMON', 'STARTER', 'Kurze Locken', 'Short curls', 130, true),
+    ('hair_curls_medium', 'HAIR_FRONT', 'COMMON', 'STARTER', 'Locken mittellang', 'Medium curls', 140, false),
+    ('hair_curls_long', 'HAIR_FRONT', 'COMMON', 'STARTER', 'Lange Locken', 'Long curls', 150, false);
 
 update cosmetics set enabled = true, sort_order = 10 where key = 'hair_back_long';
 

@@ -54,6 +54,7 @@ class AvatarResourceTest {
     private static final String SHAGGY = "hair_shaggy";
     private static final String QUIFF = "hair_quiff";
     private static final String BUN = "hair_bun";
+    private static final String CURLS_SHORT = "hair_curls_short";
     private static final String HAIR_BACK = "HAIR_BACK";
     private static final String LONG_BACK = "hair_back_long";
     private static final String MEDIUM = "hair_medium";
@@ -263,14 +264,15 @@ class AvatarResourceTest {
     }
 
     @Test
-    void cosmetics_tenHairstylesInOrderOfTheDesignTeam() {
+    void cosmetics_fifteenHairstylesInOrderOfTheDesignTeam() {
         given().auth().oauth2(token).when().get(COSMETICS)
                 .then().statusCode(200)
                 .body("findAll { it.category == 'HAIR_FRONT' && it.unlockType == 'STARTER' }.key", equalTo(List.of(
                         SHAGGY, "hair_bob", "hair_afro", MEDIUM, "hair_locs", "hair_pigtails", "hair_wavy",
-                        QUIFF, BUN, "hair_layered")))
+                        QUIFF, BUN, "hair_layered", "hair_shoulder", "hair_straight", CURLS_SHORT,
+                        "hair_curls_medium", "hair_curls_long")))
                 .body("findAll { it.category == 'HAIR_FRONT' && it.blocksHairBack }.key",
-                        equalTo(List.of(SHAGGY, QUIFF, BUN)))
+                        equalTo(List.of(SHAGGY, QUIFF, BUN, CURLS_SHORT)))
                 .body("find { it.key == 'hair_swept' }", nullValue())
                 .body("find { it.key == 'hair_back_long' }.unlocked", equalTo(true))
                 .body("findAll { it.category == 'HAIR_BACK' }[0].key", equalTo("hair_back_long"));
@@ -358,11 +360,11 @@ class AvatarResourceTest {
     @Test
     void cosmetics_newAccount_showsStarterSetUnlockedAndRewardsLocked() {
         List<Map<String, Object>> list = as(token).when().get(COSMETICS)
-                .then().statusCode(200).body("$", hasSize(83))
+                .then().statusCode(200).body("$", hasSize(88))
                 .extract().path("$");
 
         long unlocked = list.stream().filter(cosmetic -> Boolean.TRUE.equals(cosmetic.get("unlocked"))).count();
-        assertEquals(64, unlocked);
+        assertEquals(69, unlocked);
     }
 
     @Test
