@@ -263,7 +263,7 @@ Endpunkte je Modul. Umgesetzt sind bisher `auth`, `user`, `catalog` und `group` 
 | user | `GET`, `PUT` | `/api/me` | Profil: Nutzername, Land und eigene Streamingdienste |
 | user | `GET` | `/api/users/username-available?username=` | Prüfen, ob ein Nutzername frei ist (öffentlich, für die Registrierung) |
 | user | `GET` | `/api/users/search?q=` | Andere Personen nach Nutzernamen suchen (mit oder ohne `@`); bis zu 20 Treffer, Namen mit diesem Anfang zuerst; nur angemeldet, ohne E-Mail |
-| user | `PUT` | `/api/me/password` | Passwort ändern |
+| user | `PUT` | `/api/me/password` | Passwort ändern (bisheriges und neues Passwort höchstens 128 Zeichen) |
 | user | `DELETE` | `/api/me` | Konto und alle eigenen Daten löschen |
 | catalog | `GET` | `/api/movies/search?q=&page=` | Filme suchen (TMDB); unter 2 Zeichen leere Seite ohne TMDB-Aufruf |
 | catalog | `GET` | `/api/people/search?q=&page=` | Schauspielerinnen, Regie und andere Personen suchen (TMDB) mit bis zu drei bekannten Filmen; unter 2 Zeichen leere Seite |

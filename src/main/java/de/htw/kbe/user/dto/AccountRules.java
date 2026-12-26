@@ -24,6 +24,9 @@ public final class AccountRules {
     /** Meldung für ein zu kurzes oder zu langes Passwort. */
     public static final String PASSWORD_SIZE_MESSAGE = "Das Passwort muss 10 bis 128 Zeichen lang sein.";
 
+    /** Meldung für ein zu langes bisheriges Passwort, etwa beim Ändern oder Löschen. */
+    public static final String PASSWORD_TOO_LONG_MESSAGE = "Das Passwort darf höchstens 128 Zeichen lang sein.";
+
     /** Meldung für einen ungültigen Nutzernamen. */
     public static final String USERNAME_MESSAGE = "Der Nutzername darf nur Buchstaben ohne Umlaute, Zahlen, Punkte "
             + "und Unterstriche enthalten (3 bis 30 Zeichen), nicht mit einem Punkt beginnen oder enden und keine "

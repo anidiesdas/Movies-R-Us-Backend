@@ -3,6 +3,7 @@ package de.htw.kbe.user.resource;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.hasItem;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import de.htw.kbe.support.TestAccounts;
@@ -39,6 +40,8 @@ class UserResourceTest {
     private static final String EMAIL = "email";
     private static final String REFRESH_TOKEN = "refreshToken";
     private static final String USER_ID = "user.id";
+    private static final String FIELD = "fields.field";
+    private static final String TOO_LONG_PASSWORD = "p".repeat(129);
 
     @Inject
     EntityManager entityManager;
@@ -133,6 +136,26 @@ class UserResourceTest {
                 .body(Map.of(CURRENT, "nicht-mein-passwort", NEW, NEW_PASSWORD))
                 .when().put(PASSWORD_PATH)
                 .then().statusCode(400);
+    }
+
+    @Test
+    void changePassword_withTooLongCurrentPassword_returnsBadRequest() {
+        given().header(AUTHORIZATION, BEARER + token).contentType(ContentType.JSON)
+                .body(Map.of(CURRENT, TOO_LONG_PASSWORD, NEW, NEW_PASSWORD))
+                .when().put(PASSWORD_PATH)
+                .then().statusCode(400)
+                .body(FIELD, hasItem(CURRENT));
+    }
+
+    @Test
+    void delete_withTooLongPassword_returnsBadRequestAndKeepsAccount() {
+        given().header(AUTHORIZATION, BEARER + token).contentType(ContentType.JSON)
+                .body(Map.of(PASSWORD, TOO_LONG_PASSWORD))
+                .when().delete(ME)
+                .then().statusCode(400)
+                .body(FIELD, hasItem(PASSWORD));
+
+        given().header(AUTHORIZATION, BEARER + token).when().get(ME).then().statusCode(200);
     }
 
     @Test
