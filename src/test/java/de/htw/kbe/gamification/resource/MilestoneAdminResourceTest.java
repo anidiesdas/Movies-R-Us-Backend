@@ -4,15 +4,20 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.nullValue;
+import static org.hamcrest.Matchers.startsWith;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import de.htw.kbe.support.AdminAccount;
 import de.htw.kbe.support.TestAccounts;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
+import io.restassured.response.Response;
 import io.restassured.response.ValidatableResponse;
 import io.restassured.specification.RequestSpecification;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -39,6 +44,11 @@ class MilestoneAdminResourceTest {
     private static final String MESSAGE = "message";
     private static final String WATCHED = "MOVIES_WATCHED";
     private static final String FIRST_MOVIE = "FIRST_MOVIE";
+    private static final String IMAGE = ONE + "/image";
+    private static final String IMAGE_URL = "imageUrl";
+    private static final String PNG_TYPE = "image/png";
+    private static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n', 0, 0, 0, 13};
+    private static final byte[] WEBP = {'R', 'I', 'F', 'F', 4, 0, 0, 0, 'W', 'E', 'B', 'P', 'V', 'P', '8', ' '};
     private static final AtomicInteger COUNTER = new AtomicInteger();
 
     private String admin;
@@ -179,6 +189,64 @@ class MilestoneAdminResourceTest {
     void reorder_missingKey_isRejected() {
         reorder(List.of(FIRST_MOVIE)).statusCode(400)
                 .body(MESSAGE, equalTo("Bitte jeden Meilenstein genau einmal angeben."));
+    }
+
+    @Test
+    void image_uploadServeAndDelete() {
+        String key = uniqueKey();
+        create(milestone(key, null)).statusCode(201).body(IMAGE_URL, nullValue());
+
+        String url = putImage(key, PNG).statusCode(200)
+                .body(IMAGE_URL, startsWith("/api/milestones/" + key + "/image?v=")).extract().path(IMAGE_URL);
+        Response served = given().when().get(url);
+        served.then().statusCode(200).contentType(PNG_TYPE);
+        assertArrayEquals(PNG, served.asByteArray());
+        given().header("If-None-Match", served.header("ETag")).when().get(url).then().statusCode(304);
+
+        String replaced = putImage(key, WEBP).statusCode(200).extract().path(IMAGE_URL);
+        assertArrayEquals(WEBP, given().when().get(replaced).asByteArray());
+
+        as(admin).when().delete(IMAGE, key).then().statusCode(204);
+        as(admin).when().get(MILESTONES).then().body("find { it.key == '" + key + "' }.imageUrl", nullValue());
+        given().when().get(replaced).then().statusCode(404)
+                .body(MESSAGE, equalTo("Für diesen Meilenstein wurde kein Icon hochgeladen."));
+        as(admin).when().delete(IMAGE, key).then().statusCode(404);
+    }
+
+    @Test
+    void image_uploadedForBadge_appearsInOwnBadges() {
+        String url = putImage(FIRST_MOVIE, PNG).statusCode(200).extract().path(IMAGE_URL);
+        try {
+            as(TestAccounts.accessToken()).when().get("/api/me/badges")
+                    .then().statusCode(200)
+                    .body(FIRST + "." + IMAGE_URL, equalTo(url))
+                    .body("find { it.key == 'MOVIES_10' }." + IMAGE_URL, nullValue());
+        } finally {
+            as(admin).when().delete(IMAGE, FIRST_MOVIE).then().statusCode(204);
+        }
+    }
+
+    @Test
+    void image_notAnImageOrTooLarge_isRejected() {
+        putImage(FIRST_MOVIE, "kein bild".getBytes(StandardCharsets.UTF_8)).statusCode(400)
+                .body(MESSAGE, equalTo("Bitte ein Bild als WebP oder PNG hochladen."));
+        putImage(FIRST_MOVIE, Arrays.copyOf(PNG, 2 * 1024 * 1024 + 1)).statusCode(400)
+                .body(MESSAGE, equalTo("Das Bild darf höchstens 2 MB groß sein."));
+    }
+
+    @Test
+    void image_unknownMilestone_returnsNotFound() {
+        putImage("GIBT_ES_NICHT", PNG).statusCode(404);
+    }
+
+    @Test
+    void image_withUserToken_isForbidden() {
+        as(TestAccounts.accessToken()).contentType(PNG_TYPE).body(PNG).when().put(IMAGE, FIRST_MOVIE)
+                .then().statusCode(403);
+    }
+
+    private ValidatableResponse putImage(String key, byte[] data) {
+        return as(admin).contentType(PNG_TYPE).body(data).when().put(IMAGE, key).then();
     }
 
     private ValidatableResponse reorder(List<String> keys) {

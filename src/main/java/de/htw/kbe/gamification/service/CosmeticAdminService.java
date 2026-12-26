@@ -5,11 +5,11 @@ import de.htw.kbe.common.InvalidInputException;
 import de.htw.kbe.common.ResourceNotFoundException;
 import de.htw.kbe.gamification.dto.CosmeticAdminResponse;
 import de.htw.kbe.gamification.dto.CosmeticCreateRequest;
-import de.htw.kbe.gamification.dto.CosmeticImageData;
 import de.htw.kbe.gamification.dto.CosmeticOrderRequest;
 import de.htw.kbe.gamification.dto.CosmeticUpdateRequest;
 import de.htw.kbe.gamification.dto.Rarity;
 import de.htw.kbe.gamification.dto.UnlockType;
+import de.htw.kbe.gamification.dto.UploadedImageData;
 import de.htw.kbe.gamification.entity.Cosmetic;
 import de.htw.kbe.gamification.entity.CosmeticImage;
 import de.htw.kbe.gamification.entity.Milestone;
@@ -18,10 +18,8 @@ import de.htw.kbe.gamification.repository.CosmeticRepository;
 import de.htw.kbe.gamification.repository.MilestoneRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
-import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -38,23 +36,12 @@ import org.jboss.logging.Logger;
 @ApplicationScoped
 public class CosmeticAdminService {
 
-    /** Größte erlaubte Bilddatei in Byte (2 MB). */
-    public static final int MAX_IMAGE_BYTES = 2 * 1024 * 1024;
-
     private static final Logger LOG = Logger.getLogger(CosmeticAdminService.class);
     private static final String NOT_FOUND = "Dieses Teil gibt es nicht.";
     private static final String NO_IMAGE = "Für dieses Teil wurde kein Bild hochgeladen.";
     private static final String TAKEN = "Diesen Schlüssel gibt es schon.";
     private static final String MILESTONE_UNKNOWN = "Diesen Meilenstein gibt es nicht.";
     private static final String ORDER_INCOMPLETE = "Bitte jedes Teil dieser Ebene genau einmal angeben.";
-    private static final String IMAGE_TOO_LARGE = "Das Bild darf höchstens 2 MB groß sein.";
-    private static final String IMAGE_TYPE = "Bitte ein Bild als WebP oder PNG hochladen.";
-    private static final String PNG = "image/png";
-    private static final String WEBP = "image/webp";
-    private static final byte[] PNG_SIGNATURE = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
-    private static final byte[] RIFF = "RIFF".getBytes(StandardCharsets.US_ASCII);
-    private static final byte[] WEBP_MARK = "WEBP".getBytes(StandardCharsets.US_ASCII);
-    private static final int WEBP_MARK_OFFSET = 8;
 
     private final CosmeticRepository cosmetics;
     private final MilestoneRepository milestones;
@@ -162,10 +149,7 @@ public class CosmeticAdminService {
     @Transactional
     public CosmeticAdminResponse putImage(String key, byte[] data) {
         Cosmetic cosmetic = find(key);
-        if (data.length > MAX_IMAGE_BYTES) {
-            throw new InvalidInputException(IMAGE_TOO_LARGE);
-        }
-        String contentType = contentType(data);
+        String contentType = ImageFiles.contentType(data);
         Instant now = clock.instant();
         CosmeticImage image = images.findByCosmetic(cosmetic.getId())
                 .orElseGet(() -> new CosmeticImage(cosmetic.getId(), now));
@@ -198,33 +182,11 @@ public class CosmeticAdminService {
      * @throws ResourceNotFoundException wenn es das Teil oder kein Bild gibt
      */
     @Transactional
-    public CosmeticImageData image(String key) {
+    public UploadedImageData image(String key) {
         Cosmetic cosmetic = find(key);
         CosmeticImage image = images.findByCosmetic(cosmetic.getId())
                 .orElseThrow(() -> new ResourceNotFoundException(NO_IMAGE));
-        return new CosmeticImageData(image.getContentType(), image.getData(), image.getUpdatedAt());
-    }
-
-    /**
-     * Format eines Bildes an seinen ersten Bytes.
-     *
-     * @param data Bilddaten
-     * @return {@code image/png} oder {@code image/webp}
-     * @throws InvalidInputException bei anderen Formaten
-     */
-    static String contentType(byte[] data) {
-        if (startsWith(data, 0, PNG_SIGNATURE)) {
-            return PNG;
-        }
-        if (startsWith(data, 0, RIFF) && startsWith(data, WEBP_MARK_OFFSET, WEBP_MARK)) {
-            return WEBP;
-        }
-        throw new InvalidInputException(IMAGE_TYPE);
-    }
-
-    private static boolean startsWith(byte[] data, int offset, byte[] prefix) {
-        return data.length >= offset + prefix.length
-                && Arrays.equals(data, offset, offset + prefix.length, prefix, 0, prefix.length);
+        return new UploadedImageData(image.getContentType(), image.getData(), image.getUpdatedAt());
     }
 
     private Cosmetic find(String key) {

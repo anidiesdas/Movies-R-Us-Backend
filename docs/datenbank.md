@@ -126,3 +126,9 @@ Die Datenbank im Dev-Modus lässt sich in der Dev UI unter `http://localhost:808
 | Tabelle | Inhalt | Wichtige Regeln |
 |---|---|---|
 | `cosmetics` | `milestone_id` ist bei allen Teilen `null`, bis das Team sie in der Verwaltung verbindet | `milestone_id` darf nur bei `unlock_type = 'MILESTONE'` gesetzt sein, muss es dort aber nicht; ohne Meilenstein ist das Teil gesperrt |
+
+### V19 – Icons der Meilensteine
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `milestone_images` | Hochgeladenes Icon eines Meilensteins (`content_type`, `data`) | eines je Meilenstein, wird mit ihm gelöscht; nur `image/webp` oder `image/png`, höchstens 2 MB. Ohne Zeile zeigt das Frontend sein mitgeliefertes Icon |

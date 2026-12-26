@@ -19,6 +19,7 @@ import de.htw.kbe.gamification.entity.Milestone;
 import de.htw.kbe.gamification.repository.AvatarRepository;
 import de.htw.kbe.gamification.repository.BadgeRepository;
 import de.htw.kbe.gamification.repository.CosmeticRepository;
+import de.htw.kbe.gamification.repository.MilestoneImageRepository;
 import de.htw.kbe.gamification.repository.MilestoneRepository;
 import de.htw.kbe.group.dto.GroupFacts;
 import de.htw.kbe.group.service.GroupService;
@@ -59,6 +60,7 @@ public class BadgeService {
 
     private final BadgeRepository badges;
     private final MilestoneRepository milestones;
+    private final MilestoneImageRepository images;
     private final CosmeticRepository cosmetics;
     private final EntryService entries;
     private final CatalogService catalog;
@@ -73,6 +75,7 @@ public class BadgeService {
      *
      * @param badges     erreichte Meilensteine
      * @param milestones Meilensteine aus der Verwaltung
+     * @param images     hochgeladene Icons der Meilensteine
      * @param cosmetics  Avatar-Teile (Belohnungen)
      * @param entries    Filmliste
      * @param catalog    Katalog (Jahr, Genres und Filmreihen)
@@ -82,11 +85,12 @@ public class BadgeService {
      * @param config     Einstellungen
      * @param clock      Uhr
      */
-    public BadgeService(BadgeRepository badges, MilestoneRepository milestones, CosmeticRepository cosmetics,
-            EntryService entries, CatalogService catalog, GroupService groups, AvatarRepository avatars, XpService xp,
-            MoviesRusConfig config, Clock clock) {
+    public BadgeService(BadgeRepository badges, MilestoneRepository milestones, MilestoneImageRepository images,
+            CosmeticRepository cosmetics, EntryService entries, CatalogService catalog, GroupService groups,
+            AvatarRepository avatars, XpService xp, MoviesRusConfig config, Clock clock) {
         this.badges = badges;
         this.milestones = milestones;
+        this.images = images;
         this.cosmetics = cosmetics;
         this.entries = entries;
         this.catalog = catalog;
@@ -116,12 +120,14 @@ public class BadgeService {
                 .filter(cosmetic -> cosmetic.getMilestone() != null)
                 .collect(Collectors.groupingBy(cosmetic -> cosmetic.getMilestone().getId(),
                         Collectors.mapping(Cosmetic::getKey, Collectors.toList())));
+        Map<Long, Instant> versions = images.versions();
         return all.stream()
                 .filter(Milestone::isBadge)
                 .filter(Milestone::isEnabled)
                 .filter(milestone -> !milestone.isHidden() || earned.containsKey(milestone.getKey()))
                 .map(milestone -> toResponse(milestone, progress(milestone, all, earned.keySet(), status),
-                        earned.get(milestone.getKey()), rewards.getOrDefault(milestone.getId(), List.of())))
+                        earned.get(milestone.getKey()), rewards.getOrDefault(milestone.getId(), List.of()),
+                        MilestoneAdminService.imageUrl(milestone.getKey(), versions.get(milestone.getId()))))
                 .toList();
     }
 
@@ -226,13 +232,13 @@ public class BadgeService {
     }
 
     private static BadgeResponse toResponse(Milestone milestone, MilestoneRules.Progress progress,
-            Instant earnedAt, List<String> rewards) {
+            Instant earnedAt, List<String> rewards, String imageUrl) {
         boolean earned = earnedAt != null;
         int goal = progress.goal();
         int current = earned ? goal : progress.progress();
         return new BadgeResponse(milestone.getKey(), milestone.getBadgeCategory(), milestone.getType(),
                 milestone.getNameDe(), milestone.getNameEn(), earned, earnedAt, current, goal, progress.detail(),
                 MilestoneRules.available(milestone.getType(), milestone.getKey()), rewards, milestone.isHidden(),
-                milestone.getDescriptionDe(), milestone.getDescriptionEn());
+                milestone.getDescriptionDe(), milestone.getDescriptionEn(), imageUrl);
     }
 }

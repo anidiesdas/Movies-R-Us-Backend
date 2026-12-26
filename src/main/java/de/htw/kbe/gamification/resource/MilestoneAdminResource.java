@@ -38,6 +38,8 @@ import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 public class MilestoneAdminResource {
 
     private static final String KEY = "key";
+    private static final String IMAGE_PATH = "/{key}/image";
+    private static final String NOT_FOUND = "Meilenstein unbekannt";
 
     private final MilestoneAdminService milestones;
 
@@ -88,7 +90,7 @@ public class MilestoneAdminResource {
     @PUT
     @Path("/{key}")
     @Operation(summary = "Meilenstein ändern", description = "Der Schlüssel bleibt.")
-    @APIResponse(responseCode = "404", description = "Meilenstein unbekannt")
+    @APIResponse(responseCode = "404", description = NOT_FOUND)
     public MilestoneAdminResponse update(@PathParam(KEY) String key, @Valid @NotNull MilestoneUpdateRequest request) {
         return milestones.update(key, request);
     }
@@ -120,5 +122,37 @@ public class MilestoneAdminResource {
     @APIResponse(responseCode = "400", description = "Schlüssel fehlt, doppelt oder unbekannt")
     public List<MilestoneAdminResponse> reorder(@Valid @NotNull MilestoneOrderRequest request) {
         return milestones.reorder(request);
+    }
+
+    /**
+     * Lädt das Icon eines Meilensteins hoch und ersetzt damit das bisherige.
+     *
+     * @param key  Schlüssel
+     * @param data Bilddaten als WebP oder PNG
+     * @return Meilenstein mit neuem Bildpfad
+     */
+    @PUT
+    @Path(IMAGE_PATH)
+    @Consumes({"image/webp", "image/png", MediaType.APPLICATION_OCTET_STREAM})
+    @Operation(summary = "Icon hochladen",
+            description = "WebP oder PNG, höchstens 2 MB; das Format wird an den ersten Bytes erkannt.")
+    @APIResponse(responseCode = "400", description = "Zu groß oder kein WebP oder PNG")
+    @APIResponse(responseCode = "404", description = NOT_FOUND)
+    public MilestoneAdminResponse putImage(@PathParam(KEY) String key, byte[] data) {
+        return milestones.putImage(key, data == null ? new byte[0] : data);
+    }
+
+    /**
+     * Entfernt das hochgeladene Icon.
+     *
+     * @param key Schlüssel
+     */
+    @DELETE
+    @Path(IMAGE_PATH)
+    @Operation(summary = "Icon entfernen", description = "Danach zeigt das Frontend wieder sein eigenes Icon.")
+    @APIResponse(responseCode = "204", description = "Entfernt")
+    @APIResponse(responseCode = "404", description = "Meilenstein oder Icon unbekannt")
+    public void deleteImage(@PathParam(KEY) String key) {
+        milestones.deleteImage(key);
     }
 }
