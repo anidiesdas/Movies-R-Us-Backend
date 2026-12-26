@@ -44,6 +44,22 @@ public class BadgeRepository implements PanacheRepository<Badge> {
     }
 
     /**
+     * Pinnt Abzeichen in der angegebenen Reihenfolge an und löst alle anderen. Das erste Update sperrt alle
+     * Abzeichen der Person, damit gleichzeitige Anfragen nacheinander laufen und kein Platz doppelt vergeben wird.
+     *
+     * @param userId Person
+     * @param keys   Schlüssel erreichter Abzeichen, das erste kommt auf Platz 1
+     */
+    public void replacePins(long userId, List<String> keys) {
+        update("pinPosition = null where userId = ?1", userId);
+        int position = 1;
+        for (String key : keys) {
+            update("pinPosition = ?1 where userId = ?2 and key = ?3", position, userId, key);
+            position++;
+        }
+    }
+
+    /**
      * Wie viele Personen einen Meilenstein erreicht haben.
      *
      * @param key Schlüssel des Meilensteins

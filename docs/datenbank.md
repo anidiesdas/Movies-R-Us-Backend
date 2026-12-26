@@ -132,3 +132,9 @@ Die Datenbank im Dev-Modus lässt sich in der Dev UI unter `http://localhost:808
 | Tabelle | Inhalt | Wichtige Regeln |
 |---|---|---|
 | `milestone_images` | Hochgeladenes Icon eines Meilensteins (`content_type`, `data`) | eines je Meilenstein, wird mit ihm gelöscht; nur `image/webp` oder `image/png`, höchstens 2 MB. Ohne Zeile zeigt das Frontend sein mitgeliefertes Icon |
+
+### V20 – Abzeichen anpinnen
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `badges` | neue Spalte `pin_position`: Platz im Profil, wenn das Abzeichen angepinnt ist | 1 bis 3, eindeutig je `user_id` + `pin_position`; `null` heißt nicht angepinnt, dann zählt `earned_at` |

@@ -224,13 +224,14 @@ src/main/resources/db/migration/
 ├── V17__bewertung_in_punkten.sql    entries: rating 0 bis 10 Punkte statt Sterne         (umgesetzt)
 ├── V18__cosmetics_ohne_meilensteine.sql cosmetics: Verbindung zu Meilensteinen gelöst      (umgesetzt)
 ├── V19__meilenstein_bilder.sql      milestone_images                                         (umgesetzt)
+├── V20__abzeichen_anpinnen.sql      badges: pin_position                                     (umgesetzt)
 ├── V…__discovery.sql                swipes, taste_profiles, duels, duel_ratings, trailer_signals, match_sessions
 ├── V…__gamification.sql             user_cosmetics, timeline_highlights, challenges, quiz_results
 ├── V…__statistiken.sql              recaps
 └── V…__events_und_kalender.sql      events, event_rsvps, availabilities, calendar_connections, calendar_feed_tokens
 ```
 
-`V1` bis `V19` gibt es bereits; die übrigen folgen mit den jeweiligen Modulen und bekommen dann die nächste freie Nummer. Tabellen, Spalten, Schlüssel und Regeln beschreibt [`docs/datenbank.md`](docs/datenbank.md) mit einem ER-Diagramm.
+`V1` bis `V20` gibt es bereits; die übrigen folgen mit den jeweiligen Modulen und bekommen dann die nächste freie Nummer. Tabellen, Spalten, Schlüssel und Regeln beschreibt [`docs/datenbank.md`](docs/datenbank.md) mit einem ER-Diagramm.
 
 Regeln:
 
@@ -324,7 +325,8 @@ Endpunkte je Modul. Umgesetzt sind bisher `auth`, `user`, `catalog` und `group` 
 | gamification | `GET`, `PUT` | `/api/me/avatar` | Eigenen Avatar lesen und zusammenstellen: Teile je Ebene, Hautfarbe (`skinTone`, `SKIN_1`–`SKIN_6`), Haarfarbe (`hairColor`), Augenfarbe (`eyeColor`) und Gesicht (`face`) |
 | gamification | `GET` | `/api/cosmetics` | Alle eingeschalteten Cosmetics nach Ebene und Reihenfolge, mit Namen, Bildpfad (`imageUrl`), Meilenstein (`milestone`) und Freischaltstatus für die angemeldete Person |
 | gamification | `GET` | `/api/cosmetics/{key}/image` | Hochgeladenes Bild eines Cosmetics (WebP oder PNG), öffentlich, mit `ETag` |
-| gamification | `GET` | `/api/me/badges` | Alle eingeschalteten Abzeichen in der Reihenfolge des Google Sheets mit Namen, Voraussetzung (`descriptionDe`, `descriptionEn`), Regel, Ziel, Fortschritt und Avatar-Teilen als Belohnung (`rewards`) und hochgeladenem Icon (`imageUrl`, sonst `null`); versteckte (`hidden`) erst, wenn man sie erreicht hat; erreichte Meilensteine werden dabei verliehen |
+| gamification | `GET` | `/api/me/badges` | Alle eingeschalteten Abzeichen in der Reihenfolge des Google Sheets mit Namen, Voraussetzung (`descriptionDe`, `descriptionEn`), Regel, Ziel, Fortschritt und Avatar-Teilen als Belohnung (`rewards`) und hochgeladenem Icon (`imageUrl`, sonst `null`) und Platz im Profil (`pinPosition`, 1 bis 3, sonst `null`); versteckte (`hidden`) erst, wenn man sie erreicht hat; erreichte Meilensteine werden dabei verliehen |
+| gamification | `PUT` | `/api/me/badges/pins` | Bis zu drei erreichte Abzeichen im Profil anpinnen (`keys` in der gewünschten Reihenfolge, ersetzt die bisherige Auswahl); Antwort wie `GET /api/me/badges` |
 | gamification | `GET` | `/api/milestones/{key}/image` | Hochgeladenes Icon eines Meilensteins (WebP oder PNG), öffentlich, mit `ETag` |
 | admin | `POST` | `/api/admin/auth/login` | Zur Verwaltung anmelden (Zugang aus `ADMIN_EMAIL` und `ADMIN_PASSWORD_HASH`), JWT mit der Rolle `admin` |
 | admin | `GET`, `POST` | `/api/admin/milestones` | Meilensteine lesen (auch ausgeschaltete) und anlegen |

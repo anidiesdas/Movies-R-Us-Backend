@@ -23,13 +23,14 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
  * @param descriptionDe Voraussetzung aus dem Google Sheet; {@code null}, wenn das Frontend sie aus Regel und Ziel baut
  * @param descriptionEn englische Voraussetzung oder {@code null}
  * @param imageUrl      Pfad zum hochgeladenen Icon oder {@code null}, wenn das Frontend sein eigenes zeigt
+ * @param pinPosition   Platz 1 bis 3, wenn es im Profil angepinnt ist, sonst {@code null}
  */
 @Schema(description = "Abzeichen mit Fortschritt", example = """
         {"key": "MOVIES_10", "category": "MOVIES", "type": "MOVIES_WATCHED", "nameDe": "10 Filme",
          "nameEn": "10 movies", "earned": false, "earnedAt": null, "progress": 7, "goal": 10, "detail": null,
          "available": true, "rewards": ["outfit_usher_vest"], "hidden": false,
          "descriptionDe": "10 Filme gesehen", "descriptionEn": "10 movies watched",
-         "imageUrl": null}""")
+         "imageUrl": null, "pinPosition": null}""")
 public record BadgeResponse(
         String key,
         BadgeCategory category,
@@ -46,5 +47,17 @@ public record BadgeResponse(
         boolean hidden,
         String descriptionDe,
         String descriptionEn,
-        String imageUrl) {
+        String imageUrl,
+        Integer pinPosition) {
+
+    /**
+     * Dasselbe Abzeichen mit anderem Platz im Profil.
+     *
+     * @param position Platz 1 bis 3 oder {@code null}
+     * @return Kopie mit neuem Platz
+     */
+    public BadgeResponse withPinPosition(Integer position) {
+        return new BadgeResponse(key, category, type, nameDe, nameEn, earned, earnedAt, progress, goal, detail,
+                available, rewards, hidden, descriptionDe, descriptionEn, imageUrl, position);
+    }
 }

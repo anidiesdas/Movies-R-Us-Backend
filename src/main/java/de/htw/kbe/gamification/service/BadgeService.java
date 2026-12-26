@@ -4,6 +4,7 @@ import de.htw.kbe.catalog.dto.CollectionFacts;
 import de.htw.kbe.catalog.dto.MovieFacts;
 import de.htw.kbe.catalog.service.CatalogService;
 import de.htw.kbe.common.ExternalServiceException;
+import de.htw.kbe.common.InvalidInputException;
 import de.htw.kbe.common.ResourceNotFoundException;
 import de.htw.kbe.common.config.MoviesRusConfig;
 import de.htw.kbe.entry.dto.EntryStatus;
@@ -113,8 +114,8 @@ public class BadgeService {
         List<Milestone> all = milestones.listSorted();
         Status status = status(userId, false);
         awardReached(userId, all, status);
-        Map<String, Instant> earned = badges.findByUser(userId).stream()
-                .collect(Collectors.toMap(Badge::getKey, Badge::getEarnedAt));
+        Map<String, Badge> earned = badges.findByUser(userId).stream()
+                .collect(Collectors.toMap(Badge::getKey, Function.identity()));
         Map<Long, List<String>> rewards = cosmetics.listSorted().stream()
                 .filter(Cosmetic::isEnabled)
                 .filter(cosmetic -> cosmetic.getMilestone() != null)
@@ -128,6 +129,32 @@ public class BadgeService {
                 .map(milestone -> toResponse(milestone, progress(milestone, all, earned.keySet(), status),
                         earned.get(milestone.getKey()), rewards.getOrDefault(milestone.getId(), List.of()),
                         MilestoneAdminService.imageUrl(milestone.getKey(), versions.get(milestone.getId()))))
+                .toList();
+    }
+
+    /**
+     * Pinnt Abzeichen im Profil an; die Liste ersetzt die bisherige Auswahl.
+     *
+     * @param userId angemeldete Person
+     * @param keys   Schlüssel erreichter Abzeichen in der gewünschten Reihenfolge
+     * @return alle Abzeichen wie bei {@link #list(long)}, mit den neuen Plätzen
+     */
+    @Transactional
+    public List<BadgeResponse> pin(long userId, List<String> keys) {
+        if (new HashSet<>(keys).size() < keys.size()) {
+            throw new InvalidInputException("Du kannst jedes Abzeichen nur einmal anpinnen.");
+        }
+        List<BadgeResponse> all = list(userId);
+        Set<String> earned = all.stream()
+                .filter(BadgeResponse::earned)
+                .map(BadgeResponse::key)
+                .collect(Collectors.toSet());
+        if (!earned.containsAll(keys)) {
+            throw new InvalidInputException("Du kannst nur Abzeichen anpinnen, die du schon hast.");
+        }
+        badges.replacePins(userId, keys);
+        return all.stream()
+                .map(badge -> badge.withPinPosition(keys.contains(badge.key()) ? keys.indexOf(badge.key()) + 1 : null))
                 .toList();
     }
 
@@ -232,13 +259,14 @@ public class BadgeService {
     }
 
     private static BadgeResponse toResponse(Milestone milestone, MilestoneRules.Progress progress,
-            Instant earnedAt, List<String> rewards, String imageUrl) {
-        boolean earned = earnedAt != null;
+            Badge badge, List<String> rewards, String imageUrl) {
+        boolean earned = badge != null;
         int goal = progress.goal();
         int current = earned ? goal : progress.progress();
         return new BadgeResponse(milestone.getKey(), milestone.getBadgeCategory(), milestone.getType(),
-                milestone.getNameDe(), milestone.getNameEn(), earned, earnedAt, current, goal, progress.detail(),
-                MilestoneRules.available(milestone.getType(), milestone.getKey()), rewards, milestone.isHidden(),
-                milestone.getDescriptionDe(), milestone.getDescriptionEn(), imageUrl);
+                milestone.getNameDe(), milestone.getNameEn(), earned, earned ? badge.getEarnedAt() : null, current,
+                goal, progress.detail(), MilestoneRules.available(milestone.getType(), milestone.getKey()), rewards,
+                milestone.isHidden(), milestone.getDescriptionDe(), milestone.getDescriptionEn(), imageUrl,
+                earned ? badge.getPinPosition() : null);
     }
 }

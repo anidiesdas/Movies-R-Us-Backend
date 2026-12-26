@@ -29,6 +29,9 @@ public class Badge {
     @Column(name = "earned_at", nullable = false, updatable = false)
     private Instant earnedAt;
 
+    @Column(name = "pin_position")
+    private Integer pinPosition;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -67,5 +70,9 @@ public class Badge {
 
     public Instant getEarnedAt() {
         return earnedAt;
+    }
+
+    public Integer getPinPosition() {
+        return pinPosition;
     }
 }

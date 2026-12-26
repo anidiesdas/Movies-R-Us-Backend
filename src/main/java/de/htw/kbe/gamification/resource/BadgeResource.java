@@ -1,10 +1,15 @@
 package de.htw.kbe.gamification.resource;
 
 import de.htw.kbe.common.security.CurrentUser;
+import de.htw.kbe.gamification.dto.BadgePinsRequest;
 import de.htw.kbe.gamification.dto.BadgeResponse;
 import de.htw.kbe.gamification.service.BadgeService;
 import io.quarkus.security.Authenticated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
@@ -45,5 +50,22 @@ public class BadgeResource {
             description = "Alle Abzeichen mit Fortschritt; erreichte werden dabei verliehen (je 25 XP).")
     public List<BadgeResponse> list() {
         return badges.list(currentUser.id());
+    }
+
+    /**
+     * Abzeichen im Profil anpinnen; ersetzt die bisherige Auswahl.
+     *
+     * @param request höchstens drei erreichte Abzeichen in der gewünschten Reihenfolge
+     * @return alle Abzeichen mit den neuen Plätzen
+     */
+    @PUT
+    @Path("/pins")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Operation(summary = "Abzeichen anpinnen",
+            description = "Höchstens drei erreichte Abzeichen in der gewünschten Reihenfolge; ersetzt die bisherige "
+                    + "Auswahl, eine leere Liste löst alle.")
+    public List<BadgeResponse> pin(@Valid @NotNull(message = "Bitte die angepinnten Abzeichen angeben.")
+            BadgePinsRequest request) {
+        return badges.pin(currentUser.id(), request.keys());
     }
 }

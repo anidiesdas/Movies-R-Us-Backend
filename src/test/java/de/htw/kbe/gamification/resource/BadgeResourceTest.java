@@ -18,6 +18,7 @@ import io.quarkus.test.common.TestResourceScope;
 import io.quarkus.test.common.WithTestResource;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
+import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
 import jakarta.inject.Inject;
 import java.time.Instant;
@@ -46,6 +47,14 @@ class BadgeResourceTest {
     private static final String TMDB_ID = "tmdbId";
     private static final String STATUS = "status";
     private static final String WATCHED = "WATCHED";
+
+    private static final String PINS = BADGES + "/pins";
+    private static final String PIN = ".pinPosition";
+    private static final String MARATHON = "MARATHON";
+    private static final String MOVIES_10 = "MOVIES_10";
+    private static final String FIRST_RATING = "FIRST_RATING";
+    private static final String MARATHON_PIN = "find { it.key == 'MARATHON' }.pinPosition";
+    private static final String MESSAGE = "message";
 
     private String token;
 
@@ -187,6 +196,73 @@ class BadgeResourceTest {
                 .body(FIRST + EARNED, equalTo(true))
                 .body(FIRST + PROGRESS, equalTo(1))
                 .body(TEN + PROGRESS, equalTo(0));
+    }
+
+    @Test
+    void pin_earnedBadges_keepsTheirOrderAndReplacesOldPins() {
+        earn(userId(), List.of(MARATHON, MOVIES_10, FIRST_RATING));
+        pin(MOVIES_10, MARATHON).then().statusCode(200)
+                .body(TEN + PIN, equalTo(1))
+                .body(MARATHON_PIN, equalTo(2));
+
+        pin(MARATHON, FIRST_RATING, MOVIES_10).then().statusCode(200);
+
+        as(token).when().get(BADGES)
+                .then().statusCode(200)
+                .body(MARATHON_PIN, equalTo(1))
+                .body("find { it.key == 'FIRST_RATING' }.pinPosition", equalTo(2))
+                .body(TEN + PIN, equalTo(3))
+                .body(FIRST + PIN, nullValue());
+    }
+
+    @Test
+    void pin_emptyList_removesAllPins() {
+        earn(userId(), List.of(MARATHON));
+        pin(MARATHON).then().statusCode(200);
+
+        pin().then().statusCode(200);
+
+        as(token).when().get(BADGES).then().statusCode(200).body("pinPosition.findAll { it != null }", empty());
+    }
+
+    @Test
+    void pin_invalidSelection_returnsBadRequestAndKeepsPins() {
+        earn(userId(), List.of(MARATHON, MOVIES_10, FIRST_RATING, "MOVIES_50"));
+        pin(MARATHON).then().statusCode(200);
+
+        pin(MARATHON, MOVIES_10, FIRST_RATING, "MOVIES_50").then().statusCode(400);
+        pin(MOVIES_10, MOVIES_10).then().statusCode(400)
+                .body(MESSAGE, equalTo("Du kannst jedes Abzeichen nur einmal anpinnen."));
+        pin("MOVIES_100").then().statusCode(400)
+                .body(MESSAGE, equalTo("Du kannst nur Abzeichen anpinnen, die du schon hast."));
+        pin("UNKNOWN").then().statusCode(400);
+        as(token).contentType(ContentType.JSON).when().put(PINS).then().statusCode(400);
+
+        as(token).when().get(BADGES)
+                .then().body(MARATHON_PIN, equalTo(1));
+    }
+
+    @Test
+    void pin_otherPerson_keepsOwnPins() {
+        earn(userId(), List.of(MARATHON));
+        pin(MARATHON).then().statusCode(200);
+        final String first = token;
+        token = TestAccounts.accessToken();
+        earn(userId(), List.of(MARATHON));
+
+        pin().then().statusCode(200);
+
+        as(first).when().get(BADGES).then().body(MARATHON_PIN, equalTo(1));
+    }
+
+    @Test
+    void pin_withoutToken_returnsUnauthorized() {
+        given().contentType(ContentType.JSON).body(Map.of("keys", List.of()))
+                .when().put(PINS).then().statusCode(401);
+    }
+
+    private Response pin(String... keys) {
+        return as(token).contentType(ContentType.JSON).body(Map.of("keys", List.of(keys))).when().put(PINS);
     }
 
     private long userId() {
