@@ -81,7 +81,7 @@ Jeder Fall braucht ein festgelegtes Verhalten und einen Test:
 | Gesehen ohne Datum | erlaubt; Statistiken nutzen dann das Eintragsdatum |
 | Bewertung außerhalb 0–10 oder nicht in 0,5er-Schritten | `400` |
 | Mehr als 10 Tags oder Tag länger als 30 Zeichen | `400`; Tags werden getrimmt, klein geschrieben und doppelte entfernt |
-| Ein Film wurde mehrfach gesehen | ein Eintrag mit `rewatch_count`; das Eintragen zählt nur einmal, jedes erneute Sehen bringt 2 XP |
+| Ein Film wurde mehrfach gesehen | ein Eintrag mit `rewatch_count`; das Eintragen zählt nur einmal, jedes erneute Sehen bringt 3 XP |
 | Eintrag löschen | `204`; zugehörige XP werden wieder abgezogen, Abzeichen bleiben |
 | Fremden Eintrag ändern oder löschen | `404` (nicht verraten, dass es ihn gibt) |
 | Unbekannte TMDB-ID | `404` |
@@ -143,18 +143,16 @@ Für diese Detailfragen gibt es keine Vorgabe aus dem Team. **Nicht nachfragen, 
 | Aktion | XP | Grenze |
 |---|---|---|
 | Film als gesehen eintragen | 10 | einmal pro Film, kein Tageslimit |
-| Film bewerten | 5 | einmal pro Film |
-| Film erneut gesehen | 2 | je erneutem Sehen |
+| Film bewerten | 4 | einmal pro Film |
+| Film erneut gesehen | 3 | je erneutem Sehen |
 | Avatar erstellen (Onboarding) | 25 | einmalig, beim ersten Speichern |
 | Onboarding abschließen | 50 | einmalig |
-| Swipe | 1 | höchstens 50 pro Tag |
-| Duell | 2 | höchstens 40 pro Tag |
-| Film aus dem Trailer-Feed merken | 2 | höchstens 20 pro Tag |
-| Import abschließen | 50 | einmalig je Quelle; importierte Filme selbst bringen **keine** XP |
-| Filmabend (zugesagt und Termin vorbei) | 30 | je Filmabend |
-| Challenge geschafft | 100 | je Challenge |
+| 5 Swipes | 1 | höchstens 10 pro Tag (50 Swipes) |
+| Duell | 1 | höchstens 40 pro Tag |
 | Poster-Quiz Platz 1, 2, 3 | 50, 30, 20 | je Quiz |
 | Abzeichen erhalten | 25 | je Abzeichen |
+
+Keine XP gibt es für Import (auch nicht für die importierten Filme), gemerkte Filme aus dem Trailer-Feed, Filmabende und Challenges.
 
 ### Level und Spielfeld
 
@@ -271,7 +269,7 @@ Nach jedem abgeschlossenen Meilenstein hier abhaken.
 - **Filmliste nur mit Datum:** `V4__eintraege_mit_zeitpunkt.sql` hatte `watched_on` zu `watched_at` mit Uhrzeit gemacht; auf Wunsch des Teams macht `V6__eintraege_nur_datum.sql` das wieder rückgängig (`watched_on`, `date`; alte Werte zählen mit ihrem Tag in Berlin). Die API heißt `watchedOn` (`2026-12-17`). Gesehen ohne Datum bekommt den heutigen Tag in `moviesrus.time-zone`; ein Datum nach heute ist Zukunft (`400`). Wann gespeichert wurde, steht weiter mit Uhrzeit in `created_at`, ebenso der Registrierungszeitpunkt. Liste neueste zuerst nach `coalesce(watched_on, created_at)`, dann `created_at`, Seiten zu 20 (höchstens 100).
 - **Meilenstein 3 komplett:** `POST /api/me/entries/{id}/rewatch` zählt `rewatch_count` hoch und braucht wie `PUT` die `version`, damit ein doppelter Klick nicht zweimal zählt; `watched_on` wird das späteste Schauen.
 - **Keine Filmreihe auf einmal als gesehen:** Auf Wunsch des Teams gibt es dafür keinen Endpunkt. Filmreihen dienen nur im Onboarding dazu, den Geschmack festzuhalten (ein Swipe gilt für jeden Teil). Gemeint ist immer die TMDB-Collection, also die genaue Reihe: „Avengers“ sind nur die Avengers-Filme, nicht alle MCU-Filme.
-- **Erfahrungspunkte über Events:** `EntryService` feuert `EntryChangedEvent` und `EntryDeletedEvent` (`de.htw.kbe.entry.event`); `XpService` in `gamification` schreibt in derselben Transaktion gut. `ENTRY_WATCHED` und `ENTRY_RATED` haben die ID des Eintrags als `source_ref`. Wechselt ein Eintrag zurück auf die Watchlist oder verliert er die Bewertung, bleiben die Punkte; erst Löschen zieht sie ab. Auf Wunsch des Teams gibt es für gesehene Filme kein Tageslimit. `ENTRY_REWATCHED` (2 XP) hat `<Eintrag-ID>:<Nummer des erneuten Sehens>` als `source_ref`; Löschen entfernt auch diese Gutschriften.
+- **Erfahrungspunkte über Events:** `EntryService` feuert `EntryChangedEvent` und `EntryDeletedEvent` (`de.htw.kbe.entry.event`); `XpService` in `gamification` schreibt in derselben Transaktion gut. `ENTRY_WATCHED` und `ENTRY_RATED` haben die ID des Eintrags als `source_ref`. Wechselt ein Eintrag zurück auf die Watchlist oder verliert er die Bewertung, bleiben die Punkte; erst Löschen zieht sie ab. Auf Wunsch des Teams gibt es für gesehene Filme kein Tageslimit. `ENTRY_REWATCHED` (3 XP) hat `<Eintrag-ID>:<Nummer des erneuten Sehens>` als `source_ref`; Löschen entfernt auch diese Gutschriften.
 - **Migrationsnummern:** `V5__erfahrungspunkte.sql` kam vor den übrigen geplanten Skripten; diese bekommen jeweils die nächste freie Nummer statt fester Nummern.
 - **Optimistic Locking:** `PUT` braucht die zuletzt gelesene `version`. Weicht sie ab oder ändert ein zweites Gerät gleichzeitig, antwortet der Service mit `409` statt dem allgemeinen Fehler.
 - **Avatar mit XP im Onboarding:** `PUT /api/me/avatar` speichert ein Teil je Kategorie (Zubehör freiwillig) als JSON in `avatars.parts`; `GET` antwortet `404`, solange es keinen gibt. Der erste gespeicherte Avatar bringt einmalig 25 XP (`AVATAR_CREATED`, `source_ref` `avatar`, `moviesrus.xp.avatar-created`); die Antwort nennt sie in `xpAwarded`, damit das Frontend „+25 XP“ zeigen kann. Erlaubt sind das Starter-Set, Level-Belohnungen ab ihrem Level und Teile für Abzeichen mit ihrem Abzeichen; Teile für Challenges sind bis zu den Challenges gesperrt (`400`, „Dieses Teil ist noch nicht freigeschaltet.“). `V7__avatar_und_cosmetics.sql` legt `cosmetics` mit dem Starter-Set (22 Teile) und drei ersten Level-Belohnungen an; `user_cosmetics` folgt mit den Abzeichen. JSON-Spalten nutzen Jackson ohne die REST-Einstellungen (`quarkus.hibernate-orm.mapping.format.global=ignore`).
@@ -292,3 +290,4 @@ Nach jedem abgeschlossenen Meilenstein hier abhaken.
 - **Abzeichen im Profil anpinnen:** Auf Wunsch des Teams zeigt das Profil die erreichten Abzeichen in der Reihenfolge, in der man sie freigeschaltet hat (ältestes zuerst); bis zu drei lassen sich nach vorne pinnen. `V20__abzeichen_anpinnen.sql` ergänzt `badges.pin_position` (1 bis 3, je Person eindeutig). `PUT /api/me/badges/pins` bekommt die ganze Auswahl (`keys`) in der gewünschten Reihenfolge und ersetzt die alte; mehr als drei, doppelte oder noch nicht erreichte Abzeichen ergeben `400`. `GET /api/me/badges` bleibt in der Reihenfolge des Google Sheets und nennt `pinPosition` und `earnedAt`, sortiert wird für das Profil im Frontend.
 - **Meilensteine für Level:** Auf Wunsch des Teams gibt es Abzeichen für erreichte Level: 5 „Stammplatz“, 10 „Erste Reihe“, 15 „Krümel auf dem Rücksitz“, 20 „Scheinwerfer aus“, 30 „Ruhe am Set“, 50 „Stern auf dem Gehweg“ und 100 „Und der Oscar geht an …“. Die Titel passen zur Welt des Levels. Die Level ab 30 sind versteckt: Sie brauchen Jahre (Level 30 ab 43.500 XP, Level 100 ab 495.000 XP), und sichtbar würden sie „Abspann“ unerreichbar machen, das alle nicht versteckten verlangt. Sie stehen im Sheet hinter „Tausendundein Film“ und nutzen die Schlüssel der alten Level-Belohnungen (`LEVEL_5` usw.); `LEVEL_11` und `LEVEL_25` bleiben Meilensteine ohne Abzeichen.
 - **Meilenstein für Spider-Man:** Auf Wunsch des Teams gibt es „Die Spinne aus der Nachbarschaft“ (`SPIDER_MAN`). Er braucht genau neun Filme: drei mit Tobey Maguire, zwei mit Andrew Garfield (mehr gibt es nicht), die ersten drei mit Tom Holland und „Spider-Man: A New Universe“. Weil TMDB sie auf vier Filmreihen verteilt und spätere Teile nicht zählen sollen, steht die Liste fest in `SpecialRules` statt über Collections.
+- **XP-Werte angepasst:** Auf Wunsch des Teams bringt eine Bewertung 4 statt 5 XP und erneutes Sehen 3 statt 2 XP; für die noch nicht gebauten Funktionen gelten die Werte in der Tabelle „Erfahrungspunkte“. Schon gutgeschriebene Punkte in `xp_events` bleiben, wie sie sind.

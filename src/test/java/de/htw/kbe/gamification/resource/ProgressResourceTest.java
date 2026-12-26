@@ -62,10 +62,10 @@ class ProgressResourceTest {
     }
 
     @Test
-    void createEntry_watchedAndRated_gives15XpPlusTwoBadges() {
+    void createEntry_watchedAndRated_gives14XpPlusTwoBadges() {
         createEntry(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHED, RATING, 4));
 
-        assertEquals(15 + 2 * BADGE, xp());
+        assertEquals(14 + 2 * BADGE, xp());
     }
 
     @Test
@@ -90,17 +90,17 @@ class ProgressResourceTest {
         long id = createEntry(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHED, RATING, 3));
         put(id, Map.of(STATUS, WATCHED, RATING, 4, VERSION, 0));
 
-        assertEquals(15 + 2 * BADGE, xp());
+        assertEquals(14 + 2 * BADGE, xp());
     }
 
     @Test
-    void rewatch_twice_gives2XpEachTime() {
+    void rewatch_twice_gives3XpEachTime() {
         long id = createEntry(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHED));
 
         rewatch(id, 0);
         rewatch(id, 1);
 
-        assertEquals(14 + 2 * BADGE, xp());
+        assertEquals(16 + 2 * BADGE, xp());
     }
 
     @Test
@@ -110,7 +110,7 @@ class ProgressResourceTest {
 
         put(id, Map.of(STATUS, WATCHED, VERSION, 1));
 
-        assertEquals(12 + 2 * BADGE, xp());
+        assertEquals(13 + 2 * BADGE, xp());
     }
 
     @Test

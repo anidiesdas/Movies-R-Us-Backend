@@ -249,7 +249,7 @@ public interface MoviesRusConfig {
          *
          * @return XP
          */
-        @WithDefault("5")
+        @WithDefault("4")
         int entryRated();
 
         /**
@@ -257,7 +257,7 @@ public interface MoviesRusConfig {
          *
          * @return XP
          */
-        @WithDefault("2")
+        @WithDefault("3")
         int entryRewatched();
 
         /**

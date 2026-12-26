@@ -288,7 +288,7 @@ Endpunkte je Modul. Umgesetzt sind bisher `auth`, `user`, `catalog` und `group` 
 | entry | `GET` | `/api/me/entries?status=&tmdbId=&page=&size=` | Eigene Einträge, neueste zuerst; mit `tmdbId` höchstens einer (zeigt in den Filmdetails, ob der Film schon in der Liste ist) |
 | entry | `POST` | `/api/me/entries` | Film eintragen (gesehen mit Datum, Watchlist, abgebrochen); schon vorhanden `409` |
 | entry | `GET`, `PUT`, `DELETE` | `/api/me/entries/{id}` | Eintrag lesen, ändern (mit `version`, sonst `409`) oder löschen; fremde Einträge `404` |
-| entry | `POST` | `/api/me/entries/{id}/rewatch` | Film nochmal gesehen: `rewatchCount` + 1 und 2 XP, `watchedOn` wird das letzte Schauen (mit `version`); nur bei `WATCHED` |
+| entry | `POST` | `/api/me/entries/{id}/rewatch` | Film nochmal gesehen: `rewatchCount` + 1 und 3 XP, `watchedOn` wird das letzte Schauen (mit `version`); nur bei `WATCHED` |
 | entry | `POST` | `/api/me/import?source=letterboxd\|imdb\|netflix` | CSV-Datei importieren |
 | entry | `GET` | `/api/me/export` | Eigene Daten als CSV |
 | entry | `POST` | `/api/me/scan` | Erkannte Texte aus einem Foto Filmen zuordnen |
@@ -441,7 +441,7 @@ Ein Laptop oder Fernseher zeigt Gruppen-Match oder Poster-Quiz groß an; alle st
 
 Fortschritt soll sich wie ein Spiel anfühlen, ohne Druck und ohne Käufe.
 
-- **Erfahrungspunkte (XP):** Fast jede Aktion bringt Punkte, z. B. Film eintragen, bewerten, im Onboarding den ersten Avatar erstellen (25 XP) und das Onboarding abschließen, Challenge schaffen, Quiz gewinnen, an einem Filmabend teilnehmen. Jede Gutschrift ist ein Eintrag in `xp_events` mit Quelle; dieselbe Quelle zählt nur einmal. Wer einen Eintrag löscht, verliert dessen Punkte wieder. Tageslimits verhindern Punktesammeln durch Massen-Swipes.
+- **Erfahrungspunkte (XP):** Fast jede Aktion bringt Punkte, z. B. Film eintragen, bewerten, im Onboarding den ersten Avatar erstellen (25 XP) und das Onboarding abschließen, Swipes, Duelle und Quiz gewinnen. Import, Trailer-Feed, Filmabende und Challenges bringen keine Punkte. Jede Gutschrift ist ein Eintrag in `xp_events` mit Quelle; dieselbe Quelle zählt nur einmal. Wer einen Eintrag löscht, verliert dessen Punkte wieder. Tageslimits verhindern Punktesammeln durch Massen-Swipes.
 - **Level:** Aus der XP-Summe ergibt sich das Level. Die Schwellen werden nach oben hin größer (siehe `CLAUDE.md`).
 - **Spielfeld:** Jedes Level ist ein Feld auf einem Spielbrett, das die Person entlangläuft. Alle 10 Level beginnt eine neue **Welt** (z. B. Kinosaal, Autokino, Filmstudio, Festival). Jedes fünfte Feld ist ein Belohnungsfeld.
 - **Timeline-Highlights:** Besondere Momente werden als Markierung an dem Feld gespeichert, auf dem die Person gerade stand, z. B. der erste Film, der 100. Film, ein neues Abzeichen, der erste Filmabend oder ein Rückblick. So zeigt das Spielfeld gleichzeitig die eigene Film-Geschichte.
