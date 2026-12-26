@@ -134,6 +134,17 @@ class SpecialRulesTest {
     }
 
     @Test
+    void spiderMan_needsAllNineMoviesAndIgnoresOthers() {
+        // Letzter Film: „Across the Spider-Verse“, zählt nicht
+        Person person = new Person().movie(557, null).movie(558, null).movie(559, null).movie(1930, null)
+                .movie(102_382, null).movie(315_635, null).movie(429_617, null).movie(634_649, null)
+                .movie(569_094, null);
+        assertEquals(8, person.progress("SPIDER_MAN", 9));
+
+        assertTrue(person.movie(324_857, null).reached("SPIDER_MAN", 9));
+    }
+
+    @Test
     void middleEarth_needsBothSeries() {
         Person person = new Person().collection(new CollectionFacts(119, "Ringe", List.of(1L, 2L, 3L)))
                 .movie(1, null).movie(2, null).movie(3, null);

@@ -50,6 +50,9 @@ final class SpecialRules {
     private static final long FIGHT_CLUB = 550;
     private static final long HITCHHIKERS_GUIDE = 7453;
     private static final long TITANIC = 597;
+    /** Drei Filme mit Tobey Maguire, zwei mit Andrew Garfield, drei mit Tom Holland, „A New Universe“. */
+    private static final Set<Long> SPIDER_MAN = Set.of(557L, 558L, 559L, 1930L, 102_382L, 315_635L, 429_617L,
+            634_649L, 324_857L);
 
     private static final int SHORT_MINUTES = 20;
     private static final int LONG_MINUTES = 150;
@@ -190,6 +193,7 @@ final class SpecialRules {
         rules.put("GODFATHER", collection(230));
         rules.put("MATRIX", collection(2344));
         rules.put("AVENGERS", collection(86_311));
+        rules.put("SPIDER_MAN", entries(entry -> SPIDER_MAN.contains(entry.tmdbId())));
         rules.put("JURASSIC_PARK", collection(328));
         rules.put("TOY_STORY", collection(10_194));
         rules.put("JAMES_BOND_10", movies(seen -> Objects.equals(seen.facts().collectionId(), JAMES_BOND)));
