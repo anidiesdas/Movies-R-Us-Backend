@@ -60,7 +60,7 @@ Die Datenbank im Dev-Modus lässt sich in der Dev UI unter `http://localhost:808
 
 | Tabelle | Inhalt | Wichtige Regeln |
 |---|---|---|
-| `badges` | Verdiente Abzeichen mit Schlüssel (`badge_key`, z. B. `MOVIES_10`) und Zeitpunkt (`earned_at`) | eindeutig je `user_id` + `badge_key`; die Regeln stehen im Code (`BadgeKey`, `BadgeRules`); bleibt, wenn Einträge gelöscht werden; XP dafür stehen in `xp_events` (seit `V29`, Quelle `MILESTONE_REACHED`); wird mit dem Konto gelöscht |
+| `badges` | Verdiente Abzeichen mit Schlüssel (`badge_key`, z. B. `MOVIES_10`) und Zeitpunkt (`earned_at`) | eindeutig je `user_id` + `badge_key`; die Regeln stehen im Code (`BadgeKey`, `BadgeRules`); bleibt, wenn Einträge gelöscht werden; XP dafür stehen in `xp_events` (seit `V30`, Quelle `MILESTONE_REACHED`); wird mit dem Konto gelöscht |
 
 ### V10 – Cosmetics für Abzeichen
 
@@ -196,13 +196,20 @@ Die Datenbank im Dev-Modus lässt sich in der Dev UI unter `http://localhost:808
 | `cosmetics` (Zubehör) | acht Brillen (`glasses_wayfarer` bis `glasses_visor`), fünf Hand-Items (`hand_phone`, `hand_boombox`, `hand_bubble_tea`, `hand_skateboard`, `hand_spray_can`), sechs Hintergründe (`background_grid_studio` bis `background_town_square_storm`), alle `STARTER` | die Hände der Hand-Items färbt die App mit der Hautfarbe |
 | `cosmetics` (Schuhe) | neu `shoes_trainer_white`, `shoes_canvas_black`; die Lederschuhe sind wieder eingeschaltet | die Laufschuhe werden ausgeschaltet, Avatare und Outfits damit bekommen `shoes_trainer_white` |
 
-### V29 – XP für Meilensteine
+### V29 – High-Tops entfernt
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `cosmetics` (Schuhe) | `shoes_high_top_red`, `shoes_high_top_navy` und `shoes_high_top_green` werden gelöscht | hochgeladene Bilder in `cosmetic_images` fallen per `on delete cascade` mit weg |
+| `avatars`, `avatar_looks` | wer High-Tops trägt, bekommt `shoes_trainer_white` | |
+
+### V30 – XP für Meilensteine
 
 | Tabelle | Inhalt | Wichtige Regeln |
 |---|---|---|
 | `xp_events` | Gutschriften `MILESTONE_REACHED` für alle schon erreichten Meilensteine: 25 Punkte, versteckte 50; `source_ref` ist der Schlüssel, `created_at` der Zeitpunkt des Erreichens | nicht für `LEVEL_REACHED` und Meilensteine ohne Abzeichen; je Person und Meilenstein einmal |
 
-### V30 – Kategorien der Abzeichen
+### V31 – Kategorien der Abzeichen
 
 | Tabelle | Inhalt | Wichtige Regeln |
 |---|---|---|
