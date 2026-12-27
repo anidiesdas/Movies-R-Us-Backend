@@ -6,12 +6,10 @@ Neue Fragen kommen unten dazu. Beantwortete Fragen wandern mit Antwort und Datum
 
 | # | Frage | Vorläufige Entscheidung (PO) | Betrifft |
 |---|---|---|---|
-| 1 | In welcher Reihenfolge sollen die beiden Entwicklungslinien (Avatar/Profil/Geschmacksprofil und Meilensteine/Abzeichen) nach `main`? | Beide Linien werden in `build/zusammenfuehrung-der-entwicklungslinien` zusammengeführt. Die Avatar-Linie behält V9–V20, die Migrationen der Meilenstein-Linie bekommen die nächsten freien Nummern. Neue Features bauen auf dieser Basis auf. | Backend, Frontend |
 | 2 | Bewertung mit Sternen (0,5–5) oder mit Punkten (`feature/bewertung-mit-punkten`)? | Sterne bleiben der Standard laut `CLAUDE.md`; der Punkte-Branch wird nicht übernommen, bis Ani entscheidet. | Backend, Frontend |
 | 3 | Soll beim Markieren als gesehen ein Pop-up für eigene Listen erscheinen? | Ja, als freiwilliger Schritt nach dem Speichern („Zu einer Liste hinzufügen“), jederzeit überspringbar. | Frontend |
 | 4 | Wer sieht eigene Listen? | Standard privat; pro Liste umschaltbar auf „Freunde“ oder „öffentlich“. | Backend, Frontend |
 | 5 | Grenzen für eigene Listen? | Höchstens 50 Listen je Person, 500 Filme je Liste, Name 1–60 Zeichen (als `moviesrus.lists.*` konfigurierbar). | Backend |
-| 6 | Bekommt die Gruppe einen neuen Einladungscode, wenn ein Mitglied entfernt wird? | Ja, automatisch, damit die entfernte Person nicht mit dem alten Code zurückkommt. Admins sehen einen Hinweis. | Backend, Frontend |
 | 7 | Soll die Registrierung bei vergebener E-Mail mit `409` antworten (verrät, dass das Konto existiert)? | `409` bleibt für den Nutzernamen; bei der E-Mail bleibt das jetzige Verhalten, bis Ani entscheidet. | Backend |
 | 8 | Sollen andere auf dem Profil Level und XP sehen? | Level ja, genaue XP nein. | Backend, Frontend |
 | 9 | „Schuhe 1 löschen“ und „Lederschuhe durch Bild 3 ersetzen“ | Schuhe 1 = Laufschuhe (ausgeschaltet, Träger bekommen weiße Sneaker); Lederschuhe = bisherige Platzhalter, jetzt mit Bild in Braun und Schwarz. | Backend, Frontend |
@@ -112,3 +110,7 @@ Neue Fragen kommen unten dazu. Beantwortete Fragen wandern mit Antwort und Datum
 |---|---|---|---|
 | 2 | Sterne oder Punkte? | Punkte von 0 bis 10 statt Sternen. So steht es in den Pull Requests „Avatar in 2D, Verwaltung und Meilensteine“ (Backend #35, Frontend #34); vorhandene Bewertungen werden umgerechnet. | 27.12.2026 |
 | 11 | Logo mit Fledermaus? | Ja. Logo und Maskottchen mit Fledermaus sind über Frontend #33 in `main`. | 27.12.2026 |
+| 1 | Reihenfolge der beiden Entwicklungslinien | Erledigt: Beide Linien sind über Backend #35 und #36 und Frontend #34 und #35 in `main`. | 27.12.2026 |
+| 6 | Neuer Einladungscode, wenn ein Mitglied entfernt wird? | Nein, der Code bleibt. | 27.12.2026 |
+| – | Fairness-Bonus für Gruppenvorschläge? | Entfällt. | 27.12.2026 |
+| – | XP für Swipes? | 1 XP je 5 Swipes, höchstens 10 XP am Tag (so schon in `CLAUDE.md`). | 27.12.2026 |
