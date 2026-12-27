@@ -16,7 +16,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
  * @param nameEn       englischer Name
  * @param enabled      ob das Teil angeboten wird
  * @param blocksHairBack ob die Frisur keine Haare hinten zulässt; zählt nur bei {@code HAIR_FRONT}
- * @param placement    Feinjustierung für Stufe 2 der Regler (nur Gesicht und Haare);
+ * @param placement    Feinjustierung für Stufe 2 der Regler (nur Gesicht, Haare, Kopfbedeckung);
  *                     {@code null} lässt sie, wie sie ist
  */
 @Schema(description = "Geändertes Cosmetic", example = """
