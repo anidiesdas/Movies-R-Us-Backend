@@ -60,7 +60,7 @@ Die Datenbank im Dev-Modus lässt sich in der Dev UI unter `http://localhost:808
 
 | Tabelle | Inhalt | Wichtige Regeln |
 |---|---|---|
-| `badges` | Verdiente Abzeichen mit Schlüssel (`badge_key`, z. B. `MOVIES_10`) und Zeitpunkt (`earned_at`) | eindeutig je `user_id` + `badge_key`; die Regeln stehen im Code (`BadgeKey`, `BadgeRules`); bleibt, wenn Einträge gelöscht werden; Abzeichen bringen keine XP (alte Gutschriften `BADGE_EARNED` bleiben); wird mit dem Konto gelöscht |
+| `badges` | Verdiente Abzeichen mit Schlüssel (`badge_key`, z. B. `MOVIES_10`) und Zeitpunkt (`earned_at`) | eindeutig je `user_id` + `badge_key`; die Regeln stehen im Code (`BadgeKey`, `BadgeRules`); bleibt, wenn Einträge gelöscht werden; Abzeichen bringen keine XP (alte Gutschriften `BADGE_EARNED` löscht `V21`); wird mit dem Konto gelöscht |
 
 ### V10 – Cosmetics für Abzeichen
 
@@ -138,3 +138,9 @@ Die Datenbank im Dev-Modus lässt sich in der Dev UI unter `http://localhost:808
 | Tabelle | Inhalt | Wichtige Regeln |
 |---|---|---|
 | `badges` | neue Spalte `pin_position`: Platz im Profil, wenn das Abzeichen angepinnt ist | 1 bis 3, eindeutig je `user_id` + `pin_position`; `null` heißt nicht angepinnt, dann zählt `earned_at` |
+
+### V21 – Abzeichen ohne XP
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `xp_events` | alle Gutschriften für Abzeichen (`BADGE_EARNED`) sind gelöscht | das Level folgt aus den übrigen Punkten und kann dadurch sinken; erreichte Abzeichen in `badges` bleiben |

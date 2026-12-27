@@ -225,13 +225,14 @@ src/main/resources/db/migration/
 ├── V18__cosmetics_ohne_meilensteine.sql cosmetics: Verbindung zu Meilensteinen gelöst      (umgesetzt)
 ├── V19__meilenstein_bilder.sql      milestone_images                                         (umgesetzt)
 ├── V20__abzeichen_anpinnen.sql      badges: pin_position                                     (umgesetzt)
+├── V21__abzeichen_ohne_xp.sql       xp_events: Punkte für Abzeichen entfernt                  (umgesetzt)
 ├── V…__discovery.sql                swipes, taste_profiles, movie_comparisons, movie_ranks, tier_lists, trailer_signals, match_sessions
 ├── V…__gamification.sql             user_cosmetics, timeline_highlights, challenges, quiz_results
 ├── V…__statistiken.sql              recaps
 └── V…__events_und_kalender.sql      events, event_rsvps, availabilities, calendar_connections, calendar_feed_tokens
 ```
 
-`V1` bis `V20` gibt es bereits; die übrigen folgen mit den jeweiligen Modulen und bekommen dann die nächste freie Nummer. Tabellen, Spalten, Schlüssel und Regeln beschreibt [`docs/datenbank.md`](docs/datenbank.md) mit einem ER-Diagramm.
+`V1` bis `V21` gibt es bereits; die übrigen folgen mit den jeweiligen Modulen und bekommen dann die nächste freie Nummer. Tabellen, Spalten, Schlüssel und Regeln beschreibt [`docs/datenbank.md`](docs/datenbank.md) mit einem ER-Diagramm.
 
 Regeln:
 

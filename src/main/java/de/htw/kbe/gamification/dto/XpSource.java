@@ -12,7 +12,5 @@ public enum XpSource {
     /** Film erneut gesehen; Referenz ist die ID des Eintrags und die Nummer des erneuten Sehens, z. B. {@code 12:2}. */
     ENTRY_REWATCHED,
     /** Ersten Avatar gespeichert (Onboarding); Referenz ist immer {@code avatar}. */
-    AVATAR_CREATED,
-    /** Nur noch alte Gutschriften: Abzeichen bringen keine Punkte mehr. Referenz ist der Schlüssel des Abzeichens. */
-    BADGE_EARNED
+    AVATAR_CREATED
 }
