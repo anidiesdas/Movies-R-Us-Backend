@@ -216,8 +216,8 @@ Die Datenbank im Dev-Modus lässt sich in der Dev UI unter `http://localhost:808
 | `badge_categories` | Kategorien, nach denen das Frontend Abzeichen sammelt: `key`, `name_de`, `name_en`, `sheet_name` (Name im Google Sheet), `sort_order`; Startbestand sind acht | `key` eindeutig und nie `HIDDEN`; `name_de` eindeutig ohne Groß- und Kleinschreibung; `sheet_name` bleibt beim Umbenennen |
 | `milestones` | `badge_category` verweist auf `badge_categories.key` | eine Kategorie mit Meilensteinen lässt sich nicht löschen |
 
-### V33 – Hintergründe Dschungeltor und Stadtdach
+### V33 – Elf neue Hintergründe
 
 | Tabelle | Inhalt | Wichtige Regeln |
 |---|---|---|
-| `cosmetics` (Hintergründe) | `background_jungle_gate` und `background_city_rooftop` im Starter-Set, `sort_order` 160 und 170 | Hommagen ohne geschützte Logos; Namen nennen keine Filmreihe |
+| `cosmetics` (Hintergründe) | `background_jungle_gate`, `background_city_rooftop`, `background_city_corner`, `background_classroom`, `background_park`, `background_beach`, `background_space_station`, `background_enchanted_forest`, `background_candy_land`, `background_neon_alley` und `background_underwater` im Starter-Set, `sort_order` 160 bis 260 | die ersten beiden sind Hommagen ohne geschützte Logos; Namen nennen keine Filmreihe |

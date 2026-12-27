@@ -237,7 +237,7 @@ src/main/resources/db/migration/
 ├── V29__high_tops_entfernt.sql      High-Tops gelöscht, Träger bekommen weiße Sneaker        (umgesetzt)
 ├── V30__xp_fuer_meilensteine.sql   xp_events: Punkte für erreichte Meilensteine              (umgesetzt)
 ├── V31__abzeichen_kategorien.sql   badge_categories; milestones gehören zu einer Kategorie   (umgesetzt)
-├── V33__hintergruende_dschungeltor_und_stadtdach.sql  zwei Hintergründe des Teams    (umgesetzt)
+├── V33__elf_neue_hintergruende.sql             elf Hintergründe des Teams     (umgesetzt)
 ├── V…__discovery.sql                swipes, taste_profiles, movie_comparisons, movie_ranks, tier_lists, trailer_signals, match_sessions
 ├── V…__gamification.sql             user_cosmetics, timeline_highlights, challenges, quiz_results
 ├── V…__statistiken.sql              recaps
