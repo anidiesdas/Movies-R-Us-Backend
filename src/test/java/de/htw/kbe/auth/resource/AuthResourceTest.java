@@ -299,10 +299,12 @@ class AuthResourceTest {
 
             @Override
             public void flush() {
+                // Die Zeilen liegen schon in der Liste
             }
 
             @Override
             public void close() {
+                // Nichts freizugeben
             }
         };
         Logger root = Logger.getLogger("");
