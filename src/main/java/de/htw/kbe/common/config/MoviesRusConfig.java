@@ -65,6 +65,13 @@ public interface MoviesRusConfig {
     Xp xp();
 
     /**
+     * Geschmacksprofil.
+     *
+     * @return Einstellungen
+     */
+    Taste taste();
+
+    /**
      * Einstellungen für den Kalenderabgleich.
      *
      * @return Kalendereinstellungen
@@ -291,6 +298,91 @@ public interface MoviesRusConfig {
          */
         @WithDefault("100")
         int maxLevel();
+    }
+
+    /** Geschmacksprofil aus der Filmliste. */
+    interface Taste {
+
+        /**
+         * Nach so vielen Tagen zählt ein Signal nur noch halb.
+         *
+         * @return Tage
+         */
+        @WithDefault("180")
+        int halfLifeDays();
+
+        /**
+         * Punkte einer Bewertung, die weder „mag“ noch „mag nicht“ bedeuten.
+         *
+         * @return Punkte
+         */
+        @WithDefault("5")
+        double ratingNeutral();
+
+        /**
+         * Teiler für den Beitrag einer Bewertung: {@code (Punkte − neutral) / Teiler}, damit 10 Punkte
+         * {@code +1} und 0 Punkte {@code −1} ergeben.
+         *
+         * @return Teiler
+         */
+        @WithDefault("5")
+        double ratingDivisor();
+
+        /**
+         * Beitrag eines gesehenen Films ohne Bewertung.
+         *
+         * @return Beitrag
+         */
+        @WithDefault("0.3")
+        double watchedUnrated();
+
+        /**
+         * Zusätzlicher Beitrag je erneutem Sehen.
+         *
+         * @return Beitrag
+         */
+        @WithDefault("0.25")
+        double rewatchBonus();
+
+        /**
+         * Höchstens so viele erneute Male zählen.
+         *
+         * @return Anzahl
+         */
+        @WithDefault("4")
+        int maxRewatches();
+
+        /**
+         * Beitrag eines Films auf der Watchlist.
+         *
+         * @return Beitrag
+         */
+        @WithDefault("0.5")
+        double watchlist();
+
+        /**
+         * Beitrag eines abgebrochenen Films.
+         *
+         * @return Beitrag, negativ
+         */
+        @WithDefault("-0.5")
+        double dropped();
+
+        /**
+         * Höchstens so viele Stichwörter je Film zählen.
+         *
+         * @return Anzahl
+         */
+        @WithDefault("10")
+        int keywordsPerMovie();
+
+        /**
+         * Höchstens so viele Hauptrollen je Film zählen.
+         *
+         * @return Anzahl
+         */
+        @WithDefault("3")
+        int castPerMovie();
     }
 
     /** Zugangsdaten für Google Calendar und Microsoft Graph. */

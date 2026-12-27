@@ -226,7 +226,8 @@ src/main/resources/db/migration/
 ├── V19__meilenstein_bilder.sql      milestone_images                                         (umgesetzt)
 ├── V20__abzeichen_anpinnen.sql      badges: pin_position                                     (umgesetzt)
 ├── V21__abzeichen_ohne_xp.sql       xp_events: Punkte für Abzeichen entfernt                  (umgesetzt)
-├── V…__discovery.sql                swipes, taste_profiles, movie_comparisons, movie_ranks, tier_lists, trailer_signals, match_sessions
+├── V29__geschmacksprofil.sql        taste_profiles (Nummer vorläufig, V22–V28 sind vergeben)  (umgesetzt)
+├── V…__discovery.sql                swipes, movie_comparisons, movie_ranks, tier_lists, trailer_signals, match_sessions
 ├── V…__gamification.sql             user_cosmetics, timeline_highlights, challenges, quiz_results
 ├── V…__statistiken.sql              recaps
 └── V…__events_und_kalender.sql      events, event_rsvps, availabilities, calendar_connections, calendar_feed_tokens
@@ -308,6 +309,7 @@ Endpunkte je Modul. Umgesetzt sind bisher `auth`, `user`, `catalog` und `group` 
 | stats | `GET` | `/api/groups/{id}/stats` | Gruppenstatistiken |
 | stats | `GET` | `/api/groups/{id}/taste-map` | Geschmackslandkarte der Gruppe |
 | stats | `GET` | `/api/groups/{id}/taste-match` | Geschmacks-Match zwischen Mitgliedern |
+| discovery | `GET` | `/api/me/taste-profile` | Eigenes Geschmacksprofil aus der Filmliste: stärkste Genres, Jahrzehnte, Stichwörter, Regie und Hauptrollen (nur für die Person selbst) |
 | discovery | `GET` | `/api/discovery/cards` | Nächste Swipe-Karten (Film oder Filmreihe) |
 | discovery | `POST` | `/api/discovery/swipes` | Swipe speichern |
 | discovery | `GET`, `POST` | `/api/me/comparisons` | „Dies oder das“: zwei zufällige gesehene Filme holen, Wahl speichern |
@@ -381,6 +383,8 @@ Neue Nutzer bekommen Karten mit bekannten Filmen aus vielen Genres und Jahrzehnt
 | runter | kein Interesse | leicht negativ, Film wird nicht mehr vorgeschlagen |
 
 Das **Geschmacksprofil** besteht aus Gewichten für Genres, Jahrzehnte, Stichwörter, Regie und Besetzung. Jede Aktion verändert diese Gewichte: Swipes, Bewertungen im Tracker, „Dies oder das“, die Watchlist und Signale aus dem Trailer-Feed. Neuere Aktionen zählen stärker als alte. Das Profil wird ohne KI berechnet und ist privat.
+
+Schon jetzt entsteht es aus der **Filmliste** (`GET /api/me/taste-profile`): Eine Bewertung zählt `(Punkte − 5) / 5`, also 10 Punkte `+1,0`, 5 Punkte nichts und 0 Punkte `−1,0`; ein gesehener Film ohne Bewertung `+0,3`, jedes erneute Sehen `+0,25` mehr (höchstens viermal), ein Film auf der Watchlist `+0,5` und ein abgebrochener `−0,5`. Der Beitrag gilt für jedes Merkmal des Films: Genres, Jahrzehnt, die ersten zehn Stichwörter, Regie und die drei Hauptrollen. Nach 180 Tagen zählt ein Eintrag nur noch halb (Gesehen-Datum, sonst Tag des Eintragens). Die Antwort nennt je Art die stärksten Merkmale (je 10 Genres, Jahrzehnte und Stichwörter, je 6 Personen), vom stärksten „mag“ bis zum stärksten „mag nicht“, mit Gewicht und Anteil am stärksten Merkmal (`affinity`, −1 bis 1), dazu in `basedOn`, wie viele Einträge eingeflossen sind. Swipes, „Dies oder das“ und der Trailer-Feed kommen mit ihren Funktionen dazu.
 
 Damit das Onboarding kurz bleibt, wählt `discovery` die nächsten Karten so, dass sie möglichst viel Neues über die Person verraten (Genres und Jahrzehnte, zu denen noch wenig bekannt ist).
 

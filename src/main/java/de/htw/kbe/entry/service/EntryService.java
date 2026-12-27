@@ -9,6 +9,7 @@ import de.htw.kbe.common.ResourceNotFoundException;
 import de.htw.kbe.common.config.MoviesRusConfig;
 import de.htw.kbe.common.dto.PageResponse;
 import de.htw.kbe.entry.dto.EntryCreateRequest;
+import de.htw.kbe.entry.dto.EntryFacts;
 import de.htw.kbe.entry.dto.EntryResponse;
 import de.htw.kbe.entry.dto.EntryRewatchRequest;
 import de.htw.kbe.entry.dto.EntryRules;
@@ -97,6 +98,20 @@ public class EntryService {
         return entries.findByUser(userId, null).list().stream()
                 .map(entry -> new ListedMovie(entry.getTmdbId(), entry.getStatus(), entry.getWatchedOn(),
                         entry.getRating(), entry.getRewatchCount(), List.copyOf(entry.getTags())))
+                .toList();
+    }
+
+    /**
+     * Alle Einträge einer Person in Kurzform, z. B. für das Geschmacksprofil.
+     *
+     * @param userId Person
+     * @return Einträge in beliebiger Reihenfolge, mit dem Zeitpunkt des Speicherns
+     */
+    @Transactional
+    public List<EntryFacts> entryFacts(long userId) {
+        return entries.findByUser(userId, null).list().stream()
+                .map(entry -> new EntryFacts(entry.getTmdbId(), entry.getStatus(), entry.getRating(),
+                        entry.getWatchedOn(), entry.getRewatchCount(), entry.getCreatedAt()))
                 .toList();
     }
 
