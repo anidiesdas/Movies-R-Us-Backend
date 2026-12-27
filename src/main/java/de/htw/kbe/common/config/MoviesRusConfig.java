@@ -289,7 +289,7 @@ public interface MoviesRusConfig {
          *
          * @return Faktor über 1
          */
-        @WithDefault("1.05")
+        @WithDefault("1.03")
         double levelGrowth();
 
         /**

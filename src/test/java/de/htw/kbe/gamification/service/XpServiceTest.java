@@ -9,15 +9,15 @@ import org.junit.jupiter.api.Test;
 
 class XpServiceTest {
 
-    private static final LevelCurve CURVE = new LevelCurve(50, 1.05, 100);
+    private static final LevelCurve CURVE = new LevelCurve(50, 1.03, 100);
 
     @Test
     void progressFor_inFirstWorld_returnsCinemaHallAndNextLevel() {
         ProgressResponse progress = XpService.progressFor(240, CURVE);
 
         assertEquals(5, progress.level());
-        assertEquals(216, progress.levelXp());
-        assertEquals(277L, progress.nextLevelXp());
+        assertEquals(210, progress.levelXp());
+        assertEquals(266L, progress.nextLevelXp());
         assertEquals(World.CINEMA_HALL, progress.world());
         assertEquals(1, progress.worldNumber());
         assertEquals(5, progress.fieldInWorld());

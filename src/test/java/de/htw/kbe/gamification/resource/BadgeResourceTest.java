@@ -132,9 +132,9 @@ class BadgeResourceTest {
     @Test
     void list_enoughXp_earnsLevelBadgesUpToTheOwnLevel() {
         long userId = userId();
-        // 216 XP sind genau Level 5
+        // 210 XP sind genau Level 5
         QuarkusTransaction.requiringNew()
-                .run(() -> xpService.awardOnce(userId, XpSource.AVATAR_CREATED, "level-test", 216));
+                .run(() -> xpService.awardOnce(userId, XpSource.AVATAR_CREATED, "level-test", 210));
 
         as(token).when().get(BADGES)
                 .then().statusCode(200)

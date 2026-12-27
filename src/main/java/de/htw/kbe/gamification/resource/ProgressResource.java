@@ -41,7 +41,7 @@ public class ProgressResource {
      */
     @GET
     @Operation(summary = "Eigenen Fortschritt lesen",
-            description = "Jeder Aufstieg kostet 5 % mehr XP als der vorige; alle zehn Level beginnt eine neue Welt.")
+            description = "Jeder Aufstieg kostet 3 % mehr XP als der vorige; alle zehn Level beginnt eine neue Welt.")
     public ProgressResponse get() {
         return xp.progress(currentUser.id());
     }

@@ -16,7 +16,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
  * @param fieldInWorld  Feld innerhalb der Welt, 1 bis 10
  */
 @Schema(description = "Erfahrungspunkte, Level und Spielfeld", example = """
-        {"xp": 240, "level": 5, "maxLevel": 100, "levelXp": 216, "nextLevelXp": 277,
+        {"xp": 240, "level": 5, "maxLevel": 100, "levelXp": 210, "nextLevelXp": 266,
          "world": "CINEMA_HALL", "worldName": "Kinosaal", "worldNumber": 1, "fieldInWorld": 5}""")
 public record ProgressResponse(
         long xp,

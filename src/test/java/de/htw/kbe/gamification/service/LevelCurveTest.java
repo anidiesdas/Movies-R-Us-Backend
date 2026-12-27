@@ -12,15 +12,15 @@ import org.junit.jupiter.api.Test;
 
 class LevelCurveTest {
 
-    private static final LevelCurve CURVE = new LevelCurve(50, 1.05, 100);
+    private static final LevelCurve CURVE = new LevelCurve(50, 1.03, 100);
 
     @Test
     void xpFor_withKnownLevels_matchesTable() {
         assertEquals(0, CURVE.xpFor(1));
         assertEquals(50, CURVE.xpFor(2));
-        assertEquals(216, CURVE.xpFor(5));
-        assertEquals(552, CURVE.xpFor(10));
-        assertEquals(124240, CURVE.xpFor(100));
+        assertEquals(210, CURVE.xpFor(5));
+        assertEquals(508, CURVE.xpFor(10));
+        assertEquals(29437, CURVE.xpFor(100));
     }
 
     @Test
