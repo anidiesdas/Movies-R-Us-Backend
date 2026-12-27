@@ -1,5 +1,6 @@
 package de.htw.kbe.gamification.entity;
 
+import de.htw.kbe.gamification.dto.BadgeKey;
 import de.htw.kbe.gamification.dto.CosmeticCategory;
 import de.htw.kbe.gamification.dto.Rarity;
 import de.htw.kbe.gamification.dto.UnlockType;
@@ -37,6 +38,10 @@ public class Cosmetic {
 
     @Column(name = "unlock_value", updatable = false)
     private Integer unlockValue;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "unlock_badge", updatable = false)
+    private BadgeKey unlockBadge;
 
     /**
      * Leerer Konstruktor für Hibernate.
@@ -88,5 +93,14 @@ public class Cosmetic {
      */
     public Integer getUnlockValue() {
         return unlockValue;
+    }
+
+    /**
+     * Abzeichen, das dieses Teil freischaltet.
+     *
+     * @return Abzeichen oder {@code null}, wenn das Teil nicht von einem Abzeichen kommt
+     */
+    public BadgeKey getUnlockBadge() {
+        return unlockBadge;
     }
 }

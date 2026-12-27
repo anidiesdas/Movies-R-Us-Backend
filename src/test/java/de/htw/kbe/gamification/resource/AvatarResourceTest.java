@@ -3,6 +3,7 @@ package de.htw.kbe.gamification.resource;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import de.htw.kbe.gamification.dto.XpSource;
@@ -35,6 +36,8 @@ class AvatarResourceTest {
     private static final String MESSAGE = "message";
     private static final String XP_AWARDED = "xpAwarded";
     private static final String POPCORN_BUN = "hair_popcorn_bun";
+    private static final String ACCESSORY = "ACCESSORY";
+    private static final String TICKET_STUB = "accessory_ticket_stub";
 
     @Inject
     XpService xpService;
@@ -125,11 +128,41 @@ class AvatarResourceTest {
     @Test
     void cosmetics_newAccount_showsStarterSetUnlockedAndRewardsLocked() {
         List<Map<String, Object>> list = as(token).when().get(COSMETICS)
-                .then().statusCode(200).body("$", hasSize(25))
+                .then().statusCode(200).body("$", hasSize(37))
                 .extract().path("$");
 
         long unlocked = list.stream().filter(cosmetic -> Boolean.TRUE.equals(cosmetic.get("unlocked"))).count();
         assertEquals(22, unlocked);
+    }
+
+    @Test
+    void cosmetics_badgeReward_namesItsBadgeAndIsLockedWithoutIt() {
+        as(token).when().get(COSMETICS)
+                .then().statusCode(200)
+                .body("find { it.key == 'accessory_ticket_stub' }.unlockType", equalTo("BADGE"))
+                .body("find { it.key == 'accessory_ticket_stub' }.unlockBadge", equalTo("FIRST_MOVIE"))
+                .body("find { it.key == 'accessory_ticket_stub' }.unlocked", equalTo(false))
+                .body("find { it.key == 'hair_popcorn_bun' }.unlockBadge", nullValue());
+    }
+
+    @Test
+    void put_badgeRewardWithoutBadge_isRejected() {
+        Map<String, String> parts = starterParts();
+        parts.put(ACCESSORY, TICKET_STUB);
+
+        put(parts).statusCode(400).body(MESSAGE, equalTo("Dieses Teil ist noch nicht freigeschaltet."));
+    }
+
+    @Test
+    void put_badgeRewardAfterEarningBadge_isAllowed() {
+        as(token).contentType(ContentType.JSON).body(Map.of("tmdbId", TmdbWireMock.MOVIE_ID, "status", "WATCHED"))
+                .when().post("/api/me/entries").then().statusCode(201);
+        Map<String, String> parts = starterParts();
+        parts.put(ACCESSORY, TICKET_STUB);
+
+        put(parts).statusCode(200).body(PARTS + "." + ACCESSORY, equalTo(TICKET_STUB));
+        as(token).when().get(COSMETICS)
+                .then().statusCode(200).body("find { it.key == 'accessory_ticket_stub' }.unlocked", equalTo(true));
     }
 
     private Map<String, String> starterParts() {

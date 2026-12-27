@@ -2,15 +2,19 @@ package de.htw.kbe.catalog.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import de.htw.kbe.catalog.dto.CollectionFacts;
 import de.htw.kbe.catalog.dto.CollectionResponse;
 import de.htw.kbe.catalog.dto.MovieDetailResponse;
+import de.htw.kbe.catalog.dto.MovieFacts;
 import de.htw.kbe.catalog.dto.MovieListType;
 import de.htw.kbe.catalog.dto.MovieSummaryResponse;
 import de.htw.kbe.catalog.dto.PersonSummaryResponse;
 import de.htw.kbe.catalog.dto.ProvidersResponse;
+import de.htw.kbe.catalog.dto.TmdbCollection;
 import de.htw.kbe.catalog.dto.TmdbGenre;
 import de.htw.kbe.catalog.dto.TmdbMovieDetails;
 import de.htw.kbe.catalog.dto.TmdbMoviePage;
+import de.htw.kbe.catalog.dto.TmdbMovieSummary;
 import de.htw.kbe.catalog.dto.TmdbPersonPage;
 import de.htw.kbe.catalog.entity.Genre;
 import de.htw.kbe.catalog.entity.Keyword;
@@ -28,9 +32,14 @@ import jakarta.transaction.Transactional;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.jboss.logging.Logger;
 
 /**
@@ -208,6 +217,57 @@ public class CatalogService {
      */
     public CollectionResponse getCollection(long collectionId) {
         return mapper.toCollection(tmdb.collection(collectionId));
+    }
+
+    /**
+     * Merkmale gespeicherter Filme, ohne TMDB aufzurufen. Filme, die noch nicht im Zwischenspeicher liegen,
+     * fehlen in der Antwort.
+     *
+     * @param tmdbIds TMDB-IDs
+     * @return Merkmale der gespeicherten Filme
+     */
+    @Transactional
+    public List<MovieFacts> movieFacts(Collection<Long> tmdbIds) {
+        if (tmdbIds.isEmpty()) {
+            return List.of();
+        }
+        return movieRepository.findByTmdbIds(tmdbIds).stream()
+                .map(movie -> new MovieFacts(
+                        movie.getTmdbId(),
+                        movie.getReleaseDate() == null ? null : movie.getReleaseDate().getYear(),
+                        movie.getGenres().stream().map(Genre::getTmdbId).collect(Collectors.toSet()),
+                        movie.getCollectionId()))
+                .toList();
+    }
+
+    /**
+     * Filmreihe mit den Teilen, die bis heute erschienen sind; Teile ohne Datum zählen als noch nicht
+     * erschienen.
+     *
+     * @param collectionId ID der Filmreihe
+     * @return Name und erschienene Teile
+     * @throws ExternalServiceException  wenn TMDB nicht erreichbar ist
+     * @throws ResourceNotFoundException wenn TMDB die Reihe nicht kennt
+     */
+    public CollectionFacts collectionFacts(long collectionId) {
+        TmdbCollection collection = tmdb.collection(collectionId);
+        LocalDate today = LocalDate.now(clock);
+        Set<Long> released = collection.parts() == null ? Set.of() : collection.parts().stream()
+                .filter(part -> isReleased(part, today))
+                .map(TmdbMovieSummary::id)
+                .collect(Collectors.toSet());
+        return new CollectionFacts(collection.id(), collection.name(), released);
+    }
+
+    private static boolean isReleased(TmdbMovieSummary part, LocalDate today) {
+        if (part.releaseDate() == null || part.releaseDate().isBlank()) {
+            return false;
+        }
+        try {
+            return !LocalDate.parse(part.releaseDate()).isAfter(today);
+        } catch (DateTimeParseException e) {
+            return false;
+        }
     }
 
     /**

@@ -56,6 +56,18 @@ Die Datenbank im Dev-Modus lässt sich in der Dev UI unter `http://localhost:808
 | `cosmetics` | Teile für den Avatar mit Kategorie, Seltenheit und Art der Freischaltung (`STARTER`, `LEVEL`, `BADGE`, `CHALLENGE`) | Seed in `V7`: Starter-Set mit 22 Teilen und erste Level-Belohnungen; `key` eindeutig; wird nur gelesen |
 | `avatars` | Auswahl der Teile je Kategorie als JSON (`parts`) | eindeutig je `user_id`; nur freigeschaltete Teile; wird mit dem Konto gelöscht |
 
+### V9 – Abzeichen
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `badges` | Verdiente Abzeichen mit Schlüssel (`badge_key`, z. B. `MOVIES_10`) und Zeitpunkt (`earned_at`) | eindeutig je `user_id` + `badge_key`; die Regeln stehen im Code (`BadgeKey`, `BadgeRules`); bleibt, wenn Einträge gelöscht werden; jedes Abzeichen bringt einmal 25 XP (`BADGE_EARNED`, Referenz ist der Schlüssel); wird mit dem Konto gelöscht |
+
+### V10 – Cosmetics für Abzeichen
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `cosmetics` | neue Spalte `unlock_badge` (Schlüssel aus `BadgeKey`) und je Abzeichen ein Teil (Platzhalter, z. B. `accessory_ticket_stub` für „Erster Film“) | gesetzt genau dann, wenn `unlock_type = 'BADGE'`; eindeutig, also ein Teil je Abzeichen; frei, sobald die Person das Abzeichen in `badges` hat |
+
 ## ER-Diagramm
 
 ```mermaid
@@ -64,6 +76,7 @@ erDiagram
     users ||--o{ entries : "führt"
     users ||--o{ xp_events : "sammelt"
     users ||--o| avatars : "hat"
+    users ||--o{ badges : "verdient"
     users ||--o{ group_members : "ist"
     groups ||--o{ group_members : "hat"
     groups ||--o{ group_movies : "hat"
@@ -121,6 +134,13 @@ erDiagram
         integer points
         timestamptz created_at
     }
+    badges {
+        bigint id PK
+        bigint user_id FK
+        text badge_key
+        timestamptz earned_at
+        timestamptz created_at
+    }
     avatars {
         bigint id PK
         bigint user_id FK
@@ -135,6 +155,7 @@ erDiagram
         text rarity
         text unlock_type
         integer unlock_value
+        text unlock_badge
         timestamptz created_at
     }
     groups {
@@ -172,9 +193,10 @@ erDiagram
 | `group_movies` | `de.htw.kbe.group.entity.GroupMovie` | `GroupMovieRepository` |
 | `entries` | `de.htw.kbe.entry.entity.Entry` | `EntryRepository` |
 | `xp_events` | `de.htw.kbe.gamification.entity.XpEvent` | `XpEventRepository` |
+| `badges` | `de.htw.kbe.gamification.entity.Badge` | `BadgeRepository` |
 
 `group_movie_proposals` bekommt seine Entity mit dem Meilenstein, der sie benutzt. Entities verlassen nie ihr Modul: Services geben nur DTOs zurück, das prüft `ArchitectureTest`.
 
 ## Konto löschen
 
-`DELETE /api/me` prüft das Passwort und feuert dann `UserDeletionRequestedEvent`. Das Gruppenmodul tritt daraufhin aus allen Gruppen aus (mit Übergabe der Admin-Rolle). Anschließend wird die Zeile in `users` gelöscht; `refresh_tokens`, `entries`, `xp_events` und `group_members` verschwinden per `on delete cascade`. Ein Test (`UserResourceTest.delete_withPassword_removesAllPersonalData`) prüft das direkt in der Datenbank.
+`DELETE /api/me` prüft das Passwort und feuert dann `UserDeletionRequestedEvent`. Das Gruppenmodul tritt daraufhin aus allen Gruppen aus (mit Übergabe der Admin-Rolle). Anschließend wird die Zeile in `users` gelöscht; `refresh_tokens`, `entries`, `xp_events`, `badges` und `group_members` verschwinden per `on delete cascade`. Ein Test (`UserResourceTest.delete_withPassword_removesAllPersonalData`) prüft das direkt in der Datenbank.
