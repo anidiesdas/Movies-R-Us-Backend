@@ -34,7 +34,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
          "imageUrl": null, "pinPosition": null, "xp": 25}""")
 public record BadgeResponse(
         String key,
-        BadgeCategory category,
+        String category,
         MilestoneType type,
         String nameDe,
         String nameEn,

@@ -11,7 +11,7 @@ package de.htw.kbe.gamification.dto;
  * @param hidden        ob er bis zum Freischalten versteckt ist
  * @param type          Regel
  * @param target        Zielwert
- * @param category      Gruppe
+ * @param category      deutscher Name der Kategorie aus dem Sheet oder leer
  */
 public record SheetMilestone(
         String key,
@@ -22,5 +22,5 @@ public record SheetMilestone(
         boolean hidden,
         MilestoneType type,
         int target,
-        BadgeCategory category) {
+        String category) {
 }

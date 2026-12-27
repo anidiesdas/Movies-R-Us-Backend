@@ -235,13 +235,14 @@ src/main/resources/db/migration/
 ├── V28__neue_avatar_teile_und_frisurfilter.sql Frisurmerkmale, Brillen einstellen, Frisuren,
 │                                    Hintergründe, Brillen, Hand-Items und Schuhe             (umgesetzt)
 ├── V29__xp_fuer_meilensteine.sql   xp_events: Punkte für erreichte Meilensteine              (umgesetzt)
+├── V30__abzeichen_kategorien.sql   badge_categories; milestones gehören zu einer Kategorie   (umgesetzt)
 ├── V…__discovery.sql                swipes, taste_profiles, movie_comparisons, movie_ranks, tier_lists, trailer_signals, match_sessions
 ├── V…__gamification.sql             user_cosmetics, timeline_highlights, challenges, quiz_results
 ├── V…__statistiken.sql              recaps
 └── V…__events_und_kalender.sql      events, event_rsvps, availabilities, calendar_connections, calendar_feed_tokens
 ```
 
-`V1` bis `V29` gibt es bereits; die übrigen folgen mit den jeweiligen Modulen und bekommen dann die nächste freie Nummer. Tabellen, Spalten, Schlüssel und Regeln beschreibt [`docs/datenbank.md`](docs/datenbank.md) mit einem ER-Diagramm.
+`V1` bis `V30` gibt es bereits; die übrigen folgen mit den jeweiligen Modulen und bekommen dann die nächste freie Nummer. Tabellen, Spalten, Schlüssel und Regeln beschreibt [`docs/datenbank.md`](docs/datenbank.md) mit einem ER-Diagramm.
 
 Regeln:
 
@@ -340,11 +341,15 @@ Endpunkte je Modul. Umgesetzt sind bisher `auth`, `user`, `catalog` und `group` 
 | gamification | `GET` | `/api/cosmetics` | Alle eingeschalteten Cosmetics nach Ebene und Reihenfolge, mit Namen, Bildpfad (`imageUrl`), Meilenstein (`milestone`), Feinjustierung (`placement`), Frisurmerkmalen (`hair`) und Freischaltstatus für die angemeldete Person |
 | gamification | `GET` | `/api/cosmetics/{key}/image` | Hochgeladenes Bild eines Cosmetics (WebP oder PNG), öffentlich, mit `ETag` |
 | gamification | `GET` | `/api/me/badges` | Alle eingeschalteten Abzeichen in der Reihenfolge des Google Sheets mit Namen, Voraussetzung (`descriptionDe`, `descriptionEn`), Regel, Ziel, Fortschritt und Avatar-Teilen als Belohnung (`rewards`) und hochgeladenem Icon (`imageUrl`, sonst `null`) und Platz im Profil (`pinPosition`, 1 bis 3, sonst `null`); versteckte (`hidden`) erst, wenn man sie erreicht hat; erreichte Meilensteine werden dabei verliehen |
+| gamification | `GET` | `/api/me/badges/categories` | Kategorien der Abzeichen mit Namen in der Reihenfolge der Anzeige (`categories`) und Anzahl der versteckten Abzeichen (`hiddenTotal`), ohne deren Namen und Voraussetzungen |
 | gamification | `PUT` | `/api/me/badges/pins` | Bis zu drei erreichte Abzeichen im Profil anpinnen (`keys` in der gewünschten Reihenfolge, ersetzt die bisherige Auswahl); Antwort wie `GET /api/me/badges` |
 | gamification | `GET` | `/api/milestones/{key}/image` | Hochgeladenes Icon eines Meilensteins (WebP oder PNG), öffentlich, mit `ETag` |
 | admin | `POST` | `/api/admin/auth/login` | Zur Verwaltung anmelden (Zugang aus `ADMIN_EMAIL` und `ADMIN_PASSWORD_HASH`), JWT mit der Rolle `admin` |
 | admin | `GET`, `POST` | `/api/admin/milestones` | Meilensteine lesen (auch ausgeschaltete) und anlegen |
-| admin | `PUT`, `DELETE` | `/api/admin/milestones/{key}` | Meilenstein ändern (Regel und Zielwert nur, wenn er nicht aus dem Google Sheet kommt); löschen nur, solange ihn niemand erreicht hat und kein Teil an ihm hängt |
+| admin | `PUT`, `DELETE` | `/api/admin/milestones/{key}` | Meilenstein ändern: Namen, Voraussetzung, Kategorie, an oder aus (Regel und Zielwert nur, wenn er nicht aus dem Google Sheet kommt); löschen nur, solange ihn niemand erreicht hat und kein Teil an ihm hängt |
+| admin | `GET`, `POST` | `/api/admin/badge-categories` | Kategorien der Abzeichen lesen (auch leere, mit Anzahl der Meilensteine) und anlegen; den Schlüssel bildet das Backend aus dem englischen Namen |
+| admin | `PUT`, `DELETE` | `/api/admin/badge-categories/{key}` | Kategorie umbenennen; löschen nur, wenn kein Meilenstein mehr darin ist (sonst `409`) |
+| admin | `PUT` | `/api/admin/badge-categories/order` | Reihenfolge aller Kategorien setzen |
 | admin | `PUT` | `/api/admin/milestones/order` | Reihenfolge aller Meilensteine setzen |
 | admin | `PUT`, `DELETE` | `/api/admin/milestones/{key}/image` | Icon hochladen oder austauschen (WebP oder PNG, höchstens 2 MB) oder entfernen |
 | admin | `GET`, `POST` | `/api/admin/cosmetics` | Cosmetics lesen (auch ausgeschaltete) und anlegen |

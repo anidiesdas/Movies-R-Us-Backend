@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.htw.kbe.gamification.dto.BadgeCategoryRequest;
+import de.htw.kbe.gamification.dto.BadgeCategoryResponse;
 import de.htw.kbe.gamification.entity.Milestone;
 import de.htw.kbe.gamification.repository.MilestoneRepository;
 import io.quarkus.test.TestTransaction;
@@ -19,22 +21,28 @@ import org.junit.jupiter.api.Test;
 class MilestoneSheetServiceTest {
 
     private static final String RULES = """
-            Voraussetzung,Schlüssel,Regel,Ziel,Gruppe,Titel (Englisch),Voraussetzung (Englisch)
-            1 Film gesehen,FIRST_MOVIE,MOVIES_WATCHED,1,MOVIES,One,1 movie watched
-            Neu,SHEET_TEST,MOVIES_WATCHED,7,MOVIES,New,New one
+            Voraussetzung,Schlüssel,Regel,Ziel,Titel (Englisch),Voraussetzung (Englisch)
+            1 Film gesehen,FIRST_MOVIE,MOVIES_WATCHED,1,One,1 movie watched
+            Neu,SHEET_TEST,MOVIES_WATCHED,7,New,New one
             """;
     private static final String SHEET = """
-            Titel,Voraussetzung,Hidden
-            Ganz neu,Neu,Ja
-            Umbenannt,1 Film gesehen,Nein
+            Titel,Voraussetzung,Hidden,Kategorie
+            Ganz neu,Neu,Ja,Schätze & Rätsel
+            Umbenannt,1 Film gesehen,Nein,filmreihen
             """;
     private static final String FIRST_MOVIE = "FIRST_MOVIE";
+    private static final String SAGAS = "Sagas";
+    private static final String SERIES = "SERIES";
+    private static final String ADDED = "SHEET_TEST";
 
     @Inject
     MilestoneSheetService service;
 
     @Inject
     MilestoneRepository milestones;
+
+    @Inject
+    BadgeCategoryService categories;
 
     @Inject
     EntityManager entityManager;
@@ -44,13 +52,45 @@ class MilestoneSheetServiceTest {
     void synchronize_changedSheet_takesOverTitleOrderAndHidden() {
         assertTrue(service.synchronize(SHEET, RULES));
 
-        Milestone added = find("SHEET_TEST");
+        Milestone added = find(ADDED);
         Milestone renamed = find(FIRST_MOVIE);
         assertTrue(added.isHidden());
         assertTrue(added.isEnabled());
         assertEquals("Umbenannt", renamed.getNameDe());
         assertEquals("1 Film gesehen", renamed.getDescriptionDe());
         assertTrue(added.getSortOrder() < renamed.getSortOrder());
+    }
+
+    @Test
+    @TestTransaction
+    void synchronize_categoryFromSheet_isFoundByNameOrCreated() {
+        service.synchronize(SHEET, RULES);
+
+        assertEquals(SERIES, find(FIRST_MOVIE).getBadgeCategory());
+        assertEquals("SCHATZE_RATSEL", find(ADDED).getBadgeCategory());
+        BadgeCategoryResponse added = categories.list().getLast();
+        assertEquals("Schätze & Rätsel", added.nameDe());
+        assertEquals("Schätze & Rätsel", added.nameEn());
+    }
+
+    @Test
+    @TestTransaction
+    void synchronize_categoryRenamedInAdministration_isStillFound() {
+        categories.update(SERIES, new BadgeCategoryRequest(SAGAS, SAGAS));
+
+        service.synchronize(SHEET, RULES);
+
+        assertEquals(SERIES, find(FIRST_MOVIE).getBadgeCategory());
+        assertEquals(SAGAS, categories.list().get(4).nameDe());
+    }
+
+    @Test
+    @TestTransaction
+    void synchronize_withoutCategory_keepsItOrUsesOther() {
+        service.synchronize(SHEET.replace(",Schätze & Rätsel", ",").replace(",filmreihen", ","), RULES);
+
+        assertEquals("MOVIES", find(FIRST_MOVIE).getBadgeCategory());
+        assertEquals("OTHER", find(ADDED).getBadgeCategory());
     }
 
     @Test
@@ -77,7 +117,7 @@ class MilestoneSheetServiceTest {
     @Test
     @TestTransaction
     void synchronize_requirementWithoutRule_changesNothing() {
-        String broken = SHEET + "Unbekannt,Gibt es nicht,Nein\n";
+        String broken = SHEET + "Unbekannt,Gibt es nicht,Nein,\n";
 
         assertThrows(IllegalStateException.class, () -> service.synchronize(broken, RULES));
 

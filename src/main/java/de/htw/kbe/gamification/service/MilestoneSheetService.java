@@ -41,6 +41,7 @@ public class MilestoneSheetService {
 
     private final MilestoneRepository milestones;
     private final MilestoneSheetImportRepository imports;
+    private final BadgeCategoryService categories;
     private final Clock clock;
 
     /**
@@ -48,12 +49,14 @@ public class MilestoneSheetService {
      *
      * @param milestones Meilensteine
      * @param imports    bisherige Übertragungen
+     * @param categories Kategorien der Abzeichen
      * @param clock      Uhr
      */
     public MilestoneSheetService(MilestoneRepository milestones, MilestoneSheetImportRepository imports,
-            Clock clock) {
+            BadgeCategoryService categories, Clock clock) {
         this.milestones = milestones;
         this.imports = imports;
+        this.categories = categories;
         this.clock = clock;
     }
 
@@ -96,7 +99,7 @@ public class MilestoneSheetService {
             keys.add(row.key());
             Optional<Milestone> existing = milestones.findByKey(row.key());
             Milestone milestone = existing.orElse(new Milestone(row.key(), position, now));
-            milestone.applySheet(row, now);
+            milestone.applySheet(row, categories.keyForSheet(row.category(), milestone.getBadgeCategory()), now);
             milestone.moveTo(position, now);
             if (existing.isEmpty()) {
                 milestones.persist(milestone);
