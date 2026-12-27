@@ -7,14 +7,14 @@ import java.util.Set;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 /**
- * Feinjustierung eines Teils im Gesicht für Stufe 2 der Regler, in Bildpunkten der Zeichenfläche (432 × 576).
- * Die Stufen 1 und 3 liegen immer einen festen Schritt darunter und darüber, sie wandern also mit.
+ * Feinjustierung eines Teils im Gesicht für Stufe 2 der Regler oder einer Frisur, in Bildpunkten der Zeichenfläche
+ * (432 × 576). Die Stufen 1 und 3 liegen immer einen festen Schritt darunter und darüber, sie wandern also mit.
  *
  * @param height  Verschiebung nach oben (positiv) oder unten (negativ)
  * @param size    Größe in Prozent, 100 = wie gezeichnet
  * @param spacing Abstand der beiden Hälften weiter (positiv) oder enger (negativ); nur Augen und Augenbrauen
  */
-@Schema(description = "Feinjustierung im Gesicht für die Standardstufe", example = """
+@Schema(description = "Feinjustierung im Gesicht für die Standardstufe oder einer Frisur", example = """
         {"height": 4, "size": 90, "spacing": -2}""")
 public record CosmeticPlacement(
         @NotNull(message = HEIGHT_MESSAGE)
@@ -34,9 +34,9 @@ public record CosmeticPlacement(
     public static final int MAX_SIZE = 200;
     /** Wie gezeichnet. */
     public static final CosmeticPlacement AS_DRAWN = new CosmeticPlacement(0, 100, 0);
-    /** Ebenen mit Reglern, nur sie lassen sich feinjustieren. */
+    /** Ebenen, die sich feinjustieren lassen: das Gesicht mit Reglern und die Haare ohne. */
     public static final Set<CosmeticCategory> ADJUSTABLE = Set.of(CosmeticCategory.FACE, CosmeticCategory.EYEBROWS,
-            CosmeticCategory.NOSE, CosmeticCategory.MOUTH);
+            CosmeticCategory.NOSE, CosmeticCategory.MOUTH, CosmeticCategory.HAIR_FRONT, CosmeticCategory.HAIR_BACK);
     /** Ebenen in zwei Hälften, nur bei ihnen zählt der Abstand. */
     public static final Set<CosmeticCategory> WITH_SPACING = Set.of(CosmeticCategory.FACE,
             CosmeticCategory.EYEBROWS);
