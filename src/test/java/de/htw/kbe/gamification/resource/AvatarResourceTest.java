@@ -335,7 +335,8 @@ class AvatarResourceTest {
                 .body("findAll { it.category == 'BACKGROUND' && it.unlockType == 'STARTER' }.key", equalTo(List.of(
                         CINEMA, "background_night_sky", "background_grid_studio",
                         "background_pastel_stage", "background_graffiti", "background_desert_suns",
-                        "background_server_room", "background_town_square_storm")));
+                        "background_server_room", "background_town_square_storm", "background_jungle_gate",
+                        "background_city_rooftop")));
     }
 
     @Test
@@ -456,11 +457,11 @@ class AvatarResourceTest {
     @Test
     void cosmetics_newAccount_showsStarterSetUnlockedAndRewardsLocked() {
         List<Map<String, Object>> list = as(token).when().get(COSMETICS)
-                .then().statusCode(200).body("$", hasSize(129))
+                .then().statusCode(200).body("$", hasSize(131))
                 .extract().path("$");
 
         long unlocked = list.stream().filter(cosmetic -> Boolean.TRUE.equals(cosmetic.get("unlocked"))).count();
-        assertEquals(106, unlocked);
+        assertEquals(108, unlocked);
     }
 
     @Test
