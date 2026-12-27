@@ -35,3 +35,21 @@ Extras zum Spaß, erreichbar über „Meine Filme“. Sie bringen keine XP und e
 **Technik:** Tabelle `tier_lists` (JSON: Stufe → Filme in Reihenfolge); `GET`, `POST /api/me/tier-lists` und `GET`, `PUT`, `DELETE /api/me/tier-lists/{id}`; Seite `/tier-list`.
 
 **Fertig, wenn:** Reihenfolge und Stufen nach dem Neuladen gleich bleiben, alles ohne Ziehen bedienbar ist und fremde Listen `404` ergeben.
+
+## Filmstatistik im Spielstil
+
+Auftrag an die Rolle `ui-ux-experte`, danach Bau durch `frontend-entwickler`. Ersetzt in „Meine Filme“ die bisherige Übersicht aus Zahlen mit Balken „von – bis“.
+
+**Idee:** Die Übersicht wirkt wie die Profilseite eines Spiele-Trackers: eine große Kennzahl, daneben eine Verteilung, darunter wenige starke Werte und eine Liste der letzten „Runden“. Ein Screenshot eines Spiele-Trackers diente nur als Anregung für Aufbau und Möglichkeiten; sein Aussehen wird **nicht** übernommen. Gestaltung, Namen und Darstellung entwirft die UI/UX-Rolle selbst, passend zur Design-Richtung „modern und lebendig“ und zu den Design-Tokens.
+
+- **Verteilung gesehen und Watchlist:** zum Beispiel als Ring oder geteilter Balken. Ein Film, der gesehen ist und zusätzlich auf einer Watchlist steht (etwa in einer eigenen Liste), zählt **nur als gesehen**, nie doppelt.
+- **Hauptzahl:** die Anzahl gesehener Filme (an der Stelle, an der ein Spiele-Tracker „Siege“ zeigt). Niederlagen, Kills, Tode und Ähnliches gibt es nicht.
+- **Durchschnittsbewertung** aus 0 bis 10 Punkten, nur über bewertete Filme; ohne Bewertung steht „–“ statt 0.
+- **Volltreffer:** wie viele Filme 10 von 10 Punkten bekommen haben (an der Stelle, an der ein Spiele-Tracker „Headshots“ zeigt). Den Namen legt die UI/UX-Rolle fest; er muss zu Filmen passen und auf Deutsch und Englisch funktionieren.
+- **Zuletzt gesehen** (statt „Recent Matches“): die letzten gesehenen Filme mit Poster, Genre, Laufzeit und Bewertung, neueste zuerst nach `watchedOn`. Jede Zeile ist ein Link zur Detailseite des Films (`/movie/:tmdbId`).
+- Leere Zustände: ohne gesehene Filme ein Hinweis mit Link zur Suche statt Nullen.
+- Barrierefreiheit: Diagramme haben eine Textalternative (Zahl und Anteil), Kontrast mindestens WCAG AA, Bewegung nur über `transform` und `opacity` und mit `prefers-reduced-motion`.
+
+**Technik:** Vorerst rechnet der Store `entries` die Werte aus der geladenen Filmliste aus (wie bisher die Zahlen in „Meine Filme“); Genre und Laufzeit kommen aus dem Katalog. Sobald es Statistik-Endpunkte gibt (Meilenstein 5), liefert das Backend die Werte.
+
+**Fertig, wenn:** jede Zahl mit einer Beispiel-Filmliste genau stimmt (auch ein Film, der gesehen und auf einer Watchlist ist, zählt einmal), alle Zeilen unter „Zuletzt gesehen“ zur richtigen Detailseite führen und die Ansicht vom Handy bis zum Fernseher in beiden Designs und beiden Sprachen funktioniert.
