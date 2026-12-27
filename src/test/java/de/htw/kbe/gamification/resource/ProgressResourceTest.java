@@ -50,7 +50,7 @@ class ProgressResourceTest {
                 .then().statusCode(200)
                 .body(XP, equalTo(0))
                 .body("level", equalTo(1))
-                .body("nextLevelXp", equalTo(100))
+                .body("nextLevelXp", equalTo(50))
                 .body("worldName", equalTo("Kinosaal"));
     }
 
@@ -60,10 +60,10 @@ class ProgressResourceTest {
     }
 
     @Test
-    void createEntry_watchedAndRated_gives15Xp() {
+    void createEntry_watchedAndRated_gives14Xp() {
         createEntry(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHED, RATING, 4));
 
-        assertEquals(15, xp());
+        assertEquals(14, xp());
     }
 
     @Test
@@ -88,17 +88,17 @@ class ProgressResourceTest {
         long id = createEntry(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHED, RATING, 3));
         put(id, Map.of(STATUS, WATCHED, RATING, 4, VERSION, 0));
 
-        assertEquals(15, xp());
+        assertEquals(14, xp());
     }
 
     @Test
-    void rewatch_twice_gives2XpEachTime() {
+    void rewatch_twice_gives3XpEachTime() {
         long id = createEntry(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHED));
 
         rewatch(id, 0);
         rewatch(id, 1);
 
-        assertEquals(14, xp());
+        assertEquals(16, xp());
     }
 
     @Test
@@ -108,7 +108,7 @@ class ProgressResourceTest {
 
         put(id, Map.of(STATUS, WATCHED, VERSION, 1));
 
-        assertEquals(12, xp());
+        assertEquals(13, xp());
     }
 
     @Test
@@ -126,9 +126,10 @@ class ProgressResourceTest {
         long userId = as(token).when().get("/api/me").then().statusCode(200).extract().<Integer>path("id");
 
         for (long entryId = 1; entryId <= 25; entryId++) {
-            xpService.onEntryChanged(new EntryChangedEvent(userId, entryId, entryId, EntryStatus.WATCHED, false, 0));
+            xpService.onEntryChanged(
+                    new EntryChangedEvent(userId, entryId, entryId, EntryStatus.WATCHED, false, 0, false));
         }
-        xpService.onEntryChanged(new EntryChangedEvent(userId, 1, 1, EntryStatus.WATCHED, false, 0));
+        xpService.onEntryChanged(new EntryChangedEvent(userId, 1, 1, EntryStatus.WATCHED, false, 0, false));
 
         assertEquals(250, xp());
     }

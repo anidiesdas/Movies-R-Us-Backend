@@ -51,8 +51,9 @@ class CatalogServiceTest {
         when(config.tmdb().detailsMaxAgeDays()).thenReturn(7);
         when(config.tmdb().defaultRegion()).thenReturn("DE");
         when(config.tmdb().imageBaseUrl()).thenReturn("https://image.tmdb.org/t/p");
-        service = new CatalogService(tmdb, new MovieMapper(config), movies, mock(GenreRepository.class),
-                mock(KeywordRepository.class), objectMapper, Clock.fixed(NOW, ZoneOffset.UTC), config);
+        service = new CatalogService(tmdb, new MovieMapper(config), new MovieFactsMapper(config), movies,
+                mock(GenreRepository.class), mock(KeywordRepository.class), objectMapper,
+                Clock.fixed(NOW, ZoneOffset.UTC), config);
     }
 
     @Test
@@ -89,6 +90,9 @@ class CatalogServiceTest {
     void getMovie_withoutGermanTitle_fallsBackToOriginalTitle() {
         when(movies.findByTmdbId(TMDB_ID)).thenReturn(Optional.empty());
         when(tmdb.movie(TMDB_ID)).thenReturn(details(null));
+        Movie created = new Movie(TMDB_ID);
+        created.setFetchedAt(Instant.EPOCH);
+        when(movies.lockOrCreate(TMDB_ID)).thenReturn(created);
 
         MovieDetailResponse result = service.getMovie(TMDB_ID);
 
@@ -118,6 +122,6 @@ class CatalogServiceTest {
 
     private static TmdbMovieDetails details(String title) {
         return new TmdbMovieDetails(TMDB_ID, title, TITLE, "en", "Träume", null, "2010-07-15", null, null, null,
-                8.4, 30_000, "tt1375666", List.of(), null, null, null, null, null);
+                8.4, 30_000, "tt1375666", List.of(), null, null, null, null, null, null);
     }
 }

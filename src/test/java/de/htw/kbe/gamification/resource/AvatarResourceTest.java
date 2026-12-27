@@ -2,11 +2,11 @@ package de.htw.kbe.gamification.resource;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import de.htw.kbe.gamification.dto.XpSource;
-import de.htw.kbe.gamification.service.XpService;
 import de.htw.kbe.support.TestAccounts;
 import de.htw.kbe.support.TmdbWireMock;
 import io.quarkus.test.common.TestResourceScope;
@@ -15,7 +15,6 @@ import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import io.restassured.response.ValidatableResponse;
 import io.restassured.specification.RequestSpecification;
-import jakarta.inject.Inject;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,14 +29,33 @@ class AvatarResourceTest {
     private static final String COSMETICS = "/api/cosmetics";
     private static final String PROGRESS = "/api/me/progress";
     private static final String PARTS = "parts";
-    private static final String HAIR = "HAIR";
+    private static final String HAIR = "HAIR_FRONT";
+    private static final String FACE = "face";
+    private static final String EYE_HEIGHT = "eyeHeight";
+    private static final String EYE_SPACING = "eyeSpacing";
+    private static final String EYE_SIZE = "eyeSize";
+    private static final String NOSE_HEIGHT = "noseHeight";
+    private static final String NOSE_SIZE = "noseSize";
+    private static final String MOUTH_HEIGHT = "mouthHeight";
+    private static final String MOUTH_SIZE = "mouthSize";
     private static final String FRAME = "FRAME";
     private static final String MESSAGE = "message";
     private static final String XP_AWARDED = "xpAwarded";
     private static final String POPCORN_BUN = "hair_popcorn_bun";
-
-    @Inject
-    XpService xpService;
+    private static final String HAND_ITEM = "HAND_ITEM";
+    private static final String TICKET_STUB = "hand_ticket_stub";
+    private static final String LOCKED = "Dieses Teil ist noch nicht freigeschaltet.";
+    private static final String WAVY = "hair_wavy";
+    private static final String HAIR_BACK = "HAIR_BACK";
+    private static final String LONG_BACK = "hair_back_long";
+    private static final String PARTED = "hair_parted";
+    private static final String SKIN_TONE = "skinTone";
+    private static final String HAIR_COLOR = "hairColor";
+    private static final String EYE_COLOR = "eyeColor";
+    private static final String LIGHT_BLUE = "LIGHT_BLUE";
+    private static final String SKIN_4 = "SKIN_4";
+    private static final String TEAL = "TEAL";
+    private static final String BODY = "body_base";
 
     private String token;
 
@@ -62,10 +80,14 @@ class AvatarResourceTest {
     @Test
     void put_firstAvatar_savesPartsAndGives25Xp() {
         put(starterParts()).statusCode(200)
-                .body(PARTS + "." + HAIR, equalTo("hair_curly"))
+                .body(PARTS + "." + HAIR, equalTo(WAVY))
                 .body(XP_AWARDED, equalTo(25));
 
-        as(token).when().get(AVATAR).then().statusCode(200).body(PARTS + ".BASE", equalTo("base_round"));
+        as(token).when().get(AVATAR).then().statusCode(200)
+                .body(PARTS + ".BODY", equalTo(BODY))
+                .body(SKIN_TONE, equalTo(SKIN_4))
+                .body(HAIR_COLOR, equalTo(TEAL))
+                .body(EYE_COLOR, equalTo(LIGHT_BLUE));
         assertEquals(25, xp());
     }
 
@@ -73,19 +95,82 @@ class AvatarResourceTest {
     void put_changedAgain_givesXpOnlyOnce() {
         put(starterParts()).statusCode(200);
         Map<String, String> changed = starterParts();
-        changed.put(HAIR, "hair_bun");
+        changed.put(HAIR, "hair_quiff");
 
-        put(changed).statusCode(200).body(XP_AWARDED, equalTo(0)).body(PARTS + "." + HAIR, equalTo("hair_bun"));
+        put(changed).statusCode(200).body(XP_AWARDED, equalTo(0)).body(PARTS + "." + HAIR, equalTo("hair_quiff"));
         assertEquals(25, xp());
+    }
+
+    @Test
+    void put_withoutFace_usesMiddleSteps() {
+        put(starterParts()).statusCode(200)
+                .body(face(EYE_HEIGHT), equalTo(2))
+                .body(face(EYE_SPACING), equalTo(2))
+                .body(face(EYE_SIZE), equalTo(2))
+                .body(face(NOSE_HEIGHT), equalTo(2))
+                .body(face(NOSE_SIZE), equalTo(2))
+                .body(face(MOUTH_HEIGHT), equalTo(2))
+                .body(face(MOUTH_SIZE), equalTo(2));
+    }
+
+    @Test
+    void put_faceSteps_areSavedIndependently() {
+        Map<String, Integer> face = Map.of(EYE_HEIGHT, 3, EYE_SPACING, 1, NOSE_SIZE, 1, MOUTH_SIZE, 3);
+        putWithFace(face).statusCode(200);
+
+        as(token).when().get(AVATAR).then().statusCode(200)
+                .body(face(EYE_HEIGHT), equalTo(3))
+                .body(face(EYE_SPACING), equalTo(1))
+                .body(face(EYE_SIZE), equalTo(2))
+                .body(face(NOSE_HEIGHT), equalTo(2))
+                .body(face(NOSE_SIZE), equalTo(1))
+                .body(face(MOUTH_HEIGHT), equalTo(2))
+                .body(face(MOUTH_SIZE), equalTo(3));
+    }
+
+    @Test
+    void put_faceStepOutOfRange_returnsBadRequest() {
+        putWithFace(Map.of(EYE_HEIGHT, 4)).statusCode(400);
+        putWithFace(Map.of(MOUTH_SIZE, 0)).statusCode(400);
+        putWithFace(Map.of(NOSE_HEIGHT, 4)).statusCode(400);
+        assertEquals(0, xp());
     }
 
     @Test
     void put_missingCategory_returnsBadRequest() {
         Map<String, String> parts = starterParts();
-        parts.remove(FRAME);
+        parts.remove("FACE");
 
         put(parts).statusCode(400).body(MESSAGE, equalTo("Bitte wähle für jede Kategorie ein Teil."));
         assertEquals(0, xp());
+    }
+
+    @Test
+    void put_withoutOptionalLayers_isAllowed() {
+        Map<String, String> parts = starterParts();
+        parts.remove(FRAME);
+
+        put(parts).statusCode(200).body(PARTS + "." + FRAME, nullValue());
+    }
+
+    @Test
+    void put_optionalStarterLayers_savesEveryLayer() {
+        Map<String, String> parts = starterParts();
+        parts.put(HAIR, PARTED);
+        parts.put(HAIR_BACK, LONG_BACK);
+        parts.put("FACE_ACCESSORY", "glasses_round");
+
+        put(parts).statusCode(200)
+                .body(PARTS + "." + HAIR_BACK, equalTo(LONG_BACK))
+                .body(PARTS + ".FACE_ACCESSORY", equalTo("glasses_round"));
+    }
+
+    @Test
+    void put_bodyInHairLayer_returnsBadRequest() {
+        Map<String, String> parts = starterParts();
+        parts.put(HAIR_BACK, BODY);
+
+        put(parts).statusCode(400).body(MESSAGE, equalTo("Dieses Teil passt nicht in diese Kategorie."));
     }
 
     @Test
@@ -94,6 +179,109 @@ class AvatarResourceTest {
         parts.put(HAIR, "hair_unbekannt");
 
         put(parts).statusCode(400).body(MESSAGE, equalTo("Dieses Teil gibt es nicht."));
+    }
+
+    @Test
+    void put_disabledPlaceholderHair_isLocked() {
+        Map<String, String> parts = starterParts();
+        parts.put(HAIR, "hair_curly");
+
+        put(parts).statusCode(400).body(MESSAGE, equalTo(LOCKED));
+    }
+
+    @Test
+    void cosmetics_onePartPerShapeWithoutColorVariants() {
+        given().auth().oauth2(token).when().get(COSMETICS)
+                .then().statusCode(200)
+                .body("findAll { it.category == 'BODY' }.key", equalTo(List.of(BODY)))
+                .body("findAll { it.category ==~ /HAIR_.+/ && it.key ==~ /.+_(blond|brown|black|red|grey)/ }",
+                        hasSize(0))
+                .body("findAll { it.key.startsWith('background_studio_') }", hasSize(0))
+                .body("find { it.key == 'hair_curly' }", nullValue())
+                .body("findAll { it.category == 'BACKGROUND' }[0].key", equalTo("background_cinema"));
+    }
+
+    @Test
+    void cosmetics_tenEyesInOrderOfTheDesignSheet() {
+        given().auth().oauth2(token).when().get(COSMETICS)
+                .then().statusCode(200)
+                .body("findAll { it.category == 'FACE' }.key", equalTo(List.of("eyes_annoyed", "eyes_lashes",
+                        "eyes_happy", "eyes_wink", "eyes_sparkle", "eyes_sleepy", "eyes_bored", "eyes_wide",
+                        "eyes_skeptical", "eyes_fierce")))
+                .body("findAll { it.category == 'FACE' && !it.unlocked }", hasSize(0));
+    }
+
+    @Test
+    void cosmetics_fiveNosesInOrderOfTheDesignTeam() {
+        given().auth().oauth2(token).when().get(COSMETICS)
+                .then().statusCode(200)
+                .body("findAll { it.category == 'NOSE' }.key",
+                        equalTo(List.of("nose_hook", "nose_dot", "nose_arch", "nose_u", "nose_curve")))
+                .body("findAll { it.category == 'NOSE' && !it.unlocked }", hasSize(0));
+    }
+
+    @Test
+    void cosmetics_shortHairBlocksHairBackAndCentrePartAllowsLongHairBack() {
+        given().auth().oauth2(token).when().get(COSMETICS)
+                .then().statusCode(200)
+                .body("findAll { it.key ==~ /hair_(shaggy|quiff|swept|wavy)/ && it.blocksHairBack }", hasSize(4))
+                .body("find { it.key == 'hair_parted' }.blocksHairBack", equalTo(false))
+                .body("find { it.key == 'hair_back_long' }.unlocked", equalTo(true))
+                .body("findAll { it.category == 'HAIR_FRONT' }[0].key", equalTo("hair_shaggy"))
+                .body("findAll { it.category == 'HAIR_BACK' }[0].key", equalTo("hair_back_long"));
+    }
+
+    @Test
+    void put_withoutColors_returnsBadRequest() {
+        as(token).contentType(ContentType.JSON).body(Map.of(PARTS, starterParts()))
+                .when().put(AVATAR).then().statusCode(400);
+        assertEquals(0, xp());
+    }
+
+    @Test
+    void put_unknownColor_returnsBadRequest() {
+        Map<String, Object> body = Map.of(PARTS, starterParts(), SKIN_TONE, "SKIN_7", HAIR_COLOR, TEAL,
+                EYE_COLOR, LIGHT_BLUE);
+
+        as(token).contentType(ContentType.JSON).body(body).when().put(AVATAR).then().statusCode(400);
+    }
+
+    @Test
+    void put_withoutEyeColor_returnsBadRequest() {
+        Map<String, Object> body = Map.of(PARTS, starterParts(), SKIN_TONE, SKIN_4, HAIR_COLOR, TEAL);
+
+        as(token).contentType(ContentType.JSON).body(body).when().put(AVATAR).then().statusCode(400)
+                .body("fields.message", hasItem("Bitte wähle eine Augenfarbe."));
+    }
+
+    @Test
+    void put_otherColors_keepsPartsAndChangesOnlyColors() {
+        put(starterParts()).statusCode(200);
+        Map<String, Object> body = Map.of(PARTS, starterParts(), SKIN_TONE, "SKIN_1", HAIR_COLOR, "PINK",
+                EYE_COLOR, "RED");
+
+        as(token).contentType(ContentType.JSON).body(body).when().put(AVATAR).then().statusCode(200)
+                .body(SKIN_TONE, equalTo("SKIN_1"))
+                .body(HAIR_COLOR, equalTo("PINK"))
+                .body(EYE_COLOR, equalTo("RED"))
+                .body(PARTS + "." + HAIR, equalTo(WAVY));
+    }
+
+    @Test
+    void put_shortHairWithHairBack_isRejected() {
+        Map<String, String> parts = starterParts();
+        parts.put(HAIR_BACK, LONG_BACK);
+
+        put(parts).statusCode(400).body(MESSAGE, equalTo("Zu dieser Frisur passen keine Haare hinten."));
+    }
+
+    @Test
+    void put_hairBackWithFrontThatAllowsIt_isSaved() {
+        Map<String, String> parts = starterParts();
+        parts.put(HAIR, PARTED);
+        parts.put(HAIR_BACK, LONG_BACK);
+
+        put(parts).statusCode(200).body(PARTS + "." + HAIR_BACK, equalTo(LONG_BACK));
     }
 
     @Test
@@ -109,42 +297,65 @@ class AvatarResourceTest {
         Map<String, String> parts = starterParts();
         parts.put(HAIR, POPCORN_BUN);
 
-        put(parts).statusCode(400).body(MESSAGE, equalTo("Dieses Teil ist noch nicht freigeschaltet."));
-    }
-
-    @Test
-    void put_levelRewardAfterReachingLevel_isAllowed() {
-        long userId = as(token).when().get("/api/me").then().statusCode(200).extract().<Integer>path("id");
-        xpService.awardOnce(userId, XpSource.ENTRY_WATCHED, "test", 1000);
-        Map<String, String> parts = starterParts();
-        parts.put(HAIR, POPCORN_BUN);
-
-        put(parts).statusCode(200).body(PARTS + "." + HAIR, equalTo(POPCORN_BUN));
+        put(parts).statusCode(400).body(MESSAGE, equalTo(LOCKED));
     }
 
     @Test
     void cosmetics_newAccount_showsStarterSetUnlockedAndRewardsLocked() {
         List<Map<String, Object>> list = as(token).when().get(COSMETICS)
-                .then().statusCode(200).body("$", hasSize(25))
+                .then().statusCode(200).body("$", hasSize(66))
                 .extract().path("$");
 
         long unlocked = list.stream().filter(cosmetic -> Boolean.TRUE.equals(cosmetic.get("unlocked"))).count();
-        assertEquals(22, unlocked);
+        assertEquals(47, unlocked);
+    }
+
+    @Test
+    void cosmetics_rewardWithoutMilestone_isListedAsLocked() {
+        as(token).when().get(COSMETICS)
+                .then().statusCode(200)
+                .body("milestone.findAll { it != null }", hasSize(0))
+                .body("find { it.key == 'hand_ticket_stub' }.unlockType", equalTo("MILESTONE"))
+                .body("find { it.key == 'hand_ticket_stub' }.nameDe", equalTo("Kinokarte"))
+                .body("find { it.key == 'hand_ticket_stub' }.unlocked", equalTo(false))
+                .body("find { it.key == 'body_base' }.imageUrl", nullValue());
+    }
+
+    @Test
+    void put_rewardWithoutMilestoneAfterWatching_isStillLocked() {
+        as(token).contentType(ContentType.JSON).body(Map.of("tmdbId", TmdbWireMock.MOVIE_ID, "status", "WATCHED"))
+                .when().post("/api/me/entries").then().statusCode(201);
+        Map<String, String> parts = starterParts();
+        parts.put(HAND_ITEM, TICKET_STUB);
+
+        put(parts).statusCode(400).body(MESSAGE, equalTo(LOCKED));
     }
 
     private Map<String, String> starterParts() {
         Map<String, String> parts = new HashMap<>();
-        parts.put("BASE", "base_round");
-        parts.put("SKIN_TONE", "skin_3");
-        parts.put(HAIR, "hair_curly");
-        parts.put("OUTFIT", "outfit_hoodie");
         parts.put("BACKGROUND", "background_cinema");
+        parts.put("BODY", BODY);
+        parts.put("FACE", "eyes_wide");
+        parts.put("MOUTH", "mouth_smile");
+        parts.put("OUTFIT", "outfit_hoodie");
+        parts.put(HAIR, WAVY);
         parts.put(FRAME, "frame_simple");
         return parts;
     }
 
+    private static String face(String setting) {
+        return FACE + "." + setting;
+    }
+
+    private ValidatableResponse putWithFace(Map<String, Integer> face) {
+        Map<String, Object> body = Map.of(PARTS, starterParts(), SKIN_TONE, SKIN_4, HAIR_COLOR, TEAL,
+                EYE_COLOR, LIGHT_BLUE, FACE, face);
+        return as(token).contentType(ContentType.JSON).body(body).when().put(AVATAR).then();
+    }
+
     private ValidatableResponse put(Map<String, String> parts) {
-        return as(token).contentType(ContentType.JSON).body(Map.of(PARTS, parts)).when().put(AVATAR).then();
+        Map<String, Object> body = Map.of(PARTS, parts, SKIN_TONE, SKIN_4, HAIR_COLOR, TEAL, EYE_COLOR, LIGHT_BLUE);
+        return as(token).contentType(ContentType.JSON).body(body).when().put(AVATAR).then();
     }
 
     private int xp() {

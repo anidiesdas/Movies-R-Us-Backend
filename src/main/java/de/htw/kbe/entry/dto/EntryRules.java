@@ -5,11 +5,11 @@ package de.htw.kbe.entry.dto;
  */
 public final class EntryRules {
 
-    /** Kleinste Bewertung in Sternen. */
-    public static final String RATING_MIN = "0.5";
+    /** Kleinste Bewertung in Punkten. */
+    public static final String RATING_MIN = "0";
 
-    /** Größte Bewertung in Sternen. */
-    public static final String RATING_MAX = "5.0";
+    /** Größte Bewertung in Punkten. */
+    public static final String RATING_MAX = "10";
 
     /** Höchstzahl an Tags je Eintrag. */
     public static final int TAGS_MAX = 10;
@@ -17,9 +17,9 @@ public final class EntryRules {
     /** Höchstlänge eines Tags. */
     public static final int TAG_LENGTH_MAX = 30;
 
-    /** Meldung für eine Bewertung außerhalb von 0,5 bis 5 Sternen oder nicht in halben Schritten. */
+    /** Meldung für eine Bewertung außerhalb von 0 bis 10 Punkten oder nicht in halben Schritten. */
     public static final String RATING_MESSAGE =
-            "Die Bewertung muss zwischen 0,5 und 5 Sternen in halben Schritten liegen.";
+            "Die Bewertung muss zwischen 0 und 10 Punkten in halben Schritten liegen.";
 
     /** Meldung für zu viele Tags. */
     public static final String TAGS_MESSAGE = "Höchstens 10 Tags.";
