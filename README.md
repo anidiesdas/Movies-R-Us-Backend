@@ -298,7 +298,7 @@ Endpunkte je Modul. Umgesetzt sind bisher `auth`, `user`, `catalog` und `group` 
 | catalog | `GET` | `/api/collections/{id}` | Filmreihe mit allen Teilen |
 | catalog | `GET` | `/api/providers?country=` | Alle Streamingdienste eines Landes, z. B. für die Auswahl im Profil |
 | entry | `GET` | `/api/me/entries?status=&tmdbId=&page=&size=` | Eigene Einträge, neueste zuerst; mit `tmdbId` höchstens einer (zeigt in den Filmdetails, ob der Film schon in der Liste ist) |
-| entry | `POST` | `/api/me/entries` | Film eintragen (gesehen mit Datum, Watchlist, abgebrochen); schon vorhanden `409` |
+| entry | `POST` | `/api/me/entries` | Film eintragen (gesehen mit Datum oder Watchlist); schon vorhanden `409` |
 | entry | `GET`, `PUT`, `DELETE` | `/api/me/entries/{id}` | Eintrag lesen, ändern (mit `version`, sonst `409`) oder löschen; fremde Einträge `404` |
 | entry | `POST` | `/api/me/entries/{id}/rewatch` | Film nochmal gesehen: `rewatchCount` + 1 und 3 XP, `watchedOn` wird das letzte Schauen (mit `version`); nur bei `WATCHED` |
 | entry | `POST` | `/api/me/import?source=letterboxd\|imdb\|netflix` | CSV-Datei importieren |

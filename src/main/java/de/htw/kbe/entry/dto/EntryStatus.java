@@ -9,8 +9,5 @@ public enum EntryStatus {
     WATCHED,
 
     /** Auf der Watchlist, noch nicht gesehen. */
-    WATCHLIST,
-
-    /** Angefangen und abgebrochen. */
-    DROPPED
+    WATCHLIST
 }
