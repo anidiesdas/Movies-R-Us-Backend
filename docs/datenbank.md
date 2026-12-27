@@ -215,3 +215,14 @@ Die Datenbank im Dev-Modus lässt sich in der Dev UI unter `http://localhost:808
 |---|---|---|
 | `badge_categories` | Kategorien, nach denen das Frontend Abzeichen sammelt: `key`, `name_de`, `name_en`, `sheet_name` (Name im Google Sheet), `sort_order`; Startbestand sind acht | `key` eindeutig und nie `HIDDEN`; `name_de` eindeutig ohne Groß- und Kleinschreibung; `sheet_name` bleibt beim Umbenennen |
 | `milestones` | `badge_category` verweist auf `badge_categories.key` | eine Kategorie mit Meilensteinen lässt sich nicht löschen |
+
+### V35 – Haustiere, Farbvarianten und aufgeräumte Ebenen
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `cosmetics` (gelöscht) | alle Teile der Ebenen `AURA`, `FRAME` und `STATUS`, die Hintergründe Kinosaal, Nachthimmel, Pastell-Bühne, Autokino, Retro-Kino und Sternennacht, der Mund `mouth_dimple` | hochgeladene Bilder in `cosmetic_images` fallen per `on delete cascade` mit weg |
+| `cosmetics` (ausgeschaltet) | alle Gegenstände der Ebene `HAND_ITEM` | die Verwaltung kann sie wieder einschalten |
+| `cosmetics` (neu) | 20 Farben der fünf Kopfbedeckungen, 5 weitere Farben des Studios mit Raster, 5 Haustiere, `outfit_tshirt_logo_blue_jeans`, `shoes_trainer_black` | alle `STARTER`; die bisherigen Kopfbedeckungen werden `STARTER` ohne Meilenstein und heißen nach ihrer ersten Farbe |
+| `cosmetics` (Feinjustierung) | Basecaps `placement_height` 25, Kronen −15, Fischerhüte 0; `nose_hook` `placement_size` 81, `nose_u` `placement_height` −4 | |
+| `avatars` | Aura, Rahmen, Status und Hand-Item entfernt; entfallene Hintergründe werden `background_grid_studio`, `mouth_dimple` wird `mouth_smile` | `updated_at` wird gesetzt |
+| `avatar_looks` | Aura, Rahmen, Status und Hand-Item entfernt | |

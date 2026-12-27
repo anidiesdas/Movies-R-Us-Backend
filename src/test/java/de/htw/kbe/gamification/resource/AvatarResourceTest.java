@@ -44,12 +44,10 @@ class AvatarResourceTest {
     private static final String MOUTH_SIZE = "mouthSize";
     private static final String GLASSES_HEIGHT = "glassesHeight";
     private static final String GLASSES_SIZE = "glassesSize";
-    private static final String FRAME = "FRAME";
+    private static final String PET = "PET";
     private static final String MESSAGE = "message";
     private static final String XP_AWARDED = "xpAwarded";
     private static final String POPCORN_BUN = "hair_popcorn_bun";
-    private static final String HAND_ITEM = "HAND_ITEM";
-    private static final String TICKET_STUB = "hand_ticket_stub";
     private static final String LOCKED = "Dieses Teil ist noch nicht freigeschaltet.";
     private static final String SHAGGY = "hair_shaggy";
     private static final String QUIFF = "hair_quiff";
@@ -69,7 +67,8 @@ class AvatarResourceTest {
     private static final String BODY = "body_base";
     private static final String ROUND_GLASSES = "glasses_round";
     private static final String AVIATOR = "glasses_aviator";
-    private static final String CINEMA = "background_cinema";
+    private static final String GRID_STUDIO = "background_grid_studio";
+    private static final String YETI_BALL = "pet_yeti_ball";
 
     private String token;
 
@@ -187,9 +186,9 @@ class AvatarResourceTest {
     @Test
     void put_withoutOptionalLayers_isAllowed() {
         Map<String, String> parts = starterParts();
-        parts.remove(FRAME);
+        parts.remove(PET);
 
-        put(parts).statusCode(200).body(PARTS + "." + FRAME, nullValue());
+        put(parts).statusCode(200).body(PARTS + "." + PET, nullValue());
     }
 
     @Test
@@ -236,7 +235,7 @@ class AvatarResourceTest {
                         hasSize(0))
                 .body("findAll { it.key.startsWith('background_studio_') }", hasSize(0))
                 .body("find { it.key == 'hair_curly' }", nullValue())
-                .body("findAll { it.category == 'BACKGROUND' }[0].key", equalTo(CINEMA));
+                .body("findAll { it.category == 'BACKGROUND' }[0].key", equalTo(GRID_STUDIO));
     }
 
     @Test
@@ -321,11 +320,27 @@ class AvatarResourceTest {
     }
 
     @Test
-    void cosmetics_handItemsFromTheDesignTeamAreStarterParts() {
+    void cosmetics_handItemsAuraFramesAndStatus_areGone() {
         given().auth().oauth2(token).when().get(COSMETICS)
                 .then().statusCode(200)
-                .body("findAll { it.category == 'HAND_ITEM' && it.unlockType == 'STARTER' }.key", equalTo(List.of(
-                        "hand_phone", "hand_boombox", "hand_bubble_tea", "hand_skateboard", "hand_spray_can")));
+                .body("findAll { it.category in ['HAND_ITEM', 'AURA', 'FRAME', 'STATUS'] }", hasSize(0))
+                .body("find { it.key == 'mouth_dimple' }", nullValue());
+    }
+
+    @Test
+    void cosmetics_petsOfTheDesignTeamAreStarterParts() {
+        given().auth().oauth2(token).when().get(COSMETICS)
+                .then().statusCode(200)
+                .body("findAll { it.category == 'PET' && it.unlockType == 'STARTER' }.key", equalTo(List.of(
+                        "pet_bat_goggles", YETI_BALL, "pet_yeti_angel", "pet_yeti_head", "pet_yeti_sitting")));
+    }
+
+    @Test
+    void put_handItem_isLocked() {
+        Map<String, String> parts = starterParts();
+        parts.put("HAND_ITEM", "hand_phone");
+
+        put(parts).statusCode(400).body(MESSAGE, equalTo(LOCKED));
     }
 
     @Test
@@ -333,22 +348,37 @@ class AvatarResourceTest {
         given().auth().oauth2(token).when().get(COSMETICS)
                 .then().statusCode(200)
                 .body("findAll { it.category == 'BACKGROUND' && it.unlockType == 'STARTER' }.key", equalTo(List.of(
-                        CINEMA, "background_night_sky", "background_grid_studio",
-                        "background_pastel_stage", "background_graffiti", "background_desert_suns",
-                        "background_server_room", "background_town_square_storm")));
+                        GRID_STUDIO, "background_grid_studio_mint", "background_grid_studio_lavender",
+                        "background_grid_studio_rose", "background_grid_studio_peach", "background_grid_studio_grey",
+                        "background_graffiti", "background_desert_suns", "background_server_room",
+                        "background_town_square_storm")));
     }
 
     @Test
-    void cosmetics_headwearOfTheDesignTeam_isLockedUntilTheTeamConnectsMilestones() {
+    void cosmetics_headwearInFiveColorsEach_isInTheStarterSet() {
         given().auth().oauth2(token).when().get(COSMETICS)
                 .then().statusCode(200)
-                .body("findAll { it.category == 'HEADWEAR' }.key", equalTo(List.of("headwear_cap",
-                        "headwear_beanie", "headwear_bucket_hat", "headwear_headphones", "headwear_crown")))
-                .body("findAll { it.category == 'HEADWEAR' }.unlockType", everyItem(equalTo("MILESTONE")))
-                .body("findAll { it.category == 'HEADWEAR' }.milestone", everyItem(nullValue()))
-                .body("findAll { it.category == 'HEADWEAR' }.unlocked", everyItem(equalTo(false)))
-                .body("find { it.key == 'headwear_crown' }.rarity", equalTo("LEGENDARY"))
-                .body("find { it.key == 'headwear_cap' }.placement.height", equalTo(25));
+                .body("findAll { it.category == 'HEADWEAR' }", hasSize(25))
+                .body("findAll { it.category == 'HEADWEAR' }.key.take(5)", equalTo(List.of("headwear_cap",
+                        "headwear_cap_red", "headwear_cap_black", "headwear_cap_green", "headwear_cap_pink")))
+                .body("findAll { it.category == 'HEADWEAR' }.unlockType", everyItem(equalTo("STARTER")))
+                .body("findAll { it.category == 'HEADWEAR' }.unlocked", everyItem(equalTo(true)))
+                .body("findAll { it.key.startsWith('headwear_crown') }.rarity", everyItem(equalTo("LEGENDARY")))
+                .body("findAll { it.key.startsWith('headwear_beanie') }.rarity", everyItem(equalTo("RARE")))
+                .body("findAll { it.key.startsWith('headwear_cap') }.placement.height", everyItem(equalTo(25)))
+                .body("findAll { it.key.startsWith('headwear_crown') }.placement.height", everyItem(equalTo(-15)))
+                .body("find { it.key == 'headwear_bucket_hat_denim' }.placement.height", equalTo(0));
+    }
+
+    @Test
+    void cosmetics_logoShirtBlackSneakersAndNosePlacements() {
+        given().auth().oauth2(token).when().get(COSMETICS)
+                .then().statusCode(200)
+                .body("find { it.key == 'outfit_tshirt_logo_blue_jeans' }.unlocked", equalTo(true))
+                .body("find { it.key == 'shoes_trainer_black' }.unlocked", equalTo(true))
+                .body("find { it.key == 'nose_hook' }.placement.size", equalTo(81))
+                .body("find { it.key == 'nose_u' }.placement.height", equalTo(-4))
+                .body("find { it.key == 'nose_u' }.placement.size", equalTo(65));
     }
 
     @Test
@@ -357,7 +387,8 @@ class AvatarResourceTest {
                 .then().statusCode(200)
                 .body("findAll { it.category == 'OUTFIT' && it.unlockType == 'STARTER' }.key", equalTo(List.of(
                         "outfit_tshirt_blue_jeans", "outfit_tshirt_light_blue_jeans", "outfit_tshirt_grey_jeans",
-                        "outfit_tshirt_black_jeans", "outfit_dress_red", "outfit_dress_black", "outfit_dress_blue",
+                        "outfit_tshirt_black_jeans", "outfit_tshirt_logo_blue_jeans",
+                        "outfit_dress_red", "outfit_dress_black", "outfit_dress_blue",
                         "outfit_dress_pink", "outfit_sweater_blue_jeans", "outfit_sweater_light_blue_jeans",
                         "outfit_sweater_grey_jeans", "outfit_sweater_black_jeans", "outfit_suit_navy",
                         "outfit_suit_white", "outfit_suit_black", "outfit_bee")))
@@ -371,7 +402,8 @@ class AvatarResourceTest {
         given().auth().oauth2(token).when().get(COSMETICS)
                 .then().statusCode(200)
                 .body("findAll { it.category == 'SHOES' }.key", equalTo(List.of(
-                        "shoes_trainer_white", "shoes_canvas_black", "shoes_boot_wheat", "shoes_boot_black",
+                        "shoes_trainer_white", "shoes_trainer_black",
+                        "shoes_canvas_black", "shoes_boot_wheat", "shoes_boot_black",
                         "shoes_loafer_brown", "shoes_loafer_black", "shoes_slip_on_checker_black",
                         "shoes_slip_on_checker_pink", "shoes_slip_on_black", "shoes_slip_on_white", "shoes_fluffy")))
                 .body("findAll { it.category == 'SHOES' }.unlocked", everyItem(equalTo(true)))
@@ -440,7 +472,7 @@ class AvatarResourceTest {
     @Test
     void put_partInWrongCategory_returnsBadRequest() {
         Map<String, String> parts = starterParts();
-        parts.put(HAIR, "frame_simple");
+        parts.put(HAIR, YETI_BALL);
 
         put(parts).statusCode(400).body(MESSAGE, equalTo("Dieses Teil passt nicht in diese Kategorie."));
     }
@@ -456,11 +488,11 @@ class AvatarResourceTest {
     @Test
     void cosmetics_newAccount_showsStarterSetUnlockedAndRewardsLocked() {
         List<Map<String, Object>> list = as(token).when().get(COSMETICS)
-                .then().statusCode(200).body("$", hasSize(129))
+                .then().statusCode(200).body("$", hasSize(139))
                 .extract().path("$");
 
         long unlocked = list.stream().filter(cosmetic -> Boolean.TRUE.equals(cosmetic.get("unlocked"))).count();
-        assertEquals(106, unlocked);
+        assertEquals(133, unlocked);
     }
 
     @Test
@@ -468,9 +500,8 @@ class AvatarResourceTest {
         as(token).when().get(COSMETICS)
                 .then().statusCode(200)
                 .body("milestone.findAll { it != null }", hasSize(0))
-                .body("find { it.key == 'hand_ticket_stub' }.unlockType", equalTo("MILESTONE"))
-                .body("find { it.key == 'hand_ticket_stub' }.nameDe", equalTo("Kinokarte"))
-                .body("find { it.key == 'hand_ticket_stub' }.unlocked", equalTo(false))
+                .body("find { it.key == 'hair_popcorn_bun' }.unlockType", equalTo("MILESTONE"))
+                .body("find { it.key == 'hair_popcorn_bun' }.unlocked", equalTo(false))
                 .body("find { it.key == 'body_base' }.imageUrl", nullValue());
     }
 
@@ -479,20 +510,20 @@ class AvatarResourceTest {
         as(token).contentType(ContentType.JSON).body(Map.of("tmdbId", TmdbWireMock.MOVIE_ID, "status", "WATCHED"))
                 .when().post("/api/me/entries").then().statusCode(201);
         Map<String, String> parts = starterParts();
-        parts.put(HAND_ITEM, TICKET_STUB);
+        parts.put(HAIR, POPCORN_BUN);
 
         put(parts).statusCode(400).body(MESSAGE, equalTo(LOCKED));
     }
 
     private Map<String, String> starterParts() {
         Map<String, String> parts = new HashMap<>();
-        parts.put("BACKGROUND", CINEMA);
+        parts.put("BACKGROUND", GRID_STUDIO);
         parts.put("BODY", BODY);
         parts.put("FACE", "eyes_wide");
         parts.put("MOUTH", "mouth_smile");
         parts.put("OUTFIT", "outfit_sweater_blue_jeans");
         parts.put(HAIR, SHAGGY);
-        parts.put(FRAME, "frame_simple");
+        parts.put(PET, YETI_BALL);
         return parts;
     }
 

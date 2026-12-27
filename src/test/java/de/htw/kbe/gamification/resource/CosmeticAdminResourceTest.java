@@ -209,7 +209,9 @@ class CosmeticAdminResourceTest {
     void placement_seed_happyEyesHigherAndNosesSmaller() {
         given().auth().oauth2(TestAccounts.accessToken()).when().get(COSMETICS).then().statusCode(200)
                 .body("find { it.key == 'eyes_happy' }." + PLACEMENT + "." + HEIGHT, equalTo(8))
-                .body("findAll { it.category == 'NOSE' }." + PLACEMENT + "." + SIZE, everyItem(equalTo(65)))
+                .body("findAll { it.category == 'NOSE' && it.key != 'nose_hook' }." + PLACEMENT + "." + SIZE,
+                        everyItem(equalTo(65)))
+                .body("find { it.key == 'nose_hook' }." + PLACEMENT + "." + SIZE, equalTo(81))
                 .body("find { it.key == 'eyes_wide' }." + PLACEMENT + "." + HEIGHT, equalTo(0));
     }
 
@@ -304,7 +306,7 @@ class CosmeticAdminResourceTest {
 
     private ValidatableResponse saveAvatar(String token, String handItem) {
         Map<String, String> parts = new HashMap<>();
-        parts.put("BACKGROUND", "background_cinema");
+        parts.put("BACKGROUND", "background_grid_studio");
         parts.put("BODY", BODY);
         parts.put("FACE", "eyes_wide");
         parts.put(MOUTH, "mouth_smile");
