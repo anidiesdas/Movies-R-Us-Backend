@@ -280,11 +280,11 @@ Endpunkte je Modul. Umgesetzt sind bisher `auth`, `user`, `catalog` und `group` 
 
 | Modul | Methode | Pfad | Zweck |
 |---|---|---|---|
-| auth | `POST` | `/api/auth/register` | Konto anlegen |
+| auth | `POST` | `/api/auth/register` | Konto anlegen: E-Mail, Passwort, Nutzername, Vor- und Nachname, Geburtsdatum (mindestens 16 Jahre) |
 | auth | `POST` | `/api/auth/login` | Anmelden, JWT und Refresh-Token erhalten |
 | auth | `POST` | `/api/auth/refresh` | Neues JWT mit dem Refresh-Token |
 | auth | `POST` | `/api/auth/logout?all=` | Refresh-Token ungültig machen; mit `all=true` auf allen Geräten |
-| user | `GET`, `PUT` | `/api/me` | Profil: Nutzername, Land und eigene Streamingdienste |
+| user | `GET`, `PUT` | `/api/me` | Profil: Nutzername, Land, eigene Streamingdienste, Vor- und Nachname, Geburtsdatum; `PUT` ersetzt alle Felder |
 | user | `GET` | `/api/users/username-available?username=` | Prüfen, ob ein Nutzername frei ist (öffentlich, für die Registrierung) |
 | user | `GET` | `/api/users/search?q=` | Andere Personen nach Nutzernamen suchen (mit oder ohne `@`); bis zu 20 Treffer, Namen mit diesem Anfang zuerst; nur angemeldet, ohne E-Mail |
 | user | `PUT` | `/api/me/password` | Passwort ändern |
@@ -384,7 +384,8 @@ Fehler werden über `ExceptionMapper` einheitlich als JSON zurückgegeben (Statu
 - **Schutz vor Raten:** Nach 5 Fehlversuchen ist das Konto 15 Minuten gesperrt. Fehlermeldungen verraten nicht, ob es eine E-Mail-Adresse gibt.
 - **Kalender-Tokens** werden mit AES-GCM verschlüsselt gespeichert (`CALENDAR_TOKEN_ENCRYPTION_KEY`).
 - **Transport:** außerhalb der Entwicklung nur über HTTPS (nginx).
-- **Konto löschen** entfernt alle personenbezogenen Daten: Einträge, Swipes, Profil, Avatar, Mitgliedschaften und Kalender-Verbindungen.
+- **Stammdaten:** Vor- und Nachname und Geburtsdatum sind bei der Registrierung Pflicht. Das Geburtsdatum darf nicht in der Zukunft und nicht vor 1900 liegen, und man muss mindestens 16 Jahre alt sein (`moviesrus.auth.min-age`). Andere Personen sehen diese Daten nie; Suche und Mitgliederlisten liefern nur den Nutzernamen.
+- **Konto löschen** entfernt alle personenbezogenen Daten: Stammdaten, Einträge, Swipes, Profil, Avatar, Mitgliedschaften und Kalender-Verbindungen.
 
 ### Onboarding-Swipe und Geschmacksprofil
 

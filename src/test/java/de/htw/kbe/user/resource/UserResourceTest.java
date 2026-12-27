@@ -3,6 +3,7 @@ package de.htw.kbe.user.resource;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.hasItem;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import de.htw.kbe.support.TestAccounts;
@@ -39,6 +40,8 @@ class UserResourceTest {
     private static final String EMAIL = "email";
     private static final String REFRESH_TOKEN = "refreshToken";
     private static final String USER_ID = "user.id";
+    private static final String FIRST_NAME = "firstName";
+    private static final String BIRTH_DATE = "birthDate";
 
     @Inject
     EntityManager entityManager;
@@ -74,7 +77,7 @@ class UserResourceTest {
     @Test
     void update_withServices_storesSortedUniqueServices() {
         given().header(AUTHORIZATION, BEARER + token).contentType(ContentType.JSON)
-                .body(Map.of(USERNAME, "Neuer.Name_1", COUNTRY, "AT", SERVICES, List.of(337, 8, 8)))
+                .body(TestAccounts.profile("Neuer.Name_1", "AT", List.of(337, 8, 8)))
 
                 .when().put(ME)
 
@@ -85,11 +88,40 @@ class UserResourceTest {
     }
 
     @Test
+    void update_changesNamesAndBirthDate() {
+        String own = given().header(AUTHORIZATION, BEARER + token).when().get(ME).then().extract().path(USERNAME);
+        Map<String, Object> body = TestAccounts.profile(own, GERMANY, List.of());
+        body.put(FIRST_NAME, " Nora ");
+        body.put("lastName", "Films");
+        body.put(BIRTH_DATE, "1999-01-31");
+
+        given().header(AUTHORIZATION, BEARER + token).contentType(ContentType.JSON).body(body)
+                .when().put(ME)
+                .then().statusCode(200)
+                .body(FIRST_NAME, equalTo("Nora"))
+                .body("lastName", equalTo("Films"))
+                .body(BIRTH_DATE, equalTo("1999-01-31"));
+        given().header(AUTHORIZATION, BEARER + token).when().get(ME)
+                .then().statusCode(200).body(FIRST_NAME, equalTo("Nora"));
+    }
+
+    @Test
+    void update_withoutBirthDate_returnsFieldError() {
+        String own = given().header(AUTHORIZATION, BEARER + token).when().get(ME).then().extract().path(USERNAME);
+        Map<String, Object> body = TestAccounts.profile(own, GERMANY, List.of());
+        body.remove(BIRTH_DATE);
+
+        given().header(AUTHORIZATION, BEARER + token).contentType(ContentType.JSON).body(body)
+                .when().put(ME)
+                .then().statusCode(400).body("fields.field", hasItem(BIRTH_DATE));
+    }
+
+    @Test
     void update_withUsernameOfSomeoneElse_returnsConflict() {
         String taken = TestAccounts.register().path("user.username");
 
         given().header(AUTHORIZATION, BEARER + token).contentType(ContentType.JSON)
-                .body(Map.of(USERNAME, taken, COUNTRY, GERMANY, SERVICES, List.of()))
+                .body(TestAccounts.profile(taken, GERMANY, List.of()))
                 .when().put(ME)
                 .then().statusCode(409);
     }
@@ -99,7 +131,7 @@ class UserResourceTest {
         String own = given().header(AUTHORIZATION, BEARER + token).when().get(ME).then().extract().path(USERNAME);
 
         given().header(AUTHORIZATION, BEARER + token).contentType(ContentType.JSON)
-                .body(Map.of(USERNAME, own, COUNTRY, GERMANY, SERVICES, List.of()))
+                .body(TestAccounts.profile(own, GERMANY, List.of()))
                 .when().put(ME)
                 .then().statusCode(200).body(USERNAME, equalTo(own));
     }
@@ -107,7 +139,7 @@ class UserResourceTest {
     @Test
     void update_withTooShortName_returnsBadRequest() {
         given().header(AUTHORIZATION, BEARER + token).contentType(ContentType.JSON)
-                .body(Map.of(USERNAME, "A", COUNTRY, GERMANY, SERVICES, List.of()))
+                .body(TestAccounts.profile("A", GERMANY, List.of()))
                 .when().put(ME)
                 .then().statusCode(400);
     }

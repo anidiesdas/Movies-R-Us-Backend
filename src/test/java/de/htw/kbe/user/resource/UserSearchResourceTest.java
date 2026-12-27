@@ -15,7 +15,6 @@ import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -93,8 +92,7 @@ class UserSearchResourceTest {
 
     private static void register(String username) {
         given().contentType(ContentType.JSON)
-                .body(Map.of("email", TestAccounts.uniqueEmail(), "password", TestAccounts.PASSWORD,
-                        "username", username))
+                .body(TestAccounts.registration(TestAccounts.uniqueEmail(), username))
                 .when().post("/api/auth/register")
                 .then().statusCode(201);
     }

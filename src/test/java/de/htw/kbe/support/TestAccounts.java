@@ -5,6 +5,8 @@ import static io.restassured.RestAssured.given;
 import io.restassured.http.ContentType;
 import io.restassured.response.ExtractableResponse;
 import io.restassured.response.Response;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -39,6 +41,52 @@ public final class TestAccounts {
         return "test_" + System.nanoTime() + "_" + COUNTER.incrementAndGet();
     }
 
+    /** Vorname aller Testkonten. */
+    public static final String FIRST_NAME = "Ani";
+
+    /** Nachname aller Testkonten. */
+    public static final String LAST_NAME = "Kino";
+
+    /** Geburtsdatum aller Testkonten. */
+    public static final String BIRTH_DATE = "2002-05-17";
+
+    /**
+     * Alle Felder einer Registrierung; die Map ist veränderbar, damit Tests einzelne Felder ersetzen können.
+     *
+     * @param email    E-Mail-Adresse
+     * @param username Nutzername
+     * @return Felder der Registrierung
+     */
+    public static Map<String, Object> registration(String email, String username) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("email", email);
+        body.put("password", PASSWORD);
+        body.put("username", username);
+        body.put("firstName", FIRST_NAME);
+        body.put("lastName", LAST_NAME);
+        body.put("birthDate", BIRTH_DATE);
+        return body;
+    }
+
+    /**
+     * Alle Felder für {@code PUT /api/me}; die Map ist veränderbar, damit Tests einzelne Felder ersetzen können.
+     *
+     * @param username          Nutzername
+     * @param country           Land
+     * @param streamingServices Streamingdienste
+     * @return Felder des Profils
+     */
+    public static Map<String, Object> profile(String username, String country, List<Integer> streamingServices) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("username", username);
+        body.put("country", country);
+        body.put("streamingServices", streamingServices);
+        body.put("firstName", FIRST_NAME);
+        body.put("lastName", LAST_NAME);
+        body.put("birthDate", BIRTH_DATE);
+        return body;
+    }
+
     /**
      * Registriert ein neues Konto.
      *
@@ -56,7 +104,7 @@ public final class TestAccounts {
      */
     public static ExtractableResponse<Response> register(String email) {
         return given().contentType(ContentType.JSON)
-                .body(Map.of("email", email, "password", PASSWORD, "username", uniqueUsername()))
+                .body(registration(email, uniqueUsername()))
                 .when().post("/api/auth/register")
                 .then().statusCode(201).extract();
     }

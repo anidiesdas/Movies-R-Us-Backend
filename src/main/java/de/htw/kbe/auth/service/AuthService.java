@@ -41,7 +41,8 @@ public class AuthService {
      */
     @Transactional
     public AuthTokenResponse register(AuthRegisterRequest request) {
-        UserResponse user = users.register(request.email(), request.password(), request.username());
+        UserResponse user = users.register(request.email(), request.password(), request.username(),
+                request.firstName(), request.lastName(), request.birthDate());
         return toResponse(tokens.issue(user.id()), user);
     }
 
