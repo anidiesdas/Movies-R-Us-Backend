@@ -2,8 +2,8 @@ package de.htw.kbe.gamification.dto;
 
 /**
  * Kategorie eines Avatar-Teils. Die Reihenfolge ist die der Ebenen von hinten nach vorne: Das Frontend zeichnet
- * den Hintergrund zuerst und die Status-Bubble zuletzt. Farben sind keine eigenen Kategorien: Jede Farbvariante ist
- * ein eigenes Teil, z. B. {@code body_3}.
+ * den Hintergrund zuerst und die Status-Bubble zuletzt. Haut-, Haar- und Augenfarbe stehen am Avatar, nicht als
+ * Kategorie; die App färbt die Teile damit.
  */
 public enum CosmeticCategory {
     /** Ebene 1: Hintergrund. */
@@ -12,31 +12,33 @@ public enum CosmeticCategory {
     AURA(false),
     /** Ebene 3: Haare hinter dem Kopf, z. B. Pferdeschwanz; freiwillig. */
     HAIR_BACK(false),
-    /** Ebene 4: Körper, eine 3D-Figur auf einem Podest in mehreren Hautfarben. */
+    /** Ebene 4: Körper, eine Figur im 2D-Stil, gefärbt mit der Hautfarbe. */
     BODY(true),
-    /** Ebene 5: Augen mit Brauen; Größe, Höhe und Abstand stellt man am Avatar ein. */
+    /** Ebene 5: Augen; Größe, Höhe und Abstand stellt man am Avatar ein. */
     FACE(true),
-    /** Ebene 6: Nase im Hautton des Körpers; freiwillig. */
+    /** Ebene 6: Augenbrauen in der Haarfarbe; sie folgen Höhe und Abstand der Augen; freiwillig. */
+    EYEBROWS(false),
+    /** Ebene 7: Nase im Hautton des Körpers; freiwillig. */
     NOSE(false),
-    /** Ebene 7: Mund; Größe und Höhe stellt man am Avatar ein. */
+    /** Ebene 8: Mund; Größe und Höhe stellt man am Avatar ein. */
     MOUTH(true),
-    /** Ebene 8: Schuhe, unter der Kleidung gezeichnet, damit die Hose darüber fällt; freiwillig. */
+    /** Ebene 9: Schuhe, unter der Kleidung gezeichnet, damit die Hose darüber fällt; freiwillig. */
     SHOES(false),
-    /** Ebene 9: Kleidung. */
+    /** Ebene 10: Kleidung. */
     OUTFIT(true),
-    /** Ebene 10: Gegenstand in der Hand, z. B. ein Popcorn-Eimer; freiwillig. */
+    /** Ebene 11: Gegenstand in der Hand, z. B. ein Popcorn-Eimer; freiwillig. */
     HAND_ITEM(false),
-    /** Ebene 11: Haare vor dem Kopf, also die Frisur. */
+    /** Ebene 12: Haare vor dem Kopf, also die Frisur. */
     HAIR_FRONT(true),
-    /** Ebene 12: Gesichts-Accessoire, z. B. eine Brille; freiwillig. */
+    /** Ebene 13: Gesichts-Accessoire, z. B. eine Brille; freiwillig. */
     FACE_ACCESSORY(false),
-    /** Ebene 13: Kopfbedeckung; freiwillig. */
+    /** Ebene 14: Kopfbedeckung; freiwillig. */
     HEADWEAR(false),
-    /** Ebene 14: Begleiter, z. B. eine Katze; freiwillig. */
+    /** Ebene 15: Begleiter, z. B. eine Katze; freiwillig. */
     PET(false),
-    /** Ebene 15: Rahmen um den Avatar; freiwillig. */
+    /** Ebene 16: Rahmen um den Avatar; freiwillig. */
     FRAME(false),
-    /** Ebene 16: Status-Bubble mit Emoji oder kurzem Text; freiwillig. */
+    /** Ebene 17: Status-Bubble mit Emoji oder kurzem Text; freiwillig. */
     STATUS(false);
 
     private final boolean required;

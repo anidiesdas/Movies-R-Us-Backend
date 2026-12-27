@@ -34,6 +34,9 @@ class AvatarResourceTest {
     private static final String EYE_HEIGHT = "eyeHeight";
     private static final String EYE_SPACING = "eyeSpacing";
     private static final String EYE_SIZE = "eyeSize";
+    private static final String BROW_HEIGHT = "browHeight";
+    private static final String BROW_SPACING = "browSpacing";
+    private static final String BROW_SIZE = "browSize";
     private static final String NOSE_HEIGHT = "noseHeight";
     private static final String NOSE_SIZE = "noseSize";
     private static final String MOUTH_HEIGHT = "mouthHeight";
@@ -55,6 +58,8 @@ class AvatarResourceTest {
     private static final String LIGHT_BLUE = "LIGHT_BLUE";
     private static final String SKIN_4 = "SKIN_4";
     private static final String TEAL = "TEAL";
+    private static final String EYEBROWS = "EYEBROWS";
+    private static final String SOFT_BROWS = "brows_soft";
     private static final String BODY = "body_base";
 
     private String token;
@@ -107,6 +112,9 @@ class AvatarResourceTest {
                 .body(face(EYE_HEIGHT), equalTo(2))
                 .body(face(EYE_SPACING), equalTo(2))
                 .body(face(EYE_SIZE), equalTo(2))
+                .body(face(BROW_HEIGHT), equalTo(2))
+                .body(face(BROW_SPACING), equalTo(2))
+                .body(face(BROW_SIZE), equalTo(2))
                 .body(face(NOSE_HEIGHT), equalTo(2))
                 .body(face(NOSE_SIZE), equalTo(2))
                 .body(face(MOUTH_HEIGHT), equalTo(2))
@@ -115,13 +123,17 @@ class AvatarResourceTest {
 
     @Test
     void put_faceSteps_areSavedIndependently() {
-        Map<String, Integer> face = Map.of(EYE_HEIGHT, 3, EYE_SPACING, 1, NOSE_SIZE, 1, MOUTH_SIZE, 3);
+        Map<String, Integer> face = Map.of(EYE_HEIGHT, 3, EYE_SPACING, 1, BROW_HEIGHT, 1, BROW_SIZE, 3, NOSE_SIZE, 1,
+                MOUTH_SIZE, 3);
         putWithFace(face).statusCode(200);
 
         as(token).when().get(AVATAR).then().statusCode(200)
                 .body(face(EYE_HEIGHT), equalTo(3))
                 .body(face(EYE_SPACING), equalTo(1))
                 .body(face(EYE_SIZE), equalTo(2))
+                .body(face(BROW_HEIGHT), equalTo(1))
+                .body(face(BROW_SPACING), equalTo(2))
+                .body(face(BROW_SIZE), equalTo(3))
                 .body(face(NOSE_HEIGHT), equalTo(2))
                 .body(face(NOSE_SIZE), equalTo(1))
                 .body(face(MOUTH_HEIGHT), equalTo(2))
@@ -199,6 +211,28 @@ class AvatarResourceTest {
                 .body("findAll { it.key.startsWith('background_studio_') }", hasSize(0))
                 .body("find { it.key == 'hair_curly' }", nullValue())
                 .body("findAll { it.category == 'BACKGROUND' }[0].key", equalTo("background_cinema"));
+    }
+
+    @Test
+    void put_eyebrowsWithLightBrownHair_savesBoth() {
+        Map<String, String> parts = starterParts();
+        parts.put(EYEBROWS, SOFT_BROWS);
+        Map<String, Object> body = Map.of(PARTS, parts, SKIN_TONE, SKIN_4, HAIR_COLOR, "LIGHT_BROWN",
+                EYE_COLOR, LIGHT_BLUE);
+
+        as(token).contentType(ContentType.JSON).body(body).when().put(AVATAR).then().statusCode(200)
+                .body(PARTS + "." + EYEBROWS, equalTo(SOFT_BROWS))
+                .body(HAIR_COLOR, equalTo("LIGHT_BROWN"));
+    }
+
+    @Test
+    void cosmetics_tenEyebrowsInOrderOfTheDesignTeam() {
+        given().auth().oauth2(token).when().get(COSMETICS)
+                .then().statusCode(200)
+                .body("findAll { it.category == 'EYEBROWS' }.key", equalTo(List.of("brows_block", SOFT_BROWS,
+                        "brows_thin", "brows_angry", "brows_raised", "brows_worried", "brows_stern", "brows_flat",
+                        "brows_skeptical", "brows_bushy")))
+                .body("findAll { it.category == 'EYEBROWS' && !it.unlocked }", hasSize(0));
     }
 
     @Test
@@ -303,11 +337,11 @@ class AvatarResourceTest {
     @Test
     void cosmetics_newAccount_showsStarterSetUnlockedAndRewardsLocked() {
         List<Map<String, Object>> list = as(token).when().get(COSMETICS)
-                .then().statusCode(200).body("$", hasSize(66))
+                .then().statusCode(200).body("$", hasSize(78))
                 .extract().path("$");
 
         long unlocked = list.stream().filter(cosmetic -> Boolean.TRUE.equals(cosmetic.get("unlocked"))).count();
-        assertEquals(47, unlocked);
+        assertEquals(59, unlocked);
     }
 
     @Test
