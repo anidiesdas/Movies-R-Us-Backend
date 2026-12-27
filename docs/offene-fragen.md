@@ -48,3 +48,4 @@ Neue Fragen kommen unten dazu. Beantwortete Fragen wandern mit Antwort und Datum
 | 26 | Gedrückter Knopf im dunklen Design | ok: heller. | 27.12.2026 |
 | 27 | Ansage beim Seitenwechsel | ok: „<Titel> – Seite geöffnet“. | 27.12.2026 |
 | 17, 25, 28 | Gewichte im Geschmacksprofil | Merkmale starten bei 0 (neutral). Jeder gesehene Film `+1`, dazu die Bewertung ab 8 `+3`, 6–7,5 `+1`, 4,5–5,5 `0`, 2,5–4 `−1`, bis 2 `−3`; Watchlist `+0,5`, fällt weg, wenn der Film die Watchlist verlässt; abgebrochen `−2`; je erneutes Sehen `+0,75` ohne Obergrenze. Swipe rechts `+1`, links `−1`, nur bis der Film mit Bewertung in der Liste steht. Die Gewichte zählen relativ zueinander. | 27.12.2026 |
+| – | Verfall im Geschmacksprofil | Nur für „Dein Geschmack gerade“, schwächer: Halbwertszeit 365 statt 180 Tage. Zeiträume (Woche, Monat, 6 Wochen, 3 und 6 Monate, Jahr, Lifetime) und Rückblicke zählen alles gleich. | 27.12.2026 |
