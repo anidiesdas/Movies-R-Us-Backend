@@ -16,6 +16,10 @@ Neue Fragen kommen unten dazu. Beantwortete Fragen wandern mit Antwort und Datum
 | 8 | Sollen andere auf dem Profil Level und XP sehen? | Level ja, genaue XP nein. | Backend, Frontend |
 | 9 | „Schuhe 1 löschen“ und „Lederschuhe durch Bild 3 ersetzen“ | Schuhe 1 = Laufschuhe (ausgeschaltet, Träger bekommen weiße Sneaker); Lederschuhe = bisherige Platzhalter, jetzt mit Bild in Braun und Schwarz. | Backend, Frontend |
 | 10 | Hintergründe mit Jurassic-Park- und Batman-Logo | Nicht eingebaut (keine geschützten Inhalte). Einbau, sobald Versionen ohne Logo kommen. | Frontend |
+| 11 | Neues Logo mit Fledermaus (liegt nur auf `claude/keen-bohr-14u9az`, `CLAUDE.md` nennt den Wolf) übernehmen? | Nicht übernommen; es gilt weiter das Logo mit dem Wolf. Übernahme in einem eigenen Branch, sobald Ani es bestätigt. | Frontend |
+| 12 | Soll man Filme auch aus TMDB (Konto-Export) importieren können? Der Platzhalter `/import` nennt TMDB, die Backend-Doku nicht. | Nein; Meilenstein 4 baut Letterboxd, IMDb und Netflix. Der Hinweis auf TMDB fällt aus dem Platzhalter. | Backend, Frontend |
+| 13 | Eigene Seite für Personen (Schauspiel, Regie) aus der Suche? | Ja, einfache Seite `/person/:id` mit Foto, Bereich und bekannten Filmen aus TMDB, öffentlich wie der Katalog. | Backend, Frontend |
+| 14 | Wo liegt die neue Ebene Gesichtsdetails? Die Vorschau zeigt sie unter Augen, Nase und Mund. | Wie gewünscht: über allem außer der Kopfbedeckung. | Frontend |
 
 ## Geklärt
 
