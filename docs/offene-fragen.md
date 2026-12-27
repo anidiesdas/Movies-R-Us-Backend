@@ -90,6 +90,12 @@ Neue Fragen kommen unten dazu. Beantwortete Fragen wandern mit Antwort und Datum
   - Der Test dafür ist vorbereitet. Gebaut wird es zusammen mit dem Robustheits-Branch nach dem Reset.
 - **Alternative:** Das Passwort vor BCrypt mit SHA-256 hashen. Dann zählen alle Zeichen bis 128, aber dafür müssten sich alle bestehenden Konten neu anmelden bzw. braucht es eine Migration.
 
+### 25. Geschmacksprofil, wenn alle Bewertungen neutral sind
+
+- **Vorläufig entschieden:** Bei nur neutralen Bewertungen (alle 5 Punkte) steht ein eigener Text: „Deine Bewertungen sind bisher alle neutral. Vergib auch mal mehr oder weniger Punkte, dann wird dein Profil schärfer.“
+- Im Posterstapel stehen nur Filme mit positiver Wertung.
+- **Alternative:** Neutrale Bewertungen zählen leicht positiv, wie „gesehen ohne Bewertung“ (+0,3).
+
 ## Geklärt
 
 | # | Frage | Antwort | Datum |
