@@ -1,6 +1,7 @@
 package de.htw.kbe.gamification.resource;
 
 import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
@@ -35,7 +36,7 @@ import org.junit.jupiter.api.Test;
 class BadgeResourceTest {
 
     private static final String BADGES = "/api/me/badges";
-    private static final int VISIBLE_BADGES = 61;
+    private static final int VISIBLE_BADGES = 62;
     private static final String ENTRIES = "/api/me/entries";
     private static final String FIRST = "find { it.key == 'FIRST_MOVIE' }";
     private static final String TEN = "find { it.key == 'MOVIES_10' }";
@@ -146,7 +147,7 @@ class BadgeResourceTest {
                 .body(LEVEL_5 + ".nameDe", equalTo("Stammplatz"))
                 .body("find { it.key == 'LEVEL_10' }.earned", equalTo(false))
                 .body("find { it.key == 'LEVEL_10' }.progress", equalTo(5))
-                .body(KEYS, not(hasItem("LEVEL_50")));
+                .body(KEYS, not(hasItem("LEVEL_100")));
     }
 
     @Test
@@ -208,6 +209,30 @@ class BadgeResourceTest {
                 .then().statusCode(200)
                 .body(TEN + POINTS, equalTo(VISIBLE_XP))
                 .body(LEVEL_5 + POINTS, equalTo(0));
+    }
+
+    @Test
+    void list_everyCategory_containsBadges() {
+        as(token).when().get(BADGES)
+                .then().statusCode(200)
+                .body("category.unique()", containsInAnyOrder("MOVIES", "PROGRESS", "RATINGS", "GENRES", "SERIES",
+                        "VARIETY", "MOMENTS", "SOCIAL"));
+    }
+
+    @Test
+    void categories_inOrder_tellOnlyHowManyHiddenThereAre() {
+        as(token).when().get(BADGES + "/categories")
+                .then().statusCode(200)
+                .body("categories.key[0]", equalTo("PROGRESS"))
+                .body("categories.nameDe[0]", equalTo("Dein Weg"))
+                .body("categories.nameEn[0]", equalTo("Your journey"))
+                .body("hiddenTotal", equalTo(17))
+                .body("size()", equalTo(2));
+    }
+
+    @Test
+    void categories_withoutToken_returnsUnauthorized() {
+        given().when().get(BADGES + "/categories").then().statusCode(401);
     }
 
     @Test

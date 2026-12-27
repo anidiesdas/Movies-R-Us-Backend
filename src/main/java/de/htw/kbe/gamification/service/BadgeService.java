@@ -11,6 +11,7 @@ import de.htw.kbe.entry.dto.EntryStatus;
 import de.htw.kbe.entry.dto.ListedMovie;
 import de.htw.kbe.entry.event.EntryChangedEvent;
 import de.htw.kbe.entry.service.EntryService;
+import de.htw.kbe.gamification.dto.BadgeCategoriesResponse;
 import de.htw.kbe.gamification.dto.BadgeResponse;
 import de.htw.kbe.gamification.dto.MilestoneType;
 import de.htw.kbe.gamification.dto.XpSource;
@@ -71,6 +72,7 @@ public class BadgeService {
     private final CatalogService catalog;
     private final GroupService groups;
     private final AvatarRepository avatars;
+    private final BadgeCategoryService categories;
     private final XpService xp;
     private final MoviesRusConfig config;
     private final Clock clock;
@@ -86,13 +88,15 @@ public class BadgeService {
      * @param catalog    Katalog (Jahr, Genres und Filmreihen)
      * @param groups     Gruppen (Größe, Gründung und Mitglieder)
      * @param avatars    gespeicherte Avatare
+     * @param categories Kategorien der Abzeichen
      * @param xp         Erfahrungspunkte und Level
      * @param config     Einstellungen
      * @param clock      Uhr
      */
     public BadgeService(BadgeRepository badges, MilestoneRepository milestones, MilestoneImageRepository images,
             CosmeticRepository cosmetics, EntryService entries, CatalogService catalog, GroupService groups,
-            AvatarRepository avatars, XpService xp, MoviesRusConfig config, Clock clock) {
+            AvatarRepository avatars, BadgeCategoryService categories, XpService xp, MoviesRusConfig config,
+            Clock clock) {
         this.badges = badges;
         this.milestones = milestones;
         this.images = images;
@@ -101,6 +105,7 @@ public class BadgeService {
         this.catalog = catalog;
         this.groups = groups;
         this.avatars = avatars;
+        this.categories = categories;
         this.xp = xp;
         this.config = config;
         this.clock = clock;
@@ -136,6 +141,20 @@ public class BadgeService {
                         earned.containsKey(milestone.getKey())
                                 ? points.getOrDefault(milestone.getKey(), 0) : pointsFor(milestone)))
                 .toList();
+    }
+
+    /**
+     * Kategorien der Abzeichen und die Anzahl der versteckten, damit man sieht, wie viele es noch zu entdecken
+     * gibt.
+     *
+     * @return für alle Personen gleich
+     */
+    @Transactional
+    public BadgeCategoriesResponse categories() {
+        long hidden = milestones.listSorted().stream()
+                .filter(milestone -> milestone.isBadge() && milestone.isEnabled() && milestone.isHidden())
+                .count();
+        return new BadgeCategoriesResponse(categories.list(), (int) hidden);
     }
 
     /**

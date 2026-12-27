@@ -201,3 +201,10 @@ Die Datenbank im Dev-Modus lässt sich in der Dev UI unter `http://localhost:808
 | Tabelle | Inhalt | Wichtige Regeln |
 |---|---|---|
 | `xp_events` | Gutschriften `MILESTONE_REACHED` für alle schon erreichten Meilensteine: 25 Punkte, versteckte 50; `source_ref` ist der Schlüssel, `created_at` der Zeitpunkt des Erreichens | nicht für `LEVEL_REACHED` und Meilensteine ohne Abzeichen; je Person und Meilenstein einmal |
+
+### V30 – Kategorien der Abzeichen
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `badge_categories` | Kategorien, nach denen das Frontend Abzeichen sammelt: `key`, `name_de`, `name_en`, `sheet_name` (Name im Google Sheet), `sort_order`; Startbestand sind acht | `key` eindeutig und nie `HIDDEN`; `name_de` eindeutig ohne Groß- und Kleinschreibung; `sheet_name` bleibt beim Umbenennen |
+| `milestones` | `badge_category` verweist auf `badge_categories.key` | eine Kategorie mit Meilensteinen lässt sich nicht löschen |
