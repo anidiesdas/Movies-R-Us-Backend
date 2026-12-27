@@ -40,6 +40,7 @@ class AvatarResourceTest {
     private static final String MOUTH_SIZE = "mouthSize";
     private static final String FRAME = "FRAME";
     private static final String MESSAGE = "message";
+    private static final String LOGIN_REQUIRED = "Bitte melde dich an.";
     private static final String XP_AWARDED = "xpAwarded";
     private static final String POPCORN_BUN = "hair_popcorn_bun";
     private static final String HAND_ITEM = "HAND_ITEM";
@@ -56,7 +57,6 @@ class AvatarResourceTest {
     private static final String SKIN_4 = "SKIN_4";
     private static final String TEAL = "TEAL";
     private static final String BODY = "body_base";
-    private static final String LOGIN_REQUIRED = "Bitte melde dich an.";
 
     private String token;
 
