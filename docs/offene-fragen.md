@@ -21,6 +21,12 @@ Neue Fragen kommen unten dazu. Beantwortete Fragen wandern mit Antwort und Datum
 | 13 | Eigene Seite für Personen (Schauspiel, Regie) aus der Suche? | Ja, einfache Seite `/person/:id` mit Foto, Bereich und bekannten Filmen aus TMDB, öffentlich wie der Katalog. | Backend, Frontend |
 | 14 | Wo liegt die neue Ebene Gesichtsdetails? Die Vorschau zeigt sie unter Augen, Nase und Mund. | Wie gewünscht: über allem außer der Kopfbedeckung. | Frontend |
 
+### 15. Kopfbedeckungen gesperrt oder im Starter-Set?
+
+- **Frage:** Basecap, Fischerhut, Kopfhörer und Krone waren als Level-Belohnungen geplant. Seit V18 gibt es keine Level-Belohnungen mehr, Cosmetics schalten nur noch Meilensteine frei.
+- **Vorläufig entschieden:** Sie sind `MILESTONE` ohne Meilenstein, also gesperrt. Im Editor sind sie sichtbar, lassen sich aber nicht wählen. Verbinden kann sie das Team in der Verwaltung mit einem Meilenstein.
+- **Alternative:** vorläufig ins Starter-Set.
+
 ## Geklärt
 
 | # | Frage | Antwort | Datum |
