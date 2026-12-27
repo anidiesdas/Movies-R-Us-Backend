@@ -96,6 +96,16 @@ Neue Fragen kommen unten dazu. Beantwortete Fragen wandern mit Antwort und Datum
 - Im Posterstapel stehen nur Filme mit positiver Wertung.
 - **Alternative:** Neutrale Bewertungen zählen leicht positiv, wie „gesehen ohne Bewertung“ (+0,3).
 
+### 26. Gedrückter Knopf im dunklen Design
+
+- **Vorläufig entschieden:** Bei „weniger Bewegung“ wird ein gedrückter Knopf im dunklen Design 10 % heller statt dunkler. Dunkler wäre dort kaum zu sehen. Im hellen Design wird er dunkler.
+- **Alternative:** in beiden Designs dunkler.
+
+### 27. Ansage beim Seitenwechsel
+
+- **Vorläufig entschieden:** Screenreader hören nach jedem Seitenwechsel „<Titel> – Seite geöffnet“, englisch „<Titel> – page opened“.
+- **Alternative:** nur der Titel.
+
 ## Geklärt
 
 | # | Frage | Antwort | Datum |
