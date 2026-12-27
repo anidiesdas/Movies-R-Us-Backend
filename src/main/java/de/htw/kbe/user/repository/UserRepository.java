@@ -34,20 +34,46 @@ public class UserRepository implements PanacheRepository<User> {
     }
 
     /**
-     * Zählt einen Fehlversuch in einer einzigen Anweisung in der Datenbank hoch, statt den gelesenen Wert
-     * zurückzuschreiben. So gehen bei gleichzeitigen Anmeldeversuchen keine Fehlversuche verloren. Erreicht der
-     * Zähler die Grenze, wird das Konto gesperrt und der Zähler beginnt wieder bei 0. Danach ist {@code user}
-     * auf dem Stand der Datenbank.
+     * Reserviert einen Anmeldeversuch, bevor das Passwort geprüft wird: zählt den Versuch in einer einzigen
+     * Anweisung hoch, aber nur, wenn das Konto nicht gesperrt ist und noch nicht so viele Versuche laufen oder
+     * gescheitert sind, wie bis zur Sperre erlaubt sind. Gleichzeitige Versuche warten dafür nur kurz auf die
+     * Zeilensperre dieses Updates, nicht auf den Passwortvergleich.
      *
-     * @param user        Konto, wird neu geladen
+     * @param userId      Konto
      * @param maxFailures Fehlversuche bis zur Sperre
-     * @param lockedUntil Ende der Sperre, falls sie jetzt beginnt
+     * @param now         jetzt
+     * @return {@code true}, wenn der Versuch das Passwort prüfen darf
      */
-    public void registerFailedLogin(User user, int maxFailures, Instant lockedUntil) {
-        update("failedLogins = case when failedLogins + 1 >= ?1 then 0 else failedLogins + 1 end, "
-                + "lockedUntil = case when failedLogins + 1 >= ?1 then ?2 else lockedUntil end "
-                + "where id = ?3", maxFailures, lockedUntil, user.getId());
-        getEntityManager().refresh(user);
+    public boolean reserveLoginAttempt(long userId, int maxFailures, Instant now) {
+        return update("failedLogins = failedLogins + 1 where id = ?1 and failedLogins < ?2 "
+                + "and (lockedUntil is null or lockedUntil <= ?3)", userId, maxFailures, now) == 1;
+    }
+
+    /**
+     * Sperrt das Konto nach einem Fehlversuch, wenn die reservierten Versuche die Grenze erreicht haben. Der
+     * Zähler beginnt dann wieder bei 0.
+     *
+     * @param userId      Konto
+     * @param maxFailures Fehlversuche bis zur Sperre
+     * @param lockedUntil Ende der Sperre
+     * @return {@code true}, wenn dieser Fehlversuch das Konto gesperrt hat
+     */
+    public boolean lockIfLimitReached(long userId, int maxFailures, Instant lockedUntil) {
+        return update("failedLogins = 0, lockedUntil = ?3 where id = ?1 and failedLogins >= ?2",
+                userId, maxFailures, lockedUntil) == 1;
+    }
+
+    /**
+     * Setzt nach einer erfolgreichen Anmeldung den Zähler zurück, aber nur, wenn das Konto nicht inzwischen von
+     * gleichzeitigen Fehlversuchen gesperrt wurde. Eine Sperre wird so nie überschrieben.
+     *
+     * @param userId Konto
+     * @param now    Beginn der Anmeldung
+     * @return {@code true}, wenn die Anmeldung gilt
+     */
+    public boolean resetFailedLogins(long userId, Instant now) {
+        return update("failedLogins = 0 where id = ?1 and (lockedUntil is null or lockedUntil <= ?2)",
+                userId, now) == 1;
     }
 
     /**

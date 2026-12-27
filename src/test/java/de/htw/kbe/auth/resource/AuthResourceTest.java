@@ -8,12 +8,18 @@ import static org.hamcrest.Matchers.startsWith;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atMost;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.verify;
 
 import de.htw.kbe.support.TestAccounts;
 import de.htw.kbe.support.TmdbWireMock;
+import de.htw.kbe.user.service.PasswordHasher;
 import io.quarkus.test.common.TestResourceScope;
 import io.quarkus.test.common.WithTestResource;
 import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.junit.mockito.InjectSpy;
 import io.restassured.http.ContentType;
 import io.restassured.response.ValidatableResponse;
 import jakarta.inject.Inject;
@@ -51,9 +57,16 @@ class AuthResourceTest {
     private static final int PARALLEL_LOGINS = 20;
     private static final int PARALLEL_REFRESHES = 10;
     private static final long PARALLEL_TIMEOUT_SECONDS = 60;
+    private static final int MAX_FAILED_LOGINS = 5;
+    private static final String WRONG_PASSWORD = "falsches-passwort";
+    private static final int PARALLEL_GUESSES = 10;
+    private static final long PRODUCTION_BCRYPT_MILLIS = 300;
 
     @Inject
     EntityManager entityManager;
+
+    @InjectSpy
+    PasswordHasher hasher;
 
     @Test
     void register_withValidData_returnsTokensAndStoresBcryptHash() {
@@ -171,12 +184,29 @@ class AuthResourceTest {
         String email = TestAccounts.uniqueEmail();
         TestAccounts.register(email);
         for (int i = 0; i < 5; i++) {
-            login(email, "falsches-passwort").then().statusCode(401).body(MESSAGE, equalTo(LOGIN_FAILED));
+            login(email, WRONG_PASSWORD).then().statusCode(401).body(MESSAGE, equalTo(LOGIN_FAILED));
         }
 
         login(email, TestAccounts.PASSWORD)
 
                 .then().statusCode(401).body(MESSAGE, equalTo(LOGIN_FAILED));
+    }
+
+    @Test
+    void login_afterFourFailures_acceptsCorrectPasswordAndStartsCountingAgain() {
+        String email = TestAccounts.uniqueEmail();
+        TestAccounts.register(email);
+        for (int i = 0; i < MAX_FAILED_LOGINS - 1; i++) {
+            login(email, WRONG_PASSWORD).then().statusCode(401);
+        }
+
+        login(email, TestAccounts.PASSWORD).then().statusCode(200);
+
+        // Der Erfolg hat den Zähler zurückgesetzt: wieder vier Fehlversuche ohne Sperre
+        for (int i = 0; i < MAX_FAILED_LOGINS - 1; i++) {
+            login(email, WRONG_PASSWORD).then().statusCode(401);
+        }
+        login(email, TestAccounts.PASSWORD).then().statusCode(200);
     }
 
     @Test
@@ -224,12 +254,32 @@ class AuthResourceTest {
         TestAccounts.register(email);
 
         List<Integer> statuses = inParallel(PARALLEL_LOGINS,
-                () -> login(email, "falsches-passwort").then().body(MESSAGE, equalTo(LOGIN_FAILED))
+                () -> login(email, WRONG_PASSWORD).then().body(MESSAGE, equalTo(LOGIN_FAILED))
                         .extract().statusCode());
 
         assertEquals(PARALLEL_LOGINS, Collections.frequency(statuses, 401));
         login(email, TestAccounts.PASSWORD)
                 .then().statusCode(401).body(MESSAGE, equalTo(LOGIN_FAILED));
+    }
+
+    @Test
+    void login_parallelGuesses_checksAtMostFivePasswordsPerLock() throws Exception {
+        String email = TestAccounts.uniqueEmail();
+        TestAccounts.register(email);
+        String storedHash = (String) entityManager
+                .createNativeQuery("select password_hash from users where email = :email")
+                .setParameter(EMAIL, email).getSingleResult();
+        String guess = "geraten-" + System.nanoTime();
+        doAnswer(invocation -> {
+            // So lange wie BCrypt mit Kosten 12 auf dem Server: alle Versuche laufen wirklich gleichzeitig
+            Thread.sleep(PRODUCTION_BCRYPT_MILLIS);
+            return invocation.callRealMethod();
+        }).when(hasher).matches(eq(guess), eq(storedHash));
+
+        inParallel(PARALLEL_GUESSES, () -> login(email, guess).statusCode());
+
+        // Nach 5 Fehlversuchen ist das Konto gesperrt; weitere Versuche dürfen das Passwort nicht mehr prüfen
+        verify(hasher, atMost(MAX_FAILED_LOGINS)).matches(eq(guess), eq(storedHash));
     }
 
     @Test

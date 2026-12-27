@@ -13,6 +13,7 @@ import de.htw.kbe.user.entity.User;
 import de.htw.kbe.user.event.UserDeletionRequestedEvent;
 import de.htw.kbe.user.event.UserPasswordChangedEvent;
 import de.htw.kbe.user.repository.UserRepository;
+import io.quarkus.narayana.jta.QuarkusTransaction;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Event;
 import jakarta.transaction.Transactional;
@@ -105,34 +106,39 @@ public class UserService {
     }
 
     /**
-     * Prüft E-Mail-Adresse und Passwort. Nach zu vielen Fehlversuchen ist das Konto eine Weile
-     * gesperrt. Fehlversuche werden auch gespeichert, wenn die Anmeldung scheitert, und zwar atomar in der
-     * Datenbank, damit gleichzeitige Versuche die Sperre nicht umgehen.
+     * Prüft E-Mail-Adresse und Passwort. Nach zu vielen Fehlversuchen ist das Konto eine Weile gesperrt.
+     *
+     * <p>Jeder Versuch wird <em>vor</em> dem Passwortvergleich in einer eigenen, sofort abgeschlossenen
+     * Transaktion reserviert (bedingtes Update). Ist das Konto gesperrt oder laufen schon so viele Versuche, wie
+     * bis zur Sperre erlaubt sind, wird das Passwort gar nicht erst geprüft. So prüfen auch gleichzeitige Versuche
+     * höchstens 5 Passwörter je Sperre. Der Vergleich mit BCrypt läuft ohne offene Transaktion, damit niemand
+     * mit vielen Anfragen Datenbankverbindungen blockiert. Ein Erfolg setzt den Zähler nur zurück, wenn das Konto
+     * inzwischen nicht gesperrt wurde.
      *
      * @param email    E-Mail-Adresse
      * @param password Passwort im Klartext
      * @return das Profil der angemeldeten Person
      * @throws UnauthenticatedException immer mit {@link #LOGIN_FAILED}, egal warum
      */
-    @Transactional(dontRollbackOn = UnauthenticatedException.class)
     public UserResponse authenticate(String email, String password) {
-        User user = users.findByEmail(normalizeEmail(email)).orElse(null);
+        Instant now = clock.instant();
+        User user = QuarkusTransaction.requiringNew().call(() -> reserveLoginAttempt(normalizeEmail(email), now));
         if (user == null) {
             hasher.simulateCheck(password);
             throw new UnauthenticatedException(LOGIN_FAILED);
         }
-        Instant now = clock.instant();
-        if (user.getLockedUntil() != null && user.getLockedUntil().isAfter(now)) {
-            hasher.simulateCheck(password);
-            throw new UnauthenticatedException(LOGIN_FAILED);
-        }
+        long userId = user.getId();
         if (!hasher.matches(password, user.getPasswordHash())) {
-            registerFailedLogin(user, now);
+            QuarkusTransaction.requiringNew().run(() -> lockIfLimitReached(userId, now));
             throw new UnauthenticatedException(LOGIN_FAILED);
         }
-        user.setFailedLogins(0);
-        user.setLockedUntil(null);
-        return toResponse(user);
+        UserResponse response = QuarkusTransaction.requiringNew().call(() -> users.resetFailedLogins(userId, now)
+                ? toResponse(find(userId)) : null);
+        if (response == null) {
+            // Gleichzeitige Fehlversuche haben das Konto gesperrt, während dieses Passwort geprüft wurde
+            throw new UnauthenticatedException(LOGIN_FAILED);
+        }
+        return response;
     }
 
     /**
@@ -275,10 +281,18 @@ public class UserService {
         return username == null ? "" : username.trim().toLowerCase(Locale.ROOT);
     }
 
-    private void registerFailedLogin(User user, Instant now) {
-        users.registerFailedLogin(user, maxFailedLogins, now.plus(lockDuration));
-        if (user.getFailedLogins() == 0 && user.getLockedUntil() != null && user.getLockedUntil().isAfter(now)) {
-            LOG.infof("Locked user %d after %d failed logins", user.getId(), maxFailedLogins);
+    /** Konto mit reserviertem Versuch oder {@code null}, wenn es das Konto nicht gibt oder es gesperrt ist. */
+    private User reserveLoginAttempt(String email, Instant now) {
+        User user = users.findByEmail(email).orElse(null);
+        if (user == null || !users.reserveLoginAttempt(user.getId(), maxFailedLogins, now)) {
+            return null;
+        }
+        return user;
+    }
+
+    private void lockIfLimitReached(long userId, Instant now) {
+        if (users.lockIfLimitReached(userId, maxFailedLogins, now.plus(lockDuration))) {
+            LOG.infof("Locked user %d after %d failed logins", userId, maxFailedLogins);
         }
     }
 
