@@ -34,7 +34,7 @@ import org.junit.jupiter.api.Test;
 class BadgeResourceTest {
 
     private static final String BADGES = "/api/me/badges";
-    private static final int VISIBLE_BADGES = 62;
+    private static final int VISIBLE_BADGES = 61;
     private static final String ENTRIES = "/api/me/entries";
     private static final String FIRST = "find { it.key == 'FIRST_MOVIE' }";
     private static final String TEN = "find { it.key == 'MOVIES_10' }";
@@ -142,7 +142,7 @@ class BadgeResourceTest {
                 .body("find { it.key == 'LEVEL_5' }.nameDe", equalTo("Stammplatz"))
                 .body("find { it.key == 'LEVEL_10' }.earned", equalTo(false))
                 .body("find { it.key == 'LEVEL_10' }.progress", equalTo(5))
-                .body(KEYS, not(hasItem("LEVEL_30")));
+                .body(KEYS, not(hasItem("LEVEL_50")));
     }
 
     @Test
