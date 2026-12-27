@@ -8,7 +8,6 @@ Neue Fragen kommen unten dazu. Beantwortete Fragen wandern mit Antwort und Datum
 |---|---|---|---|
 | 9 | „Schuhe 1 löschen“ und „Lederschuhe durch Bild 3 ersetzen“ | Schuhe 1 = Laufschuhe (ausgeschaltet, Träger bekommen weiße Sneaker); Lederschuhe = bisherige Platzhalter, jetzt mit Bild in Braun und Schwarz. | Backend, Frontend |
 | 10 | Hintergründe mit Jurassic-Park- und Batman-Logo | Nicht eingebaut (keine geschützten Inhalte). Einbau, sobald Versionen ohne Logo kommen. | Frontend |
-| 11 | Neues Logo mit Fledermaus (liegt nur auf `claude/keen-bohr-14u9az`, `CLAUDE.md` nennt den Wolf) übernehmen? | Nicht übernommen; es gilt weiter das Logo mit dem Wolf. Übernahme in einem eigenen Branch, sobald Ani es bestätigt. | Frontend |
 
 ### 20. Spotlight auf der Startseite automatisch wechseln?
 
