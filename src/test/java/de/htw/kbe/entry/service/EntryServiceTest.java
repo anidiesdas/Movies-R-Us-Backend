@@ -49,10 +49,10 @@ class EntryServiceTest {
     }
 
     @Test
-    void isHalfStep_withHalfAndWholeStars_returnsTrue() {
-        assertTrue(EntryService.isHalfStep(new BigDecimal("0.5")));
-        assertTrue(EntryService.isHalfStep(new BigDecimal("4.0")));
-        assertTrue(EntryService.isHalfStep(new BigDecimal("3.50")));
+    void isHalfStep_withHalfAndWholePoints_returnsTrue() {
+        assertTrue(EntryService.isHalfStep(BigDecimal.ZERO));
+        assertTrue(EntryService.isHalfStep(BigDecimal.TEN));
+        assertTrue(EntryService.isHalfStep(new BigDecimal("6.50")));
     }
 
     @Test

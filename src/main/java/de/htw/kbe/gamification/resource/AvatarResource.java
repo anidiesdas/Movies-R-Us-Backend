@@ -6,6 +6,7 @@ import de.htw.kbe.gamification.dto.AvatarResponse;
 import de.htw.kbe.gamification.service.AvatarService;
 import io.quarkus.security.Authenticated;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.PUT;
@@ -60,7 +61,7 @@ public class AvatarResource {
     @Operation(summary = "Avatar zusammenstellen",
             description = "Ein Teil je Kategorie, Zubehör freiwillig. Nur freigeschaltete Teile; der erste Avatar "
                     + "bringt einmalig 25 XP (xpAwarded).")
-    public AvatarResponse put(@Valid AvatarRequest request) {
+    public AvatarResponse put(@Valid @NotNull AvatarRequest request) {
         return avatars.save(currentUser.id(), request);
     }
 }

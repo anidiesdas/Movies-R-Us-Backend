@@ -1,0 +1,37 @@
+package de.htw.kbe.gamification.dto;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+
+/**
+ * Geändertes Cosmetic; Schlüssel und Ebene bleiben.
+ *
+ * @param rarity       Seltenheit
+ * @param unlockType   Art der Freischaltung
+ * @param milestoneKey Meilenstein bei {@code MILESTONE}; {@code null}, solange keiner verbunden ist
+ * @param nameDe       deutscher Name
+ * @param nameEn       englischer Name
+ * @param enabled      ob das Teil angeboten wird
+ * @param blocksHairBack ob die Frisur keine Haare hinten zulässt; zählt nur bei {@code HAIR_FRONT}
+ */
+@Schema(description = "Geändertes Cosmetic", example = """
+        {"rarity": "COMMON", "unlockType": "MILESTONE", "milestoneKey": "LEVEL_5", "nameDe": "Popcorn-Dutt",
+         "nameEn": "Popcorn bun", "enabled": false,
+         "blocksHairBack": false}""")
+public record CosmeticUpdateRequest(
+        @NotNull(message = "Bitte eine Seltenheit wählen.")
+        Rarity rarity,
+        @NotNull(message = "Bitte wählen, wie das Teil freigeschaltet wird.")
+        UnlockType unlockType,
+        String milestoneKey,
+        @NotBlank(message = "Bitte einen deutschen Namen angeben.")
+        @Size(max = ManagementRules.NAME_MAX, message = ManagementRules.NAME_MESSAGE)
+        String nameDe,
+        @NotBlank(message = "Bitte einen englischen Namen angeben.")
+        @Size(max = ManagementRules.NAME_MAX, message = ManagementRules.NAME_MESSAGE)
+        String nameEn,
+        boolean enabled,
+        boolean blocksHairBack) {
+}

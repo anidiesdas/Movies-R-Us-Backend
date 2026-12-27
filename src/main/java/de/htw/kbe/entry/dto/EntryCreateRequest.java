@@ -15,12 +15,12 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
  *
  * @param tmdbId    TMDB-ID des Films
  * @param status    {@code WATCHED}, {@code WATCHLIST} oder {@code DROPPED}
- * @param rating    Sterne (0,5 bis 5 in halben Schritten), nur bei {@code WATCHED}
+ * @param rating    Punkte (0 bis 10 in halben Schritten), nur bei {@code WATCHED}
  * @param watchedOn Datum des Schauens, nur bei {@code WATCHED}; fehlt es, gilt der Tag des Speicherns
  * @param tags      eigene Schlagwörter, höchstens 10 mit je höchstens 30 Zeichen
  */
 @Schema(description = "Film eintragen", example = """
-        {"tmdbId": 157336, "status": "WATCHED", "rating": 4.5, "watchedOn": "2026-12-17",
+        {"tmdbId": 157336, "status": "WATCHED", "rating": 8.5, "watchedOn": "2026-12-17",
          "tags": ["kino", "mit freunden"]}""")
 public record EntryCreateRequest(
         @NotNull(message = EntryRules.REQUIRED_MESSAGE) @Positive Long tmdbId,
