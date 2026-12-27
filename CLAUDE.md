@@ -82,7 +82,7 @@ Jeder Fall braucht ein festgelegtes Verhalten und einen Test:
 | Bewertung außerhalb 0–10 oder nicht in 0,5er-Schritten | `400` |
 | Mehr als 10 Tags oder Tag länger als 30 Zeichen | `400`; Tags werden getrimmt, klein geschrieben und doppelte entfernt |
 | Ein Film wurde mehrfach gesehen | ein Eintrag mit `rewatch_count`; das Eintragen zählt nur einmal, jedes erneute Sehen bringt 3 XP |
-| Eintrag löschen | `204`; zugehörige XP werden wieder abgezogen, Abzeichen bleiben |
+| Eintrag löschen | `204`; zugehörige XP werden wieder abgezogen, Abzeichen und ihre XP bleiben |
 | Fremden Eintrag ändern oder löschen | `404` (nicht verraten, dass es ihn gibt) |
 | Unbekannte TMDB-ID | `404` |
 | TMDB nicht erreichbar oder Zeitüberschreitung | `503` mit Meldung; bereits gespeicherte Daten aus dem Cache werden weiter angezeigt |
@@ -146,12 +146,14 @@ Für diese Detailfragen gibt es keine Vorgabe aus dem Team. **Nicht nachfragen, 
 | Film als gesehen eintragen | 10 | einmal pro Film, kein Tageslimit |
 | Film bewerten | 4 | einmal pro Film |
 | Film erneut gesehen | 3 | je erneutem Sehen |
+| Meilenstein erreicht (sichtbar) | 25 | je Meilenstein, nicht für Level |
+| Meilenstein erreicht (versteckt) | 50 | je Meilenstein, nicht für Level |
 | Avatar erstellen (Onboarding) | 25 | einmalig, beim ersten Speichern |
 | Onboarding abschließen | 50 | einmalig |
 | 5 Swipes | 1 | höchstens 10 pro Tag (50 Swipes) |
 | Poster-Quiz Platz 1, 2, 3 | 50, 30, 20 | je Quiz |
 
-Keine XP gibt es für Abzeichen, Minispiele („Dies oder das“, Tierlist), Import (auch nicht für die importierten Filme), gemerkte Filme aus dem Trailer-Feed, Filmabende und Challenges.
+Keine XP gibt es für die Meilensteine „Level … erreicht“, Minispiele („Dies oder das“, Tierlist), Import (auch nicht für die importierten Filme), gemerkte Filme aus dem Trailer-Feed, Filmabende und Challenges.
 
 ### Level und Spielfeld
 
@@ -306,3 +308,4 @@ Nach jedem abgeschlossenen Meilenstein hier abhaken.
   - **Outfits und Schuhe (`V25`, `V28`):** Ober- und Unterteil sind ein Teil, Schuhe wählt man getrennt. Jede Farbe ist ein eigenes Teil, damit sich später einzelne Farben freischalten lassen; vorerst sind alle frei. Die Platzhalter ohne Bild (`outfit_hoodie`, `outfit_tshirt`, `outfit_cardigan`, `outfit_usher`, die alten Sneaker) sind ausgeschaltet; wer sie trägt, bekommt das nächstliegende Teil des Teams. Die Laufschuhe hat das Team wieder herausgenommen (Ersatz: weiße Sneaker), die Lederschuhe haben jetzt ein Bild. Die Schlüssel nennen das Modell, keine Marke.
   - **Brillen, Hand-Items, Hintergründe (`V28`):** Acht Brillen kommen zur runden Brille. Wie Nase und Mund haben sie Regler für Größe und Höhe (`AvatarFace.glassesSize`, `glassesHeight`, je 1–3). Fünf Gegenstände für die Hand (Handy, Boombox, Bubble Tea, Skateboard, Spraydose) haben Hände in der Hautfarbe, die das Frontend färbt. Dazu kommen sechs Hintergründe des Teams. Zwei weitere mit Logos aus Filmen sind nicht eingebaut, weil keine geschützten Inhalte in die App sollen.
   - **Gespeicherte Outfits (`V26`):** Ein Outfit ist ein Name (1–30 Zeichen) mit den Teilen, die man anzieht (`CosmeticCategory.wearable()`: Frisur, Haare hinten, Kleidung, Schuhe, Hand-Item, Gesichts-Accessoire, Kopfbedeckung), und der Haarfarbe. Pflicht ist nur die Kleidung („Ein Outfit braucht Kleidung.“). Es gelten dieselben Regeln wie beim Avatar (`AvatarService.checkedParts`). Angezogen wird im Frontend und mit `PUT /api/me/avatar` gespeichert, damit es keinen zweiten Weg gibt, den Avatar zu ändern. `GET`/`POST /api/me/avatar/looks` und `DELETE /api/me/avatar/looks/{id}` (fremde `404`); höchstens 20 je Person (`moviesrus.avatar.max-looks`, darüber `409`). Konto löschen entfernt sie per `on delete cascade`. Damit zwei gleichzeitige Anfragen (doppelter Klick, zwei Geräte) die Höchstzahl nicht überschreiten, sperrt `AvatarLookRepository.lockForUser` die Outfits der Person bis zum Ende der Transaktion (`pg_advisory_xact_lock`), bevor gezählt wird; `ConcurrentRequestsTest` prüft das. Haarfarbe und Frisurmerkmale prüft die Datenbank zusätzlich per `check`.
+- **Meilensteine bringen wieder XP:** Auf Wunsch des Teams gibt es für einen sichtbaren Meilenstein 25 und für einen versteckten 50 XP (`moviesrus.xp.milestone-visible`, `milestone-hidden`, Quelle `MILESTONE_REACHED`); das ersetzt „Abzeichen bringen keine XP“. Meilensteine für erreichte Level (`LEVEL_REACHED`) und solche ohne Abzeichen bringen nichts. Die Punkte gibt es je Meilenstein einmal, sie bleiben beim Löschen von Einträgen. `V29__xp_fuer_meilensteine.sql` schreibt sie für schon erreichte nachträglich gut. Macht das Team einen Meilenstein später versteckt oder sichtbar, gilt der neue Wert nur für Personen, die ihn danach erreichen. Weil die Punkte das Level heben können, prüft `BadgeService` nach jeder Vergabe noch einmal, bis nichts Neues dazukommt. `GET /api/me/badges` nennt die Punkte in `xp`: bei erreichten die gutgeschriebenen, sonst die künftigen.

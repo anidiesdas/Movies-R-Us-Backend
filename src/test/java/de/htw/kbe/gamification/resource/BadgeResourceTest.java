@@ -11,6 +11,7 @@ import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import de.htw.kbe.gamification.dto.XpSource;
+import de.htw.kbe.gamification.entity.Badge;
 import de.htw.kbe.gamification.repository.BadgeRepository;
 import de.htw.kbe.gamification.service.XpService;
 import de.htw.kbe.support.TestAccounts;
@@ -44,6 +45,9 @@ class BadgeResourceTest {
     private static final String ZERO_POINTS = "ZERO_POINTS";
     private static final String END_CREDITS = "ALL_MILESTONES";
     private static final String EARNED = ".earned";
+    private static final String POINTS = ".xp";
+    private static final String LEVEL_5 = "find { it.key == 'LEVEL_5' }";
+    private static final int VISIBLE_XP = 25;
     private static final String FOUNDED = "find { it.key == 'GROUP_FOUNDED' }.earned";
     private static final String PROGRESS = ".progress";
     private static final String TMDB_ID = "tmdbId";
@@ -138,8 +142,8 @@ class BadgeResourceTest {
 
         as(token).when().get(BADGES)
                 .then().statusCode(200)
-                .body("find { it.key == 'LEVEL_5' }.earned", equalTo(true))
-                .body("find { it.key == 'LEVEL_5' }.nameDe", equalTo("Stammplatz"))
+                .body(LEVEL_5 + EARNED, equalTo(true))
+                .body(LEVEL_5 + ".nameDe", equalTo("Stammplatz"))
                 .body("find { it.key == 'LEVEL_10' }.earned", equalTo(false))
                 .body("find { it.key == 'LEVEL_10' }.progress", equalTo(5))
                 .body(KEYS, not(hasItem("LEVEL_50")));
@@ -189,13 +193,49 @@ class BadgeResourceTest {
     }
 
     @Test
-    void list_withEarnedBadge_givesNoExtraXp() {
+    void list_calledTwice_givesMilestoneXpOnlyOnce() {
         watch();
 
         as(token).when().get(BADGES).then().statusCode(200);
-        as(token).when().get(BADGES).then().statusCode(200);
+        as(token).when().get(BADGES).then().statusCode(200).body(FIRST + POINTS, equalTo(VISIBLE_XP));
 
-        assertEquals(10, xp());
+        assertEquals(10 + VISIBLE_XP, xp());
+    }
+
+    @Test
+    void list_openBadges_showWhatTheyWillGive() {
+        as(token).when().get(BADGES)
+                .then().statusCode(200)
+                .body(TEN + POINTS, equalTo(VISIBLE_XP))
+                .body(LEVEL_5 + POINTS, equalTo(0));
+    }
+
+    @Test
+    void createEntry_hiddenMilestone_gives50Xp() {
+        as(token).contentType(ContentType.JSON)
+                .body(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHED, "rating", 0))
+                .when().post(ENTRIES).then().statusCode(201);
+
+        // Film 10, Bewertung 4, erster Film und erste Bewertung sichtbar, 0 Punkte versteckt
+        assertEquals(14 + 2 * VISIBLE_XP + 50, xp());
+        as(token).when().get(BADGES).then().body("find { it.key == 'ZERO_POINTS' }.xp", equalTo(50));
+    }
+
+    @Test
+    void createEntry_milestoneLiftsToLevel5_earnsLevelBadgeWithoutXp() {
+        long userId = userId();
+        // 180 + 10 für den Film reichen nicht für Level 5 (210), erst die Punkte des Meilensteins
+        QuarkusTransaction.requiringNew()
+                .run(() -> xpService.awardOnce(userId, XpSource.AVATAR_CREATED, "level-test", 180));
+
+        watch();
+
+        assertEquals(180 + 10 + VISIBLE_XP, xp());
+        assertEquals(List.of("FIRST_MOVIE", "LEVEL_5"), QuarkusTransaction.requiringNew()
+                .call(() -> badges.findByUser(userId).stream().map(Badge::getKey).sorted().toList()));
+        as(token).when().get(BADGES)
+                .then().body(LEVEL_5 + EARNED, equalTo(true)).body(LEVEL_5 + POINTS, equalTo(0));
+        assertEquals(180 + 10 + VISIBLE_XP, xp());
     }
 
     @Test

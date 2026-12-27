@@ -234,13 +234,14 @@ src/main/resources/db/migration/
 ├── V27__glatze_ohne_haare_hinten.sql Frisur freiwillig, Haare hinten aus, Nasen kleiner      (umgesetzt)
 ├── V28__neue_avatar_teile_und_frisurfilter.sql Frisurmerkmale, Brillen einstellen, Frisuren,
 │                                    Hintergründe, Brillen, Hand-Items und Schuhe             (umgesetzt)
+├── V29__xp_fuer_meilensteine.sql   xp_events: Punkte für erreichte Meilensteine              (umgesetzt)
 ├── V…__discovery.sql                swipes, taste_profiles, movie_comparisons, movie_ranks, tier_lists, trailer_signals, match_sessions
 ├── V…__gamification.sql             user_cosmetics, timeline_highlights, challenges, quiz_results
 ├── V…__statistiken.sql              recaps
 └── V…__events_und_kalender.sql      events, event_rsvps, availabilities, calendar_connections, calendar_feed_tokens
 ```
 
-`V1` bis `V28` gibt es bereits; die übrigen folgen mit den jeweiligen Modulen und bekommen dann die nächste freie Nummer. Tabellen, Spalten, Schlüssel und Regeln beschreibt [`docs/datenbank.md`](docs/datenbank.md) mit einem ER-Diagramm.
+`V1` bis `V29` gibt es bereits; die übrigen folgen mit den jeweiligen Modulen und bekommen dann die nächste freie Nummer. Tabellen, Spalten, Schlüssel und Regeln beschreibt [`docs/datenbank.md`](docs/datenbank.md) mit einem ER-Diagramm.
 
 Regeln:
 
@@ -448,7 +449,7 @@ Ein Laptop oder Fernseher zeigt Gruppen-Match oder Poster-Quiz groß an; alle st
 
 ### Gamification
 
-- **Meilensteine und Abzeichen:** Ein Meilenstein ist eine Regel mit Zielwert, z. B. „100 Filme gesehen“ oder „Level 5 erreicht“. Er wird bei jedem neuen Eintrag geprüft. Mit Namen und Gruppe ist er ein Abzeichen (ohne XP); jeder Meilenstein kann Avatar-Teile freischalten. Verbunden ist bisher keiner, das macht das Team später in der Verwaltung.
+- **Meilensteine und Abzeichen:** Ein Meilenstein ist eine Regel mit Zielwert, z. B. „100 Filme gesehen“ oder „Level 5 erreicht“. Er wird bei jedem neuen Eintrag geprüft. Mit Namen und Gruppe ist er ein Abzeichen und bringt einmalig 25 XP, versteckte 50; für erreichte Level gibt es nichts. Jeder Meilenstein kann Avatar-Teile freischalten. Verbunden ist bisher keiner, das macht das Team später in der Verwaltung.
 - **Meilensteine aus dem Google Sheet:** Titel, Voraussetzung, Hidden und Reihenfolge der Meilensteine legt das Team in einem Google Sheet fest. Der letzte Stand liegt als `src/main/resources/gamification/meilensteine.csv` im Projekt, die Regeln dazu in `meilenstein-regeln.csv`; die Anwendung braucht also weder Internet noch einen Google-Zugang. So kommt ein neuer Stand in die App: im Sheet „Datei → Herunterladen → CSV“ wählen, `meilensteine.csv` ersetzen und die Anwendung neu starten. Titel, Hidden und Reihenfolge lassen sich frei ändern; steht bei Hidden nichts, ist der Meilenstein ausgeschaltet. Eine neue oder geänderte Voraussetzung braucht zuerst eine Zeile in `meilenstein-regeln.csv` (bei eigenen Regeln auch eine in `SpecialRules`); fehlt sie, schlägt `MilestoneSheetTest` fehl und nennt die Voraussetzung.
 - **Verwaltung:** Unter `/api/admin` pflegt das Team Meilensteine, Abzeichen und Cosmetics: anlegen, ändern, verbinden, an- und ausschalten, sortieren und Bilder hochladen. Der Zugang kommt aus `ADMIN_EMAIL` und `ADMIN_PASSWORD_HASH`; ohne diese Werte ist die Verwaltung abgeschaltet.
 - **Gruppen-Challenges:** Gemeinsame Ziele, z. B. „ein Film je Jahrzehnt“. Der Fortschritt wird aus den Einträgen der Mitglieder berechnet.
@@ -458,7 +459,7 @@ Ein Laptop oder Fernseher zeigt Gruppen-Match oder Poster-Quiz groß an; alle st
 
 Fortschritt soll sich wie ein Spiel anfühlen, ohne Druck und ohne Käufe.
 
-- **Erfahrungspunkte (XP):** Fast jede Aktion bringt Punkte, z. B. Film eintragen, bewerten, im Onboarding den ersten Avatar erstellen (25 XP) und das Onboarding abschließen, Swipes und Quiz gewinnen. Abzeichen, Minispiele, Import, Trailer-Feed, Filmabende und Challenges bringen keine Punkte. Jede Gutschrift ist ein Eintrag in `xp_events` mit Quelle; dieselbe Quelle zählt nur einmal. Wer einen Eintrag löscht, verliert dessen Punkte wieder. Tageslimits verhindern Punktesammeln durch Massen-Swipes.
+- **Erfahrungspunkte (XP):** Fast jede Aktion bringt Punkte, z. B. Film eintragen, bewerten, im Onboarding den ersten Avatar erstellen (25 XP) und das Onboarding abschließen, Swipes und Quiz gewinnen, Meilensteine erreichen (25 XP, versteckte 50, für Level keine). Minispiele, Import, Trailer-Feed, Filmabende und Challenges bringen keine Punkte. Jede Gutschrift ist ein Eintrag in `xp_events` mit Quelle; dieselbe Quelle zählt nur einmal. Wer einen Eintrag löscht, verliert dessen Punkte wieder. Tageslimits verhindern Punktesammeln durch Massen-Swipes.
 - **Level:** Aus der XP-Summe ergibt sich das Level. Jeder Aufstieg kostet 3 % mehr XP als der vorige; alle 100 Schwellenwerte stehen in [`docs/level.md`](docs/level.md).
 - **Spielfeld:** Jedes Level ist ein Feld auf einem Spielbrett, das die Person entlangläuft. Alle 10 Level beginnt eine neue **Welt** (z. B. Kinosaal, Autokino, Filmstudio, Festival). Jedes fünfte Feld ist ein Belohnungsfeld.
 - **Timeline-Highlights:** Besondere Momente werden als Markierung an dem Feld gespeichert, auf dem die Person gerade stand, z. B. der erste Film, der 100. Film, ein neues Abzeichen, der erste Filmabend oder ein Rückblick. So zeigt das Spielfeld gleichzeitig die eigene Film-Geschichte.

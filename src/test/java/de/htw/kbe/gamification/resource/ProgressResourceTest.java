@@ -33,6 +33,8 @@ class ProgressResourceTest {
     private static final String VERSION = "version";
     private static final String WATCHED = "WATCHED";
     private static final String WATCHLIST = "WATCHLIST";
+    /** XP je Meilenstein: der erste gesehene, bewertete oder wiederholte Film. */
+    private static final int MILESTONE = 25;
 
     @Inject
     XpService xpService;
@@ -60,10 +62,10 @@ class ProgressResourceTest {
     }
 
     @Test
-    void createEntry_watchedAndRated_gives14Xp() {
+    void createEntry_watchedAndRated_gives14XpPlusTwoMilestones() {
         createEntry(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHED, RATING, 4));
 
-        assertEquals(14, xp());
+        assertEquals(14 + 2 * MILESTONE, xp());
     }
 
     @Test
@@ -80,7 +82,7 @@ class ProgressResourceTest {
         put(id, Map.of(STATUS, WATCHLIST, VERSION, 1));
         put(id, Map.of(STATUS, WATCHED, VERSION, 2));
 
-        assertEquals(10, xp());
+        assertEquals(10 + MILESTONE, xp());
     }
 
     @Test
@@ -88,7 +90,7 @@ class ProgressResourceTest {
         long id = createEntry(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHED, RATING, 3));
         put(id, Map.of(STATUS, WATCHED, RATING, 4, VERSION, 0));
 
-        assertEquals(14, xp());
+        assertEquals(14 + 2 * MILESTONE, xp());
     }
 
     @Test
@@ -98,7 +100,7 @@ class ProgressResourceTest {
         rewatch(id, 0);
         rewatch(id, 1);
 
-        assertEquals(16, xp());
+        assertEquals(16 + 2 * MILESTONE, xp());
     }
 
     @Test
@@ -108,17 +110,17 @@ class ProgressResourceTest {
 
         put(id, Map.of(STATUS, WATCHED, VERSION, 1));
 
-        assertEquals(13, xp());
+        assertEquals(13 + 2 * MILESTONE, xp());
     }
 
     @Test
-    void deleteEntry_withXp_removesItsPoints() {
+    void deleteEntry_withXp_removesItsPointsButKeepsMilestonePoints() {
         long id = createEntry(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHED, RATING, 5));
         rewatch(id, 0);
 
         as(token).when().delete(ENTRY, id).then().statusCode(204);
 
-        assertEquals(0, xp());
+        assertEquals(3 * MILESTONE, xp());
     }
 
     @Test
