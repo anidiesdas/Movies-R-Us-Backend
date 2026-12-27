@@ -35,6 +35,10 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.logging.Handler;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
+import java.util.logging.SimpleFormatter;
 import org.junit.jupiter.api.Test;
 
 @QuarkusTest
@@ -280,6 +284,43 @@ class AuthResourceTest {
 
         // Nach 5 Fehlversuchen ist das Konto gesperrt; weitere Versuche dürfen das Passwort nicht mehr prüfen
         verify(hasher, atMost(MAX_FAILED_LOGINS)).matches(eq(guess), eq(storedHash));
+    }
+
+    @Test
+    void register_sameEmailAtOnce_logsNoEmailAddress() throws Exception {
+        String email = TestAccounts.uniqueEmail();
+        List<String> logged = Collections.synchronizedList(new ArrayList<>());
+        SimpleFormatter formatter = new SimpleFormatter();
+        Handler capture = new Handler() {
+            @Override
+            public void publish(LogRecord logRecord) {
+                logged.add(formatter.format(logRecord));
+            }
+
+            @Override
+            public void flush() {
+            }
+
+            @Override
+            public void close() {
+            }
+        };
+        Logger root = Logger.getLogger("");
+        root.addHandler(capture);
+
+        List<Integer> statuses;
+        try {
+            statuses = inParallel(PARALLEL_GUESSES, () -> given().contentType(ContentType.JSON)
+                    .body(Map.of(EMAIL, email, PASSWORD, TestAccounts.PASSWORD,
+                            USERNAME, TestAccounts.uniqueUsername()))
+                    .when().post(REGISTER).statusCode());
+        } finally {
+            root.removeHandler(capture);
+        }
+
+        assertEquals(1, Collections.frequency(statuses, 201), statuses::toString);
+        List<String> leaks = logged.stream().filter(line -> line.contains(email)).toList();
+        assertTrue(leaks.isEmpty(), () -> "E-Mail-Adresse im Log: " + leaks);
     }
 
     @Test
