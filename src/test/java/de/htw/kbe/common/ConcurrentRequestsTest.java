@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import de.htw.kbe.catalog.repository.MovieRepository;
 import de.htw.kbe.gamification.repository.BadgeRepository;
 import de.htw.kbe.group.repository.GroupRepository;
+import de.htw.kbe.support.ParallelRequests;
 import de.htw.kbe.support.TestAccounts;
 import de.htw.kbe.support.TmdbWireMock;
 import io.quarkus.narayana.jta.QuarkusTransaction;
@@ -105,15 +106,6 @@ class ConcurrentRequestsTest {
     }
 
     private static List<Integer> parallel(IntUnaryOperator request) throws InterruptedException {
-        int[] results = new int[REQUESTS];
-        List<Thread> threads = IntStream.range(0, REQUESTS)
-                .mapToObj(i -> Thread.ofVirtual().start(() -> {
-                    results[i] = request.applyAsInt(i);
-                }))
-                .toList();
-        for (Thread thread : threads) {
-            thread.join();
-        }
-        return IntStream.of(results).boxed().toList();
+        return ParallelRequests.run(REQUESTS, request);
     }
 }
