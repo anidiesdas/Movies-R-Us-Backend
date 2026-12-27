@@ -52,7 +52,7 @@ class ProgressResourceTest {
                 .then().statusCode(200)
                 .body(XP, equalTo(0))
                 .body("level", equalTo(1))
-                .body("nextLevelXp", equalTo(100))
+                .body("nextLevelXp", equalTo(50))
                 .body("worldName", equalTo("Kinosaal"));
     }
 

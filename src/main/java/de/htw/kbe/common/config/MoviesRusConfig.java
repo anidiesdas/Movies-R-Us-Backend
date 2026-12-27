@@ -277,12 +277,20 @@ public interface MoviesRusConfig {
         int badgeEarned();
 
         /**
-         * Faktor der Level-Formel: Level {@code n} braucht {@code levelStep × n × (n − 1)} XP.
+         * Punkte für den Aufstieg von Level 1 auf Level 2.
          *
          * @return XP
          */
         @WithDefault("50")
-        int levelStep();
+        int levelBase();
+
+        /**
+         * Faktor, um den jeder weitere Aufstieg mehr XP kostet als der vorige.
+         *
+         * @return Faktor über 1
+         */
+        @WithDefault("1.05")
+        double levelGrowth();
 
         /**
          * Höchstes Level.
