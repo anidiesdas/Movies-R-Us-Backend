@@ -22,12 +22,12 @@ public enum CosmeticCategory {
     NOSE(false),
     /** Ebene 8: Mund; Größe und Höhe stellt man am Avatar ein. */
     MOUTH(true),
-    /** Ebene 9: Schuhe, unter der Kleidung gezeichnet, damit die Hose darüber fällt; freiwillig. */
-    SHOES(false),
-    /** Ebene 10: Haare vor dem Kopf, also die Frisur; lange Haare fallen hinter die Kleidung. */
+    /** Ebene 9: Haare vor dem Kopf, also die Frisur; lange Haare fallen hinter die Kleidung. */
     HAIR_FRONT(true),
-    /** Ebene 11: Kleidung, über der Frisur. */
+    /** Ebene 10: Kleidung, über der Frisur. */
     OUTFIT(true),
+    /** Ebene 11: Schuhe, über der Kleidung gezeichnet; freiwillig. */
+    SHOES(false),
     /** Ebene 12: Gegenstand in der Hand, z. B. ein Popcorn-Eimer; freiwillig. */
     HAND_ITEM(false),
     /** Ebene 13: Gesichts-Accessoire, z. B. eine Brille; freiwillig. */

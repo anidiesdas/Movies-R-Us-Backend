@@ -12,7 +12,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
  * @param keys     alle Schlüssel der Ebene in der gewünschten Reihenfolge
  */
 @Schema(description = "Neue Reihenfolge der Teile einer Ebene", example = """
-        {"category": "SHOES", "keys": ["shoes_loafer_black", "shoes_sneaker_black", "shoes_red_sneaker"]}""")
+        {"category": "SHOES", "keys": ["shoes_boot_wheat", "shoes_runner_blue", "shoes_high_top_red"]}""")
 public record CosmeticOrderRequest(
         @NotNull(message = "Bitte eine Ebene wählen.") CosmeticCategory category,
         @NotEmpty(message = "Bitte die Reihenfolge angeben.") List<String> keys) {

@@ -287,6 +287,34 @@ class AvatarResourceTest {
     }
 
     @Test
+    void cosmetics_outfitsOfTheDesignTeamWithOnePartPerColor() {
+        given().auth().oauth2(token).when().get(COSMETICS)
+                .then().statusCode(200)
+                .body("findAll { it.category == 'OUTFIT' && it.unlockType == 'STARTER' }.key", equalTo(List.of(
+                        "outfit_tshirt_blue_jeans", "outfit_tshirt_light_blue_jeans", "outfit_tshirt_grey_jeans",
+                        "outfit_tshirt_black_jeans", "outfit_dress_red", "outfit_dress_black", "outfit_dress_blue",
+                        "outfit_dress_pink", "outfit_sweater_blue_jeans", "outfit_sweater_light_blue_jeans",
+                        "outfit_sweater_grey_jeans", "outfit_sweater_black_jeans", "outfit_suit_navy",
+                        "outfit_suit_white", "outfit_suit_black", "outfit_bee")))
+                .body("findAll { it.category == 'OUTFIT' && it.unlockType == 'STARTER' }.unlocked",
+                        everyItem(equalTo(true)))
+                .body("find { it.key == 'outfit_hoodie' }", nullValue());
+    }
+
+    @Test
+    void cosmetics_shoesOfTheDesignTeamWithOnePartPerColor() {
+        given().auth().oauth2(token).when().get(COSMETICS)
+                .then().statusCode(200)
+                .body("findAll { it.category == 'SHOES' }.key", equalTo(List.of(
+                        "shoes_runner_blue", "shoes_runner_green", "shoes_runner_black", "shoes_high_top_red",
+                        "shoes_high_top_navy", "shoes_high_top_green", "shoes_boot_wheat", "shoes_boot_black",
+                        "shoes_slip_on_checker_black", "shoes_slip_on_checker_pink", "shoes_slip_on_black",
+                        "shoes_slip_on_white", "shoes_fluffy")))
+                .body("findAll { it.category == 'SHOES' }.unlocked", everyItem(equalTo(true)))
+                .body("find { it.key == 'shoes_red_sneaker' }", nullValue());
+    }
+
+    @Test
     void put_withoutColors_returnsBadRequest() {
         as(token).contentType(ContentType.JSON).body(Map.of(PARTS, starterParts()))
                 .when().put(AVATAR).then().statusCode(400);
@@ -358,11 +386,11 @@ class AvatarResourceTest {
     @Test
     void cosmetics_newAccount_showsStarterSetUnlockedAndRewardsLocked() {
         List<Map<String, Object>> list = as(token).when().get(COSMETICS)
-                .then().statusCode(200).body("$", hasSize(92))
+                .then().statusCode(200).body("$", hasSize(108))
                 .extract().path("$");
 
         long unlocked = list.stream().filter(cosmetic -> Boolean.TRUE.equals(cosmetic.get("unlocked"))).count();
-        assertEquals(69, unlocked);
+        assertEquals(85, unlocked);
     }
 
     @Test
@@ -392,7 +420,7 @@ class AvatarResourceTest {
         parts.put("BODY", BODY);
         parts.put("FACE", "eyes_wide");
         parts.put("MOUTH", "mouth_smile");
-        parts.put("OUTFIT", "outfit_hoodie");
+        parts.put("OUTFIT", "outfit_sweater_blue_jeans");
         parts.put(HAIR, SHAGGY);
         parts.put(FRAME, "frame_simple");
         return parts;
