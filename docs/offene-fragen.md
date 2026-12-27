@@ -23,4 +23,7 @@ Neue Fragen kommen unten dazu. Beantwortete Fragen wandern mit Antwort und Datum
 
 ## Geklärt
 
-Noch nichts.
+| # | Frage | Antwort | Datum |
+|---|---|---|---|
+| 2 | Sterne oder Punkte? | Punkte von 0 bis 10 statt Sternen. So steht es in den Pull Requests „Avatar in 2D, Verwaltung und Meilensteine“ (Backend #35, Frontend #34); vorhandene Bewertungen werden umgerechnet. | 27.12.2026 |
+| 11 | Logo mit Fledermaus? | Ja. Logo und Maskottchen mit Fledermaus sind über Frontend #33 in `main`. | 27.12.2026 |
