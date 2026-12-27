@@ -171,7 +171,7 @@ Keine XP gibt es für Abzeichen, Minispiele („Dies oder das“, Tierlist), Imp
 ### Geschmacksprofil
 
 - Swipe rechts `+1,0`, links `−1,0`, hoch `+1,5`, runter `−0,3`; bei Filmreihen gilt der Wert für jeden Teil. Eine Filmreihe ist die TMDB-Collection, also die genaue Reihe (z. B. nur die vier Avengers-Filme, nicht das ganze MCU; bei Iron Man nur Teil 1 bis 3).
-- Bewertung im Tracker (0–10 Punkte): Beitrag `(Punkte − 5) / 5`.
+- Jedes Merkmal (Genre, Jahrzehnt, Stichwort, Regie, Hauptrolle) startet bei `0` (neutral) und wird getrennt gezählt. Bewertung im Tracker (0–10 Punkte): ab 8 `+3`, 6 bis 7,5 `+1`, 4,5 bis 5,5 `0`, 2,5 bis 4 `−1`, 2 und weniger `−3`. Gesehen ohne Bewertung `+0,3`, auf der Watchlist `+0,5`, je erneutes Sehen `+0,75` ohne Obergrenze, abgebrochen `−2`. Gerechnet wird immer aus dem aktuellen Stand der Liste: Verlässt ein Film die Watchlist, fallen seine `+0,5` weg. Die Gewichte zählen nur relativ zueinander; das Merkmal mit den meisten Punkten steht vorn.
 - „Dies oder das“: gewählter Film `+0,2`, der andere `−0,1`.
 - Trailer-Feed: mehr als 70 % angesehen `+0,3`, nach weniger als 3 Sekunden übersprungen `−0,2`, gemerkt `+1,0`.
 - Ältere Signale verlieren an Gewicht (Halbwertszeit 180 Tage).
@@ -314,4 +314,4 @@ Nach jedem abgeschlossenen Meilenstein hier abhaken.
   - **Import:** für alle gängigen Tracking-Seiten mit Export, nicht nur Letterboxd, IMDb und Netflix.
   - **Personenseite** `/person/:id` mit Foto, Bereich und bekannten Filmen.
   - **Avatar:** Alle Cosmetics sind vorerst im Starter-Set; Meilensteine ordnet man in der Verwaltung zu. Die Ebene Gesichtsdetails liegt über dem Gesicht, aber unter Kleidung und Kopfbedeckung.
-  - **Geschmacksprofil:** Je erneutes Sehen `+0,75` ohne Obergrenze, abgebrochen `−1,0`. Neutrale Bewertungen (5 Punkte) zählen als „noch zu entdecken“.
+  - **Geschmacksprofil in Stufen:** Merkmale starten bei `0`; Bewertungen zählen in Stufen statt linear (siehe Standardwerte „Geschmacksprofil“), abgebrochen `−2`, erneutes Sehen `+0,75` ohne Obergrenze.

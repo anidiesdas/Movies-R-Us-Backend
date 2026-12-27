@@ -14,12 +14,6 @@ Neue Fragen kommen unten dazu. Beantwortete Fragen wandern mit Antwort und Datum
 - **Vorläufig entschieden:** Das Spotlight wechselt alle 7 Sekunden. Es gibt einen sichtbaren Knopf zum Anhalten. Bei Fokus, Hover und „weniger Bewegung“ steht es still (WCAG 2.2.2).
 - **Alternative:** Es wechselt nur von Hand.
 
-### 28. Was heißt „neutral sollte bei 10 liegen“?
-
-- **Antwort von Ani zu Frage 25:** „neutral sollte bei 10 liegen. neutral zählt als noch zu entdecken“
-- **Vorläufig verstanden:** Solange jemand weniger als 10 Filme mit einer anderen Wertung als 5 Punkten hat, zeigt das Geschmacksprofil „Noch zu entdecken“ statt eines Profils. Bewertungen mit 5 Punkten zählen dabei nicht mit.
-- **Zu klären:** ob das gemeint ist.
-
 ## Geklärt
 
 | # | Frage | Antwort | Datum |
@@ -40,13 +34,12 @@ Neue Fragen kommen unten dazu. Beantwortete Fragen wandern mit Antwort und Datum
 | 14 | Ebene Gesichtsdetails | Über allem außer der Kopfbedeckung, aber auch unter der Kleidung. | 27.12.2026 |
 | 15 | Kopfbedeckungen | Alle Cosmetics vorerst ins Starter-Set; Meilensteine ordnet man in der Verwaltung zu. | 27.12.2026 |
 | 16 | Hintergründe als Hommage | Bleiben. | 27.12.2026 |
-| 17 | Gewichte im Geschmacksprofil | Erneutes Sehen zählt deutlich mehr und ohne Obergrenze; abgebrochen zieht mehr ab. Vorläufige Werte: je erneutes Sehen `+0,75`, abgebrochen `−1,0`. | 27.12.2026 |
 | 18 | Anfragebegrenzung `429` | ok: keine. | 27.12.2026 |
 | 19 | Weiß oder Off-White | ok: Weiß. | 27.12.2026 |
 | 21 | Poster auf der Anmeldeseite | ok. | 27.12.2026 |
 | 22 | Sofort überall abgemeldet | ok: andere Tabs sofort, Zugriffstoken bis 60 Minuten. | 27.12.2026 |
 | 23 | HSTS | ok: in nginx. | 27.12.2026 |
 | 24 | Passwörter über 72 Byte | `400` mit „Das Passwort ist zu lang.“ | 27.12.2026 |
-| 25 | Nur neutrale Bewertungen | Neutral zählt als „noch zu entdecken“ (Einzelheiten: Frage 28). | 27.12.2026 |
 | 26 | Gedrückter Knopf im dunklen Design | ok: heller. | 27.12.2026 |
 | 27 | Ansage beim Seitenwechsel | ok: „<Titel> – Seite geöffnet“. | 27.12.2026 |
+| 17, 25, 28 | Gewichte im Geschmacksprofil | Merkmale starten bei 0 (neutral). Bewertung ab 8 `+3`, 6–7,5 `+1`, 4,5–5,5 `0`, 2,5–4 `−1`, bis 2 `−3`; gesehen ohne Bewertung `+0,3`; Watchlist `+0,5`, fällt weg, wenn der Film die Watchlist verlässt; abgebrochen `−2`; je erneutes Sehen `+0,75` ohne Obergrenze. Die Gewichte zählen relativ zueinander. | 27.12.2026 |
