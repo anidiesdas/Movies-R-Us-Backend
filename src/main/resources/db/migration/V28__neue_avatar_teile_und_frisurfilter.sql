@@ -5,9 +5,9 @@
 -- fünf Gegenstände für die Hand. Außerdem neue und ersetzte Schuhe, die Laufschuhe entfallen.
 
 alter table cosmetics
-    add column hair_length varchar(10),
-    add column hair_texture varchar(10),
-    add column hair_shape varchar(10),
+    add column hair_length text,
+    add column hair_texture text,
+    add column hair_shape text,
     add constraint cosmetics_hair_length_check check (hair_length in ('SHORT', 'MEDIUM', 'LONG')),
     add constraint cosmetics_hair_texture_check check (hair_texture in ('STRAIGHT', 'WAVY', 'CURLY')),
     add constraint cosmetics_hair_shape_check check (hair_shape in ('OPEN', 'UPDO')),
@@ -23,7 +23,7 @@ insert into cosmetics (key, category, rarity, unlock_type, name_de, name_en, sor
     ('hair_messy', 'HAIR_FRONT', 'COMMON', 'STARTER', 'Zerzaust', 'Messy', 60, true);
 
 -- Reihenfolge nach Länge; ausgeschaltete alte Frisuren behalten ihre Stelle hinter den aktiven (ab 200)
-update cosmetics set sort_order = case key
+update cosmetics set updated_at = now(), sort_order = case key
         when 'hair_quiff' then 50
         when 'hair_shaggy' then 70
         when 'hair_curls_short' then 80
@@ -44,8 +44,8 @@ where key in ('hair_quiff', 'hair_shaggy', 'hair_curls_short', 'hair_bun', 'hair
     'hair_curls_medium', 'hair_medium', 'hair_layered', 'hair_locs', 'hair_curls_long', 'hair_pigtails',
     'hair_straight', 'hair_wavy');
 
--- Merkmale je Frisur; Dreadlocks passen zu keiner Struktur
-update cosmetics set hair_length = t.length, hair_texture = t.texture, hair_shape = t.shape
+-- Merkmale je Frisur, auch für die gesperrte Belohnung Popcorn-Dutt; Dreadlocks passen zu keiner Struktur
+update cosmetics set updated_at = now(), hair_length = t.length, hair_texture = t.texture, hair_shape = t.shape
 from (values
         ('hair_crew_cut', 'SHORT', 'STRAIGHT', 'OPEN'),
         ('hair_curls_tight', 'SHORT', 'CURLY', 'OPEN'),
@@ -66,7 +66,8 @@ from (values
         ('hair_curls_long', 'LONG', 'CURLY', 'OPEN'),
         ('hair_pigtails', 'LONG', 'STRAIGHT', 'UPDO'),
         ('hair_straight', 'LONG', 'STRAIGHT', 'OPEN'),
-        ('hair_wavy', 'LONG', 'WAVY', 'OPEN')
+        ('hair_wavy', 'LONG', 'WAVY', 'OPEN'),
+        ('hair_popcorn_bun', 'MEDIUM', 'STRAIGHT', 'UPDO')
     ) as t (key, length, texture, shape)
 where cosmetics.key = t.key;
 
@@ -111,8 +112,10 @@ insert into cosmetics (key, category, rarity, unlock_type, name_de, name_en, sor
     ('shoes_canvas_black', 'SHOES', 'COMMON', 'STARTER', 'Schwarze Canvas-Sneaker', 'Black canvas sneakers',
      65);
 
-update cosmetics set enabled = true, sort_order = 82, name_en = 'Brown leather shoes' where key = 'shoes_loafer_brown';
-update cosmetics set enabled = true, sort_order = 84, name_en = 'Black leather shoes' where key = 'shoes_loafer_black';
+update cosmetics set updated_at = now(), enabled = true, sort_order = 82, name_en = 'Brown leather shoes'
+where key = 'shoes_loafer_brown';
+update cosmetics set updated_at = now(), enabled = true, sort_order = 84, name_en = 'Black leather shoes'
+where key = 'shoes_loafer_black';
 
 -- Die Laufschuhe entfallen auf Wunsch des Teams. Wer sie trägt, bekommt die weißen Sneaker; die Verwaltung
 -- kann sie wieder einschalten.
@@ -120,5 +123,5 @@ update avatars set parts = parts || jsonb_build_object('SHOES', 'shoes_trainer_w
 where parts ->> 'SHOES' in ('shoes_runner_blue', 'shoes_runner_green', 'shoes_runner_black');
 update avatar_looks set parts = parts || jsonb_build_object('SHOES', 'shoes_trainer_white')
 where parts ->> 'SHOES' in ('shoes_runner_blue', 'shoes_runner_green', 'shoes_runner_black');
-update cosmetics set enabled = false, sort_order = sort_order + 200
+update cosmetics set updated_at = now(), enabled = false, sort_order = sort_order + 200
 where key in ('shoes_runner_blue', 'shoes_runner_green', 'shoes_runner_black');

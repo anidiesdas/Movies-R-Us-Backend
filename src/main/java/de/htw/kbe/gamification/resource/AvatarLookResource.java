@@ -69,11 +69,12 @@ public class AvatarLookResource {
     @POST
     @Consumes(MediaType.APPLICATION_JSON)
     @Operation(summary = "Outfit speichern",
-            description = "Haare, Kleidung, Schuhe und Zubehör mit Haarfarbe; Frisur und Kleidung sind Pflicht. Nur "
-                    + "freigeschaltete Teile. Angezogen wird im Frontend und mit PUT /api/me/avatar gespeichert.")
+            description = "Haare, Kleidung, Schuhe und Zubehör mit Haarfarbe; nur die Kleidung ist Pflicht (ohne "
+                    + "Frisur eine Glatze). Nur freigeschaltete Teile. Angezogen wird im Frontend und mit "
+                    + "PUT /api/me/avatar gespeichert.")
     @APIResponse(responseCode = "201", description = "Gespeichert",
             content = @Content(schema = @Schema(implementation = AvatarLookResponse.class)))
-    @APIResponse(responseCode = "400", description = "Fremde Kategorie, Frisur oder Kleidung fehlt, Teil gesperrt")
+    @APIResponse(responseCode = "400", description = "Fremde Kategorie, Kleidung fehlt, Teil gesperrt")
     @APIResponse(responseCode = "409", description = "Höchstzahl gespeicherter Outfits erreicht")
     public Response create(@Valid @NotNull AvatarLookRequest request) {
         AvatarLookResponse look = looks.create(currentUser.id(), request);

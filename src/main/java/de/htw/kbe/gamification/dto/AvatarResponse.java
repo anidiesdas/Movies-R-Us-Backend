@@ -8,10 +8,10 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
  * Eigener Avatar.
  *
  * @param parts     Schlüssel des Cosmetics je Kategorie
- * @param skinTone  Hautfarbe für Körper und Nase
+ * @param skinTone  Hautfarbe für Körper, Nase und Hände
  * @param hairColor Haarfarbe für Frisur und Augenbrauen
  * @param eyeColor  Augenfarbe für die Iris der Augen
- * @param face      Höhe, Abstand und Größe von Augen, Nase und Mund, immer vollständig
+ * @param face      Höhe, Abstand und Größe von Augen, Augenbrauen, Nase, Mund und Brille, immer vollständig
  * @param updatedAt zuletzt geändert
  * @param xpAwarded Erfahrungspunkte, die dieses Speichern gebracht hat; nur beim ersten Avatar mehr als 0
  */

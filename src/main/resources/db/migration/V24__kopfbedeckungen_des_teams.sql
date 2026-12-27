@@ -10,4 +10,4 @@ insert into cosmetics (key, category, rarity, unlock_type, name_de, name_en, sor
 update cosmetics set sort_order = 20, updated_at = now() where key = 'headwear_beanie';
 
 -- Die Basecap sitzt etwas höher, damit der Schirm über den Augenbrauen endet.
-update cosmetics set placement_height = 25 where key = 'headwear_cap';
+update cosmetics set placement_height = 25, updated_at = now() where key = 'headwear_cap';

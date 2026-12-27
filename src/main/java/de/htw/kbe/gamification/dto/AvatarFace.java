@@ -12,8 +12,8 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
  * @param eyeHeight   Höhe der Augen
  * @param eyeSpacing  Abstand der Augen
  * @param eyeSize     Größe der Augen
- * @param browHeight  Höhe der Augenbrauen, zusätzlich zur Höhe der Augen
- * @param browSpacing Abstand der Augenbrauen, zusätzlich zum Abstand der Augen
+ * @param browHeight  Höhe der Augenbrauen, unabhängig von der Höhe der Augen
+ * @param browSpacing Abstand der Augenbrauen, unabhängig vom Abstand der Augen
  * @param browSize    Größe der Augenbrauen
  * @param noseHeight  Höhe der Nase
  * @param noseSize    Größe der Nase

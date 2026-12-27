@@ -6,7 +6,9 @@ create table avatar_looks (
     user_id    bigint      not null references users (id) on delete cascade,
     name       text        not null check (char_length(name) between 1 and 30),
     parts      jsonb       not null,
-    hair_color text        not null,
+    hair_color text        not null
+        check (hair_color in ('BLACK', 'DARK_BROWN', 'CHESTNUT', 'LIGHT_BROWN', 'BLOND', 'GINGER', 'PINK', 'TEAL',
+                              'SILVER')),
     created_at timestamptz not null default now()
 );
 

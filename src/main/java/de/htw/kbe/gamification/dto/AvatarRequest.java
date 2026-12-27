@@ -12,10 +12,11 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
  *
  * @param parts     Schlüssel des Cosmetics je Kategorie; Pflicht sind nur die Kategorien mit
  *                  {@link CosmeticCategory#required()}
- * @param skinTone  Hautfarbe, mit der die App Körper und Nase färbt
+ * @param skinTone  Hautfarbe, mit der die App Körper, Nase und Hände färbt
  * @param hairColor Haarfarbe, mit der die App Frisur und Augenbrauen färbt
  * @param eyeColor  Augenfarbe, mit der die App die Iris der Augen färbt
- * @param face      Höhe, Abstand und Größe von Augen, Nase und Mund; ohne Angabe alles auf Stufe 2
+ * @param face      Höhe, Abstand und Größe von Augen, Augenbrauen, Nase, Mund und Brille; ohne Angabe alles auf
+ *                  Stufe 2
  */
 @Schema(description = "Avatar zusammenstellen", example = """
         {"parts": {"BACKGROUND": "background_cinema", "BODY": "body_base", "FACE": "eyes_annoyed",

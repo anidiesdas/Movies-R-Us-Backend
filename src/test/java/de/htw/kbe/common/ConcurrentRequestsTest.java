@@ -34,6 +34,8 @@ class ConcurrentRequestsTest {
     private static final String ID = "id";
     private static final String ENTRIES = "/api/me/entries";
     private static final List<String> KEYS = List.of("FIRST_MOVIE", "MOVIES_10", "MARATHON", "FIRST_RATING");
+    private static final String LOOKS = "/api/me/avatar/looks";
+    private static final int MAX_LOOKS = 20;
 
     @Inject
     MovieRepository movies;
@@ -98,6 +100,26 @@ class ConcurrentRequestsTest {
 
         assertEquals(Collections.nCopies(REQUESTS, 204), status);
         assertEquals(0, QuarkusTransaction.requiringNew().call(() -> groups.count(ID, (long) groupId)));
+    }
+
+    @Test
+    void saveLook_atOnceWithOneSlotLeft_storesExactlyTheMaximum() throws InterruptedException {
+        String token = TestAccounts.accessToken();
+        for (int i = 1; i < MAX_LOOKS; i++) {
+            as(token).body(look("Outfit " + i)).when().post(LOOKS).then().statusCode(201);
+        }
+
+        List<Integer> status = parallel(i -> as(token).body(look("Gleichzeitig " + i)).when().post(LOOKS)
+                .statusCode());
+
+        assertEquals(1, Collections.frequency(status, 201));
+        assertEquals(REQUESTS - 1, Collections.frequency(status, 409));
+        assertEquals(MAX_LOOKS, as(token).when().get(LOOKS).then().statusCode(200).extract().<List<?>>path("")
+                .size());
+    }
+
+    private static Map<String, Object> look(String name) {
+        return Map.of("name", name, "parts", Map.of("OUTFIT", "outfit_dress_red"), "hairColor", "CHESTNUT");
     }
 
     private static RequestSpecification as(String token) {

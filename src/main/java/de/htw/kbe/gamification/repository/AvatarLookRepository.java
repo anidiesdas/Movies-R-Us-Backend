@@ -14,6 +14,8 @@ import java.util.Optional;
 public class AvatarLookRepository implements PanacheRepository<AvatarLook> {
 
     private static final String USER = "userId";
+    /** Namensraum der Sperren für {@code pg_advisory_xact_lock}, damit sie nicht mit anderen kollidieren. */
+    private static final int LOCK_NAMESPACE = 0x4C4F4F4B;
 
     /**
      * Outfits einer Person, neueste zuerst.
@@ -23,6 +25,23 @@ public class AvatarLookRepository implements PanacheRepository<AvatarLook> {
      */
     public List<AvatarLook> listByUser(long userId) {
         return find(USER, Sort.descending("createdAt").and("id", Sort.Direction.Descending), userId).list();
+    }
+
+    /**
+     * Sperrt die Outfits einer Person bis zum Ende der Transaktion. So laufen gleichzeitige Anfragen derselben
+     * Person nacheinander, und die Höchstzahl lässt sich nicht durch zwei Anfragen im selben Moment überschreiten.
+     * IDs über dem Bereich von {@code integer} teilen sich eine Sperre mit einer anderen Person; das macht nur
+     * langsamer, nie falsch.
+     *
+     * @param userId Person
+     */
+    public void lockForUser(long userId) {
+        getEntityManager()
+                .createNativeQuery("select 1 from (select pg_advisory_xact_lock(:namespace,"
+                        + " cast(mod(:userId, 2147483647) as integer))) as locked")
+                .setParameter("namespace", LOCK_NAMESPACE)
+                .setParameter(USER, userId)
+                .getSingleResult();
     }
 
     /**

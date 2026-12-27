@@ -1,6 +1,5 @@
 -- Outfits und Schuhe des Design-Teams. Die Schuhe liegen jetzt über der Kleidung.
 
-
 -- Outfits des Design-Teams im Urban-Stil: Ober- und Unterteil sind ein Teil, Schuhe wählt man getrennt. Jede Farbe
 -- ist ein eigenes Teil (das Frontend zeigt sie als eine Kachel mit Farbkreisen), damit sich später auch einzelne
 -- Farben freischalten lassen. Vorerst sind alle Farben von Anfang an frei.
@@ -22,8 +21,8 @@ insert into cosmetics (key, category, rarity, unlock_type, name_de, name_en, sor
     ('outfit_suit_black', 'OUTFIT', 'COMMON', 'STARTER', 'Schwarzer Anzug', 'Black suit', 150),
     ('outfit_bee', 'OUTFIT', 'COMMON', 'STARTER', 'Bienenkostüm', 'Bee costume', 160);
 
--- Der schwarze Pulli mit Jeans in vier Farben bleibt, in der Reihenfolge Blau, Hellblau, Grau, Schwarz
-update cosmetics c set sort_order = s.sort_order, name_de = s.name_de, name_en = s.name_en
+-- Der schwarze Pulli mit Jeans in vier Farben bleibt, in der Reihenfolge Blau, Hellblau, Grau, Schwarz.
+update cosmetics c set updated_at = now(), sort_order = s.sort_order, name_de = s.name_de, name_en = s.name_en
 from (values
     ('outfit_sweater_blue_jeans', 90, 'Pulli & blaue Jeans', 'Jumper & blue jeans'),
     ('outfit_sweater_light_blue_jeans', 100, 'Pulli & hellblaue Jeans', 'Jumper & light blue jeans'),
@@ -40,8 +39,10 @@ update avatars set parts = parts || jsonb_build_object('OUTFIT', case parts ->> 
     end)
 where parts ->> 'OUTFIT' in ('outfit_tshirt', 'outfit_hoodie', 'outfit_cardigan', 'outfit_usher');
 
-update cosmetics set enabled = false where key in ('outfit_tshirt', 'outfit_hoodie', 'outfit_cardigan', 'outfit_usher');
-update cosmetics set sort_order = sort_order + 200 where category = 'OUTFIT' and unlock_type = 'MILESTONE';
+update cosmetics set updated_at = now(), enabled = false
+where key in ('outfit_tshirt', 'outfit_hoodie', 'outfit_cardigan', 'outfit_usher');
+update cosmetics set updated_at = now(), sort_order = sort_order + 200
+where category = 'OUTFIT' and unlock_type = 'MILESTONE';
 
 -- Schuhe des Design-Teams im Urban-Stil, wie die Outfits ein Teil je Farbe und vorerst alle von Anfang an frei. Die
 -- Plüschschuhe gehören zum Bienenkostüm und haben nur eine Farbe.
@@ -75,6 +76,6 @@ update avatars set parts = parts || jsonb_build_object('SHOES', case parts ->> '
 where parts ->> 'SHOES' in ('shoes_sneaker_black', 'shoes_sneaker_green', 'shoes_red_sneaker', 'shoes_loafer_black',
     'shoes_loafer_brown');
 
-update cosmetics set enabled = false, sort_order = sort_order + 200
+update cosmetics set updated_at = now(), enabled = false, sort_order = sort_order + 200
 where key in ('shoes_sneaker_black', 'shoes_sneaker_green', 'shoes_red_sneaker', 'shoes_loafer_black',
     'shoes_loafer_brown');

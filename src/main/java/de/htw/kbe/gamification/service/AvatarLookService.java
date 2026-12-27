@@ -21,7 +21,8 @@ import org.jboss.logging.Logger;
  *
  * <p>Anziehen ist Sache des Frontends: Es übernimmt die Teile in den Entwurf des Avatars, gespeichert wird wie
  * immer mit {@code PUT /api/me/avatar}. Deshalb gelten beim Speichern eines Outfits dieselben Regeln wie beim
- * Avatar: nur freigeschaltete Teile, keine Haare hinten zu kurzen Frisuren.
+ * Avatar: nur freigeschaltete Teile, keine Haare hinten zu kurzen Frisuren. Gleichzeitige Anfragen derselben
+ * Person laufen nacheinander, damit die Höchstzahl auch bei doppelten Klicks gilt.
  */
 @ApplicationScoped
 public class AvatarLookService {
@@ -80,6 +81,7 @@ public class AvatarLookService {
             throw new InvalidInputException(MISSING);
         }
         int max = config.avatar().maxLooks();
+        looks.lockForUser(userId);
         if (looks.countByUser(userId) >= max) {
             throw new ConflictException(TOO_MANY.formatted(max));
         }

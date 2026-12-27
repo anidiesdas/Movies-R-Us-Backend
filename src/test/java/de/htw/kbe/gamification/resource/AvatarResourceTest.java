@@ -300,8 +300,8 @@ class AvatarResourceTest {
     void cosmetics_hairstylesHaveTraitsForFilters() {
         given().auth().oauth2(token).when().get(COSMETICS)
                 .then().statusCode(200)
-                .body("findAll { it.category == 'HAIR_FRONT' && it.unlockType == 'STARTER' && it.hair == null }",
-                        hasSize(0))
+                .body("findAll { it.category == 'HAIR_FRONT' && it.hair == null }", hasSize(0))
+                .body("find { it.key == '" + POPCORN_BUN + "' }.hair.shape", equalTo("UPDO"))
                 .body("find { it.key == 'hair_crew_cut' }.hair.length", equalTo("SHORT"))
                 .body("find { it.key == 'hair_wavy' }.hair.texture", equalTo("WAVY"))
                 .body("find { it.key == 'hair_pigtails' }.hair.shape", equalTo("UPDO"))

@@ -15,7 +15,7 @@ insert into cosmetics (key, category, rarity, unlock_type, name_de, name_en, sor
     ('mouth_dimple', 'MOUTH', 'COMMON', 'STARTER', 'Grübchen', 'Dimple', 70),
     ('mouth_grimace', 'MOUTH', 'COMMON', 'STARTER', 'Grimasse', 'Grimace', 90);
 
-update cosmetics set sort_order = case key
+update cosmetics set updated_at = now(), sort_order = case key
         when 'mouth_smile' then 10
         when 'mouth_smirk' then 30
         when 'mouth_neutral' then 40
@@ -67,5 +67,5 @@ alter table cosmetics
     add column placement_size smallint not null default 100 check (placement_size between 40 and 200),
     add column placement_spacing smallint not null default 0 check (placement_spacing between -60 and 60);
 
-update cosmetics set placement_height = 8 where key = 'eyes_happy';
-update cosmetics set placement_size = 80 where category = 'NOSE';
+update cosmetics set updated_at = now(), placement_height = 8 where key = 'eyes_happy';
+update cosmetics set updated_at = now(), placement_size = 80 where category = 'NOSE';

@@ -50,6 +50,29 @@ class AvatarLookResourceTest {
     }
 
     @Test
+    void create_withoutToken_returnsUnauthorized() {
+        Map<String, Object> body = Map.of(NAME, CINEMA_NIGHT, PARTS, look(), HAIR_COLOR, CHESTNUT);
+
+        given().contentType(ContentType.JSON).body(body).when().post(LOOKS).then().statusCode(401);
+    }
+
+    @Test
+    void delete_withoutToken_returnsUnauthorized() {
+        int id = post(CINEMA_NIGHT, look()).statusCode(201).extract().path(ID);
+
+        given().when().delete(LOOKS + "/" + id).then().statusCode(401);
+
+        given().auth().oauth2(token).when().get(LOOKS).then().statusCode(200).body("", hasSize(1));
+    }
+
+    @Test
+    void create_nameWithThirtyCharacters_isAllowed() {
+        String name = "x".repeat(30);
+
+        post(name, look()).statusCode(201).body(NAME, equalTo(name));
+    }
+
+    @Test
     void create_savesLookAndListsNewestFirst() {
         post("  " + CINEMA_NIGHT + "  ", look()).statusCode(201)
                 .header("Location", containsString(LOOKS + "/"))
@@ -135,8 +158,7 @@ class AvatarLookResourceTest {
         given().auth().oauth2(other).when().delete(LOOKS + "/" + id).then().statusCode(404)
                 .body(MESSAGE, equalTo("Dieses Outfit gibt es nicht."));
         given().auth().oauth2(token).when().delete(LOOKS + "/" + id).then().statusCode(204);
-        given().auth().oauth2(token).when().get(LOOKS).then().statusCode(200).body("", hasSize(0))
-                .body("[0]", nullValue());
+        given().auth().oauth2(token).when().get(LOOKS).then().statusCode(200).body("", hasSize(0));
     }
 
     private static Map<String, String> look() {
