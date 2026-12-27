@@ -14,6 +14,11 @@ Neue Fragen kommen unten dazu. Beantwortete Fragen wandern mit Antwort und Datum
 - **Vorläufig entschieden:** Das Spotlight wechselt alle 7 Sekunden. Es gibt einen sichtbaren Knopf zum Anhalten. Bei Fokus, Hover und „weniger Bewegung“ steht es still (WCAG 2.2.2).
 - **Alternative:** Es wechselt nur von Hand.
 
+### 29. Swipe hoch und runter
+
+- **Vorläufig entschieden:** hoch (auf die Watchlist) `+0,5` wie die Watchlist, runter (kein Interesse) `−0,3` wie bisher.
+- **Zu klären:** ob das so passt.
+
 ## Geklärt
 
 | # | Frage | Antwort | Datum |
@@ -42,4 +47,4 @@ Neue Fragen kommen unten dazu. Beantwortete Fragen wandern mit Antwort und Datum
 | 24 | Passwörter über 72 Byte | `400` mit „Das Passwort ist zu lang.“ | 27.12.2026 |
 | 26 | Gedrückter Knopf im dunklen Design | ok: heller. | 27.12.2026 |
 | 27 | Ansage beim Seitenwechsel | ok: „<Titel> – Seite geöffnet“. | 27.12.2026 |
-| 17, 25, 28 | Gewichte im Geschmacksprofil | Merkmale starten bei 0 (neutral). Bewertung ab 8 `+3`, 6–7,5 `+1`, 4,5–5,5 `0`, 2,5–4 `−1`, bis 2 `−3`; gesehen ohne Bewertung `+0,3`; Watchlist `+0,5`, fällt weg, wenn der Film die Watchlist verlässt; abgebrochen `−2`; je erneutes Sehen `+0,75` ohne Obergrenze. Die Gewichte zählen relativ zueinander. | 27.12.2026 |
+| 17, 25, 28 | Gewichte im Geschmacksprofil | Merkmale starten bei 0 (neutral). Jeder gesehene Film `+1`, dazu die Bewertung ab 8 `+3`, 6–7,5 `+1`, 4,5–5,5 `0`, 2,5–4 `−1`, bis 2 `−3`; Watchlist `+0,5`, fällt weg, wenn der Film die Watchlist verlässt; abgebrochen `−2`; je erneutes Sehen `+0,75` ohne Obergrenze. Swipe rechts `+1`, links `−1`, nur bis der Film mit Bewertung in der Liste steht. Die Gewichte zählen relativ zueinander. | 27.12.2026 |
