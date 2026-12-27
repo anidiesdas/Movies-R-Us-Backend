@@ -42,6 +42,8 @@ class AvatarResourceTest {
     private static final String NOSE_SIZE = "noseSize";
     private static final String MOUTH_HEIGHT = "mouthHeight";
     private static final String MOUTH_SIZE = "mouthSize";
+    private static final String GLASSES_HEIGHT = "glassesHeight";
+    private static final String GLASSES_SIZE = "glassesSize";
     private static final String FRAME = "FRAME";
     private static final String MESSAGE = "message";
     private static final String XP_AWARDED = "xpAwarded";
@@ -65,6 +67,9 @@ class AvatarResourceTest {
     private static final String EYEBROWS = "EYEBROWS";
     private static final String SOFT_BROWS = "brows_soft";
     private static final String BODY = "body_base";
+    private static final String ROUND_GLASSES = "glasses_round";
+    private static final String AVIATOR = "glasses_aviator";
+    private static final String CINEMA = "background_cinema";
 
     private String token;
 
@@ -122,7 +127,24 @@ class AvatarResourceTest {
                 .body(face(NOSE_HEIGHT), equalTo(2))
                 .body(face(NOSE_SIZE), equalTo(2))
                 .body(face(MOUTH_HEIGHT), equalTo(2))
-                .body(face(MOUTH_SIZE), equalTo(2));
+                .body(face(MOUTH_SIZE), equalTo(2))
+                .body(face(GLASSES_HEIGHT), equalTo(2))
+                .body(face(GLASSES_SIZE), equalTo(2));
+    }
+
+    @Test
+    void put_glassesSteps_areSavedWithTheGlasses() {
+        Map<String, String> parts = starterParts();
+        parts.put("FACE_ACCESSORY", AVIATOR);
+        Map<String, Object> body = Map.of(PARTS, parts, SKIN_TONE, SKIN_4, HAIR_COLOR, TEAL, EYE_COLOR, LIGHT_BLUE,
+                FACE, Map.of(GLASSES_HEIGHT, 1, GLASSES_SIZE, 3));
+        as(token).contentType(ContentType.JSON).body(body).when().put(AVATAR).then().statusCode(200);
+
+        as(token).when().get(AVATAR).then().statusCode(200)
+                .body(PARTS + ".FACE_ACCESSORY", equalTo(AVIATOR))
+                .body(face(GLASSES_HEIGHT), equalTo(1))
+                .body(face(GLASSES_SIZE), equalTo(3))
+                .body(face(NOSE_SIZE), equalTo(2));
     }
 
     @Test
@@ -149,6 +171,7 @@ class AvatarResourceTest {
         putWithFace(Map.of(EYE_HEIGHT, 4)).statusCode(400);
         putWithFace(Map.of(MOUTH_SIZE, 0)).statusCode(400);
         putWithFace(Map.of(NOSE_HEIGHT, 4)).statusCode(400);
+        putWithFace(Map.of(GLASSES_SIZE, 0)).statusCode(400);
         assertEquals(0, xp());
     }
 
@@ -173,11 +196,11 @@ class AvatarResourceTest {
     void put_optionalStarterLayers_savesEveryLayer() {
         Map<String, String> parts = starterParts();
         parts.put(HAIR, MEDIUM);
-        parts.put("FACE_ACCESSORY", "glasses_round");
+        parts.put("FACE_ACCESSORY", ROUND_GLASSES);
 
         put(parts).statusCode(200)
                 .body(PARTS + "." + HAIR, equalTo(MEDIUM))
-                .body(PARTS + ".FACE_ACCESSORY", equalTo("glasses_round"));
+                .body(PARTS + ".FACE_ACCESSORY", equalTo(ROUND_GLASSES));
     }
 
     @Test
@@ -213,7 +236,7 @@ class AvatarResourceTest {
                         hasSize(0))
                 .body("findAll { it.key.startsWith('background_studio_') }", hasSize(0))
                 .body("find { it.key == 'hair_curly' }", nullValue())
-                .body("findAll { it.category == 'BACKGROUND' }[0].key", equalTo("background_cinema"));
+                .body("findAll { it.category == 'BACKGROUND' }[0].key", equalTo(CINEMA));
     }
 
     @Test
@@ -258,17 +281,61 @@ class AvatarResourceTest {
     }
 
     @Test
-    void cosmetics_fifteenHairstylesInOrderOfTheDesignTeam() {
+    void cosmetics_twentyHairstylesSortedByLength() {
         given().auth().oauth2(token).when().get(COSMETICS)
                 .then().statusCode(200)
                 .body("findAll { it.category == 'HAIR_FRONT' && it.unlockType == 'STARTER' }.key", equalTo(List.of(
-                        SHAGGY, "hair_bob", "hair_afro", MEDIUM, "hair_locs", "hair_pigtails", "hair_wavy",
-                        QUIFF, BUN, "hair_layered", "hair_shoulder", "hair_straight", CURLS_SHORT,
-                        "hair_curls_medium", "hair_curls_long")))
-                .body("findAll { it.category == 'HAIR_FRONT' && it.blocksHairBack }.key",
-                        equalTo(List.of(SHAGGY, QUIFF, BUN, CURLS_SHORT)))
+                        "hair_crew_cut", "hair_curls_tight", "hair_swept_up", "hair_pompadour", QUIFF, "hair_messy",
+                        SHAGGY, CURLS_SHORT, BUN, "hair_afro", "hair_bob", "hair_shoulder", "hair_curls_medium", MEDIUM,
+                        "hair_layered", "hair_locs", "hair_curls_long", "hair_pigtails", "hair_straight",
+                        "hair_wavy")))
+                .body("findAll { it.category == 'HAIR_FRONT' && it.blocksHairBack }.key", equalTo(List.of(
+                        "hair_crew_cut", "hair_curls_tight", "hair_swept_up", "hair_pompadour", QUIFF, "hair_messy",
+                        SHAGGY, CURLS_SHORT, BUN)))
                 .body("find { it.key == 'hair_swept' }", nullValue())
                 .body("findAll { it.category == 'HAIR_BACK' }", hasSize(0));
+    }
+
+    @Test
+    void cosmetics_hairstylesHaveTraitsForFilters() {
+        given().auth().oauth2(token).when().get(COSMETICS)
+                .then().statusCode(200)
+                .body("findAll { it.category == 'HAIR_FRONT' && it.unlockType == 'STARTER' && it.hair == null }",
+                        hasSize(0))
+                .body("find { it.key == 'hair_crew_cut' }.hair.length", equalTo("SHORT"))
+                .body("find { it.key == 'hair_wavy' }.hair.texture", equalTo("WAVY"))
+                .body("find { it.key == 'hair_pigtails' }.hair.shape", equalTo("UPDO"))
+                .body("find { it.key == 'hair_locs' }.hair.texture", nullValue())
+                .body("findAll { it.category != 'HAIR_FRONT' && it.hair != null }", hasSize(0));
+    }
+
+    @Test
+    void cosmetics_glassesFromTheDesignTeamAreStarterParts() {
+        given().auth().oauth2(token).when().get(COSMETICS)
+                .then().statusCode(200)
+                .body("findAll { it.category == 'FACE_ACCESSORY' && it.unlockType == 'STARTER' }.key", equalTo(List.of(
+                        ROUND_GLASSES, "glasses_wayfarer", "glasses_clear_square", "glasses_octagon",
+                        "glasses_half_rim", "glasses_round_shades", AVIATOR, "glasses_cat_eye", "glasses_visor")))
+                .body("findAll { it.category == 'FACE_ACCESSORY' && it.unlockType == 'STARTER' && !it.unlocked }",
+                        hasSize(0));
+    }
+
+    @Test
+    void cosmetics_handItemsFromTheDesignTeamAreStarterParts() {
+        given().auth().oauth2(token).when().get(COSMETICS)
+                .then().statusCode(200)
+                .body("findAll { it.category == 'HAND_ITEM' && it.unlockType == 'STARTER' }.key", equalTo(List.of(
+                        "hand_phone", "hand_boombox", "hand_bubble_tea", "hand_skateboard", "hand_spray_can")));
+    }
+
+    @Test
+    void cosmetics_newBackgroundsFromTheDesignTeam() {
+        given().auth().oauth2(token).when().get(COSMETICS)
+                .then().statusCode(200)
+                .body("findAll { it.category == 'BACKGROUND' && it.unlockType == 'STARTER' }.key", equalTo(List.of(
+                        CINEMA, "background_night_sky", "background_grid_studio",
+                        "background_pastel_stage", "background_graffiti", "background_desert_suns",
+                        "background_server_room", "background_town_square_storm")));
     }
 
     @Test
@@ -304,12 +371,14 @@ class AvatarResourceTest {
         given().auth().oauth2(token).when().get(COSMETICS)
                 .then().statusCode(200)
                 .body("findAll { it.category == 'SHOES' }.key", equalTo(List.of(
-                        "shoes_runner_blue", "shoes_runner_green", "shoes_runner_black", "shoes_high_top_red",
-                        "shoes_high_top_navy", "shoes_high_top_green", "shoes_boot_wheat", "shoes_boot_black",
-                        "shoes_slip_on_checker_black", "shoes_slip_on_checker_pink", "shoes_slip_on_black",
+                        "shoes_trainer_white", "shoes_high_top_red", "shoes_high_top_navy", "shoes_high_top_green",
+                        "shoes_canvas_black", "shoes_boot_wheat", "shoes_boot_black", "shoes_loafer_brown",
+                        "shoes_loafer_black", "shoes_slip_on_checker_black", "shoes_slip_on_checker_pink",
+                        "shoes_slip_on_black",
                         "shoes_slip_on_white", "shoes_fluffy")))
                 .body("findAll { it.category == 'SHOES' }.unlocked", everyItem(equalTo(true)))
-                .body("find { it.key == 'shoes_red_sneaker' }", nullValue());
+                .body("find { it.key == 'shoes_red_sneaker' }", nullValue())
+                .body("find { it.key == 'shoes_runner_blue' }", nullValue());
     }
 
     @Test
@@ -388,11 +457,11 @@ class AvatarResourceTest {
     @Test
     void cosmetics_newAccount_showsStarterSetUnlockedAndRewardsLocked() {
         List<Map<String, Object>> list = as(token).when().get(COSMETICS)
-                .then().statusCode(200).body("$", hasSize(107))
+                .then().statusCode(200).body("$", hasSize(132))
                 .extract().path("$");
 
         long unlocked = list.stream().filter(cosmetic -> Boolean.TRUE.equals(cosmetic.get("unlocked"))).count();
-        assertEquals(84, unlocked);
+        assertEquals(109, unlocked);
     }
 
     @Test
@@ -418,7 +487,7 @@ class AvatarResourceTest {
 
     private Map<String, String> starterParts() {
         Map<String, String> parts = new HashMap<>();
-        parts.put("BACKGROUND", "background_cinema");
+        parts.put("BACKGROUND", CINEMA);
         parts.put("BODY", BODY);
         parts.put("FACE", "eyes_wide");
         parts.put("MOUTH", "mouth_smile");

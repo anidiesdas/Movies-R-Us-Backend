@@ -35,10 +35,10 @@ public record CosmeticPlacement(
     public static final int MAX_SIZE = 200;
     /** Wie gezeichnet. */
     public static final CosmeticPlacement AS_DRAWN = new CosmeticPlacement(0, 100, 0);
-    /** Ebenen, die sich feinjustieren lassen: das Gesicht mit Reglern, Haare und Kopfbedeckungen ohne. */
+    /** Ebenen, die sich feinjustieren lassen: Gesicht und Brille mit Reglern, Haare und Kopfbedeckungen ohne. */
     public static final Set<CosmeticCategory> ADJUSTABLE = Set.of(CosmeticCategory.FACE, CosmeticCategory.EYEBROWS,
-            CosmeticCategory.NOSE, CosmeticCategory.MOUTH, CosmeticCategory.HAIR_FRONT, CosmeticCategory.HAIR_BACK,
-            CosmeticCategory.HEADWEAR);
+            CosmeticCategory.NOSE, CosmeticCategory.MOUTH, CosmeticCategory.FACE_ACCESSORY,
+            CosmeticCategory.HAIR_FRONT, CosmeticCategory.HAIR_BACK, CosmeticCategory.HEADWEAR);
     /** Ebenen in zwei Hälften, nur bei ihnen zählt der Abstand. */
     public static final Set<CosmeticCategory> WITH_SPACING = Set.of(CosmeticCategory.FACE,
             CosmeticCategory.EYEBROWS);
