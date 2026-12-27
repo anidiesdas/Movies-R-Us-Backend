@@ -152,8 +152,8 @@ Die Datenbank im Dev-Modus lässt sich in der Dev UI unter `http://localhost:808
 | `avatars.hair_color` | `LIGHT_BROWN` kommt als neunte Haarfarbe in den `check` | – |
 | `cosmetics` (Münder) | vier neue Münder `mouth_wide`, `mouth_wavy`, `mouth_dimple`, `mouth_grimace`; alle zehn in der Reihenfolge des Teams, `sort_order` 10 bis 100 | `mouth_tongue` und `mouth_cat` werden gelöscht; Avatare damit bekommen `mouth_laugh` bzw. `mouth_smile` |
 | `cosmetics` (Augenbrauen) | neue Ebene `EYEBROWS` im `check` von `category`; zehn Brauen `brows_block` bis `brows_bushy`, `sort_order` 10 bis 100 | freiwillig; die App färbt sie mit der Haarfarbe |
-| `avatars` (Augenbrauen) | neue Spalten `brow_height`, `brow_spacing`, `brow_size` (je 1–3, Standard 2) | Höhe und Abstand kommen zu denen der Augen dazu |
-| `cosmetics` (Feinjustierung) | neue Spalten `placement_height` (−60 bis 60, positiv höher), `placement_size` (40 bis 200 %) und `placement_spacing` (−60 bis 60) für Stufe 2 der Regler; `eyes_happy` Höhe 8, alle Nasen Größe 80 | zählt bei Augen, Augenbrauen, Nase, Mund, Haaren und Kopfbedeckungen (ab V24); Abstand nur bei Augen und Augenbrauen |
+| `avatars` (Augenbrauen) | neue Spalten `brow_height`, `brow_spacing`, `brow_size` (je 1–3, Standard 2) | unabhängig von Höhe und Abstand der Augen; gerechnet wird im Frontend |
+| `cosmetics` (Feinjustierung) | neue Spalten `placement_height` (−60 bis 60, positiv höher), `placement_size` (40 bis 200 %) und `placement_spacing` (−60 bis 60) für Stufe 2 der Regler; `eyes_happy` Höhe 8, alle Nasen Größe 80 | zählt bei Augen, Augenbrauen, Nase, Mund, Haaren, Kopfbedeckungen (ab V24) und Brillen (ab V28); Abstand nur bei Augen und Augenbrauen |
 
 ### V23 – Frisuren des Teams
 
@@ -178,7 +178,7 @@ Die Datenbank im Dev-Modus lässt sich in der Dev UI unter `http://localhost:808
 
 | Tabelle | Inhalt | Wichtige Regeln |
 |---|---|---|
-| `avatar_looks` | Outfits je Person: `name` (1–30 Zeichen), `parts` (JSON: Haare, Kleidung, Schuhe, Zubehör), `hair_color` | höchstens 20 je Person (`moviesrus.avatar.max-looks`, geprüft im Service); `on delete cascade` mit dem Konto |
+| `avatar_looks` | Outfits je Person: `name` (1–30 Zeichen), `parts` (JSON: Haare, Kleidung, Schuhe, Zubehör), `hair_color` (die neun Haarfarben, per `check`) | höchstens 20 je Person (`moviesrus.avatar.max-looks`, geprüft im Service unter einer Sperre je Person); `on delete cascade` mit dem Konto |
 
 ### V27 – Glatze, ohne Haare hinten
 
@@ -190,7 +190,7 @@ Die Datenbank im Dev-Modus lässt sich in der Dev UI unter `http://localhost:808
 
 | Tabelle | Inhalt | Wichtige Regeln |
 |---|---|---|
-| `cosmetics` (Frisurmerkmale) | neue Spalten `hair_length` (`SHORT`, `MEDIUM`, `LONG`), `hair_texture` (`STRAIGHT`, `WAVY`, `CURLY`) und `hair_shape` (`OPEN`, `UPDO`) | nur bei `HAIR_FRONT`; dort Länge und Form Pflicht, Struktur darf fehlen (Dreadlocks) |
+| `cosmetics` (Frisurmerkmale) | neue Spalten `hair_length` (`SHORT`, `MEDIUM`, `LONG`), `hair_texture` (`STRAIGHT`, `WAVY`, `CURLY`) und `hair_shape` (`OPEN`, `UPDO`), alle `text` mit `check`; Merkmale für alle Frisuren, auch den gesperrten Popcorn-Dutt (`MEDIUM`, `STRAIGHT`, `UPDO`) | nur bei `HAIR_FRONT`; dort Länge und Form Pflicht, Struktur darf fehlen (Dreadlocks) |
 | `cosmetics` (Frisuren) | fünf kurze Frisuren `hair_crew_cut`, `hair_curls_tight`, `hair_swept_up`, `hair_pompadour`, `hair_messy`; alle Frisuren nach Länge sortiert | die kurzen sperren die Haare hinten |
 | `avatars` (Brille) | neue Spalten `glasses_height`, `glasses_size` (je 1–3, Standard 2) | wie Nase und Mund |
 | `cosmetics` (Zubehör) | acht Brillen (`glasses_wayfarer` bis `glasses_visor`), fünf Hand-Items (`hand_phone`, `hand_boombox`, `hand_bubble_tea`, `hand_skateboard`, `hand_spray_can`), sechs Hintergründe (`background_grid_studio` bis `background_town_square_storm`), alle `STARTER` | die Hände der Hand-Items färbt die App mit der Hautfarbe |

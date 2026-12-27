@@ -228,11 +228,11 @@ src/main/resources/db/migration/
 ├── V21__abzeichen_ohne_xp.sql       xp_events: Punkte für Abzeichen entfernt                  (umgesetzt)
 ├── V22__muender_und_augenbrauen.sql zehn Münder, Augenbrauen, Hellbraun, Feinjustierung      (umgesetzt)
 ├── V23__frisuren_des_teams.sql      fünfzehn Frisuren des Design-Teams                       (umgesetzt)
-├── V24__kopfbedeckungen_des_teams.sql vier Kopfbedeckungen, vorerst gesperrt               (umgesetzt)
-├── V25__outfits_und_schuhe_des_teams.sql Outfits und Schuhe mit einem Teil je Farbe        (umgesetzt)
+├── V24__kopfbedeckungen_des_teams.sql vier Kopfbedeckungen, vorerst gesperrt                 (umgesetzt)
+├── V25__outfits_und_schuhe_des_teams.sql Outfits und Schuhe mit einem Teil je Farbe          (umgesetzt)
 ├── V26__gespeicherte_outfits.sql    avatar_looks: gespeicherte Outfits je Person             (umgesetzt)
-├── V27__glatze_ohne_haare_hinten.sql Frisur freiwillig, Haare hinten aus, Nasen kleiner     (umgesetzt)
-├── V28__neue_avatar_teile_und_frisurfilter.sql Frisurmerkmale, Brille einstellen, Frisuren,
+├── V27__glatze_ohne_haare_hinten.sql Frisur freiwillig, Haare hinten aus, Nasen kleiner      (umgesetzt)
+├── V28__neue_avatar_teile_und_frisurfilter.sql Frisurmerkmale, Brillen einstellen, Frisuren,
 │                                    Hintergründe, Brillen, Hand-Items und Schuhe             (umgesetzt)
 ├── V…__discovery.sql                swipes, taste_profiles, movie_comparisons, movie_ranks, tier_lists, trailer_signals, match_sessions
 ├── V…__gamification.sql             user_cosmetics, timeline_highlights, challenges, quiz_results
