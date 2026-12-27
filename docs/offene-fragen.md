@@ -36,6 +36,20 @@ Neue Fragen kommen unten dazu. Beantwortete Fragen wandern mit Antwort und Datum
 - **Vorläufig entschieden:** Sie bleiben als Hommage im Projekt, weil Ani die Bilder für das Studienprojekt geliefert hat.
 - **Zu klären:** Ob der Sandcrawler als Figur aus Star Wars ersetzt werden soll, bevor die App öffentlich wird.
 
+### 17. Gewichte im Geschmacksprofil ohne Vorgabe
+
+- **Frage:** Wie stark zählen Signale, für die das Team noch keinen Wert festgelegt hat?
+- **Vorläufig entschieden** (alles in `moviesrus.taste.*` und leicht änderbar):
+
+  | Signal | Wert |
+  |---|---|
+  | Gesehen ohne Bewertung | `+0,3` |
+  | Je erneutes Sehen | `+0,25`, höchstens viermal |
+  | Watchlist | `+0,5` |
+  | Abgebrochen (`DROPPED`) | `−0,5` |
+
+  Eine Bewertung zählt wie in der CLAUDE.md festgelegt `(Punkte − 5) / 5`: 5 Punkte sind neutral, 10 Punkte `+1`, 0 Punkte `−1`.
+
 ## Geklärt
 
 | # | Frage | Antwort | Datum |
