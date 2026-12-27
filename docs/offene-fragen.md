@@ -27,6 +27,15 @@ Neue Fragen kommen unten dazu. Beantwortete Fragen wandern mit Antwort und Datum
 - **Vorläufig entschieden:** Sie sind `MILESTONE` ohne Meilenstein, also gesperrt. Im Editor sind sie sichtbar, lassen sich aber nicht wählen. Verbinden kann sie das Team in der Verwaltung mit einem Meilenstein.
 - **Alternative:** vorläufig ins Starter-Set.
 
+### 16. Hintergründe mit erkennbaren Filmszenen
+
+- **Frage:** Drei Avatar-Hintergründe des Teams erinnern deutlich an bekannte Filme, zeigen aber keine Logos:
+  - Wüste mit Sandcrawler (Star Wars)
+  - Rathausplatz mit Uhrturm (Zurück in die Zukunft)
+  - Serverraum mit Code-Regen (Matrix)
+- **Vorläufig entschieden:** Sie bleiben als Hommage im Projekt, weil Ani die Bilder für das Studienprojekt geliefert hat.
+- **Zu klären:** Ob der Sandcrawler als Figur aus Star Wars ersetzt werden soll, bevor die App öffentlich wird.
+
 ## Geklärt
 
 | # | Frage | Antwort | Datum |
