@@ -4,6 +4,7 @@ import static io.restassured.RestAssured.given;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import de.htw.kbe.catalog.repository.MovieRepository;
+import de.htw.kbe.discovery.repository.TasteProfileRepository;
 import de.htw.kbe.gamification.repository.BadgeRepository;
 import de.htw.kbe.group.repository.GroupRepository;
 import de.htw.kbe.support.TestAccounts;
@@ -33,6 +34,7 @@ class ConcurrentRequestsTest {
     private static final int REQUESTS = 12;
     private static final String ID = "id";
     private static final String ENTRIES = "/api/me/entries";
+    private static final String ME = "/api/me";
     private static final List<String> KEYS = List.of("FIRST_MOVIE", "MOVIES_10", "MARATHON", "FIRST_RATING");
 
     @Inject
@@ -43,6 +45,9 @@ class ConcurrentRequestsTest {
 
     @Inject
     GroupRepository groups;
+
+    @Inject
+    TasteProfileRepository tasteProfiles;
 
     @Test
     void openMovie_byManyPeopleAtOnce_succeedsForEveryone() throws InterruptedException {
@@ -70,7 +75,7 @@ class ConcurrentRequestsTest {
     @Test
     void pinBadges_atOnce_succeedsEveryTime() throws InterruptedException {
         String token = TestAccounts.accessToken();
-        long userId = as(token).when().get("/api/me").then().statusCode(200).extract().<Integer>path(ID).longValue();
+        long userId = as(token).when().get(ME).then().statusCode(200).extract().<Integer>path(ID).longValue();
         QuarkusTransaction.requiringNew()
                 .run(() -> KEYS.forEach(key -> badges.insertIfMissing(userId, key, Instant.now())));
 
@@ -91,13 +96,26 @@ class ConcurrentRequestsTest {
             as(token).body(Map.of("inviteCode", group.<String>path("inviteCode"))).when().post("/api/groups/join");
         }
         List<Integer> userIds = tokens.stream()
-                .map(token -> as(token).when().get("/api/me").then().extract().<Integer>path(ID)).toList();
+                .map(token -> as(token).when().get(ME).then().extract().<Integer>path(ID)).toList();
 
         List<Integer> status = parallel(i -> as(tokens.get(i))
                 .when().delete("/api/groups/{id}/members/{userId}", groupId, userIds.get(i)).statusCode());
 
         assertEquals(Collections.nCopies(REQUESTS, 204), status);
         assertEquals(0, QuarkusTransaction.requiringNew().call(() -> groups.count(ID, (long) groupId)));
+    }
+
+    @Test
+    void tasteProfile_firstRequestsAtOnce_succeedAndStoreOneRow() throws InterruptedException {
+        String token = TestAccounts.accessToken();
+        as(token).body(Map.of("tmdbId", TmdbWireMock.MOVIE_ID, "status", "WATCHED", "rating", 10))
+                .when().post(ENTRIES).then().statusCode(201);
+        long userId = as(token).when().get(ME).then().statusCode(200).extract().<Integer>path(ID).longValue();
+
+        List<Integer> status = parallel(i -> as(token).when().get("/api/me/taste-profile").statusCode());
+
+        assertEquals(Collections.nCopies(REQUESTS, 200), status);
+        assertEquals(1, QuarkusTransaction.requiringNew().call(() -> tasteProfiles.count("userId", userId)));
     }
 
     private static RequestSpecification as(String token) {

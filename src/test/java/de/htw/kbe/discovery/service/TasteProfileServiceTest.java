@@ -1,18 +1,64 @@
 package de.htw.kbe.discovery.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
+import de.htw.kbe.catalog.dto.MovieFeatures;
+import de.htw.kbe.catalog.service.CatalogService;
 import de.htw.kbe.common.config.MoviesRusConfig;
-import de.htw.kbe.entry.dto.EntryFacts;
+import de.htw.kbe.discovery.dto.TasteCategory;
+import de.htw.kbe.discovery.dto.TasteProfileResponse;
+import de.htw.kbe.discovery.entity.TasteProfile;
+import de.htw.kbe.discovery.repository.TasteProfileRepository;
 import de.htw.kbe.entry.dto.EntryStatus;
+import de.htw.kbe.entry.dto.ListedMovie;
+import de.htw.kbe.entry.service.EntryService;
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class TasteProfileServiceTest {
 
     private static final double DELTA = 1e-9;
+    private static final long USER_ID = 7L;
+    private static final long CACHED_ID = 1L;
+    private static final long MISSING_ID = 2L;
+    private static final Instant NOW = Instant.parse("2026-12-27T12:00:00Z");
+    private static final String SCI_FI = "878";
     private static final MoviesRusConfig.Taste TASTE = new Defaults();
+    private static final MovieFeatures SPACE = new MovieFeatures(CACHED_ID, 2014,
+            List.of(new MovieFeatures.Feature(878, "Science Fiction")), List.of(), List.of(), List.of());
+
+    private EntryService entries;
+    private TasteProfileRepository profiles;
+    private TasteProfile stored;
+    private TasteProfileService service;
+
+    @BeforeEach
+    void setUp() {
+        entries = mock(EntryService.class);
+        profiles = mock(TasteProfileRepository.class);
+        MoviesRusConfig config = mock(MoviesRusConfig.class);
+        when(config.taste()).thenReturn(TASTE);
+        when(config.timeZone()).thenReturn("Europe/Berlin");
+        stored = new TasteProfile(USER_ID, NOW);
+        when(profiles.findByUser(USER_ID)).thenReturn(Optional.of(stored));
+        CatalogService catalog = mock(CatalogService.class);
+        when(catalog.movieFeatures(anyCollection(), anyInt(), anyInt())).thenReturn(List.of(SPACE));
+        service = new TasteProfileService(entries, catalog, profiles, config, Clock.fixed(NOW, ZoneOffset.UTC));
+    }
 
     @Test
     void value_ratedTenPoints_countsPlusOne() {
@@ -47,21 +93,67 @@ class TasteProfileServiceTest {
 
     @Test
     void value_watchlist_countsPlusHalf() {
-        assertEquals(0.5, TasteProfileService.value(entry(EntryStatus.WATCHLIST), TASTE), DELTA);
+        assertEquals(0.5, TasteProfileService.value(entry(CACHED_ID, EntryStatus.WATCHLIST, NOW), TASTE), DELTA);
     }
 
     @Test
     void value_dropped_countsMinusHalf() {
-        assertEquals(-0.5, TasteProfileService.value(entry(EntryStatus.DROPPED), TASTE), DELTA);
+        assertEquals(-0.5, TasteProfileService.value(entry(CACHED_ID, EntryStatus.DROPPED, NOW), TASTE), DELTA);
     }
 
-    private static EntryFacts watched(String points, int rewatches) {
-        return new EntryFacts(1L, EntryStatus.WATCHED, points == null ? null : new BigDecimal(points), null,
-                rewatches, Instant.EPOCH);
+    @Test
+    void profile_movieNotInCache_isSkippedButCounted() {
+        when(entries.listedMovies(USER_ID)).thenReturn(List.of(
+                entry(CACHED_ID, EntryStatus.WATCHLIST, NOW),
+                entry(MISSING_ID, EntryStatus.DROPPED, NOW)));
+
+        TasteProfileResponse response = service.profile(USER_ID);
+
+        assertEquals(1, response.genres().size());
+        assertEquals(0.5, response.genres().get(0).weight(), DELTA);
+        assertEquals(1, response.basedOn().dropped());
+        assertEquals(0.5, stored.getWeights().get(TasteCategory.GENRE).get(SCI_FI).weight(), DELTA);
     }
 
-    private static EntryFacts entry(EntryStatus status) {
-        return new EntryFacts(1L, status, null, null, 0, Instant.EPOCH);
+    @Test
+    void profile_withoutWatchedOn_agesFromCreatedAt() {
+        Instant halfLifeAgo = NOW.minus(TASTE.halfLifeDays(), ChronoUnit.DAYS);
+        when(entries.listedMovies(USER_ID)).thenReturn(List.of(entry(CACHED_ID, EntryStatus.WATCHLIST, halfLifeAgo)));
+
+        TasteProfileResponse response = service.profile(USER_ID);
+
+        assertEquals(0.25, response.genres().get(0).weight(), DELTA);
+    }
+
+    @Test
+    void profile_watchedOn_winsOverCreatedAt() {
+        LocalDate halfLifeAgo = LocalDate.of(2026, 12, 27).minusDays(TASTE.halfLifeDays());
+        when(entries.listedMovies(USER_ID)).thenReturn(List.of(new ListedMovie(CACHED_ID, EntryStatus.WATCHED,
+                halfLifeAgo, BigDecimal.TEN, 0, List.of(), NOW)));
+
+        TasteProfileResponse response = service.profile(USER_ID);
+
+        assertEquals(0.5, response.genres().get(0).weight(), DELTA);
+    }
+
+    @Test
+    void profile_firstTime_createsRowBeforeLoading() {
+        when(entries.listedMovies(USER_ID)).thenReturn(List.of());
+
+        TasteProfileResponse response = service.profile(USER_ID);
+
+        verify(profiles).insertIfMissing(USER_ID, NOW);
+        assertTrue(response.genres().isEmpty());
+        assertEquals(NOW, stored.getUpdatedAt());
+    }
+
+    private static ListedMovie watched(String points, int rewatches) {
+        return new ListedMovie(CACHED_ID, EntryStatus.WATCHED, null, points == null ? null : new BigDecimal(points),
+                rewatches, List.of(), NOW);
+    }
+
+    private static ListedMovie entry(long tmdbId, EntryStatus status, Instant createdAt) {
+        return new ListedMovie(tmdbId, status, null, null, 0, List.of(), createdAt);
     }
 
     /** Die Standardwerte aus {@code application.properties}. */

@@ -1,6 +1,7 @@
 package de.htw.kbe.discovery.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.htw.kbe.catalog.dto.MovieFeatures;
@@ -37,7 +38,7 @@ class TasteMathTest {
             List.of(feature(514, "Jack Nicholson")));
 
     @Test
-    void ratingValue_followsPointsMinusFiveByFive() {
+    void ratingValue_fromZeroToTenPoints_followsPointsMinusFiveByFive() {
         assertEquals(1.0, rating("10"), DELTA);
         assertEquals(0.5, rating("7.5"), DELTA);
         assertEquals(0.0, rating("5"), DELTA);
@@ -81,7 +82,7 @@ class TasteMathTest {
 
         assertEquals(1.0, weights.get(TasteCategory.GENRE).get(SCI_FI).weight(), DELTA);
         assertEquals(-1.0, weights.get(TasteCategory.GENRE).get(HORROR).weight(), DELTA);
-        assertTrue(weights.get(TasteCategory.GENRE).get("18") == null, "Drama hebt sich auf");
+        assertNull(weights.get(TasteCategory.GENRE).get("18"), "Drama hebt sich auf");
         assertEquals(1.0, weights.get(TasteCategory.DECADE).get("2010").weight(), DELTA);
         assertEquals(-1.0, weights.get(TasteCategory.DECADE).get(EIGHTIES).weight(), DELTA);
         assertEquals("Christopher Nolan", weights.get(TasteCategory.DIRECTOR).get("525").name());
@@ -90,7 +91,7 @@ class TasteMathTest {
     }
 
     @Test
-    void weights_olderSignalsCountLess() {
+    void weights_signalHalfLifeAgo_countsHalf() {
         Map<TasteCategory, Map<String, TasteWeight>> weights = TasteMath.weights(List.of(
                 new TasteMath.Signal(1.0, TODAY.minusDays(HALF_LIFE), SPACE)), TODAY, HALF_LIFE);
 

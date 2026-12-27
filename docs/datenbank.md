@@ -144,3 +144,9 @@ Die Datenbank im Dev-Modus lässt sich in der Dev UI unter `http://localhost:808
 | Tabelle | Inhalt | Wichtige Regeln |
 |---|---|---|
 | `xp_events` | alle Gutschriften für Abzeichen (`BADGE_EARNED`) sind gelöscht | das Level folgt aus den übrigen Punkten und kann dadurch sinken; erreichte Abzeichen in `badges` bleiben |
+
+### V29 – Geschmacksprofil
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `taste_profiles` | letzter berechneter Stand des Geschmacksprofils je Person: `weights` (`jsonb`, Art → Schlüssel → Name und Gewicht, z. B. `{"GENRE": {"878": {"name": "Science Fiction", "weight": 1.0}}}`), `updated_at` | `user_id` eindeutig, `on delete cascade`; wird bei jedem Abruf von `GET /api/me/taste-profile` ganz ersetzt, die erste Zeile legt `insert … on conflict (user_id) do nothing` an. Arten: `GENRE`, `DECADE`, `KEYWORD`, `DIRECTOR`, `ACTOR`; Schlüssel ist die TMDB-ID, bei Jahrzehnten das erste Jahr |

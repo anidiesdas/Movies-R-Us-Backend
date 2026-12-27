@@ -42,14 +42,5 @@ public record TasteProfileResponse(
      * @param dropped   abgebrochen
      */
     public record Basis(int rated, int unrated, int watchlist, int dropped) {
-
-        /**
-         * Ob das Profil auf mindestens einem Eintrag beruht.
-         *
-         * @return {@code false} ohne Einträge
-         */
-        public boolean any() {
-            return rated + unrated + watchlist + dropped > 0;
-        }
     }
 }

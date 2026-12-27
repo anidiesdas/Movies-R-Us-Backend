@@ -8,8 +8,8 @@ import de.htw.kbe.discovery.dto.TasteProfileResponse;
 import de.htw.kbe.discovery.dto.TasteWeight;
 import de.htw.kbe.discovery.entity.TasteProfile;
 import de.htw.kbe.discovery.repository.TasteProfileRepository;
-import de.htw.kbe.entry.dto.EntryFacts;
 import de.htw.kbe.entry.dto.EntryStatus;
+import de.htw.kbe.entry.dto.ListedMovie;
 import de.htw.kbe.entry.service.EntryService;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
@@ -31,8 +31,11 @@ import java.util.stream.Collectors;
 @ApplicationScoped
 public class TasteProfileService {
 
-    /** So viele Genres und Jahrzehnte zeigt die Antwort höchstens. */
+    /** So viele Genres zeigt die Antwort höchstens. */
     static final int MAX_GENRES = 10;
+
+    /** So viele Jahrzehnte zeigt die Antwort höchstens. */
+    static final int MAX_DECADES = 10;
 
     /** So viele Stichwörter zeigt die Antwort höchstens. */
     static final int MAX_KEYWORDS = 10;
@@ -72,16 +75,16 @@ public class TasteProfileService {
      */
     @Transactional
     public TasteProfileResponse profile(long userId) {
-        List<EntryFacts> facts = entries.entryFacts(userId);
+        List<ListedMovie> facts = entries.listedMovies(userId);
         MoviesRusConfig.Taste taste = config.taste();
         Map<Long, MovieFeatures> features = catalog.movieFeatures(
-                facts.stream().map(EntryFacts::tmdbId).toList(), taste.keywordsPerMovie(), taste.castPerMovie())
+                facts.stream().map(ListedMovie::tmdbId).toList(), taste.keywordsPerMovie(), taste.castPerMovie())
                 .stream()
                 .collect(Collectors.toMap(MovieFeatures::tmdbId, Function.identity()));
         ZoneId zone = ZoneId.of(config.timeZone());
         Instant now = clock.instant();
         List<TasteMath.Signal> signals = new ArrayList<>();
-        for (EntryFacts entry : facts) {
+        for (ListedMovie entry : facts) {
             MovieFeatures movie = features.get(entry.tmdbId());
             double value = value(entry, taste);
             if (movie != null && value != 0) {
@@ -90,22 +93,19 @@ public class TasteProfileService {
         }
         Map<TasteCategory, Map<String, TasteWeight>> weights =
                 TasteMath.weights(signals, LocalDate.ofInstant(now, zone), taste.halfLifeDays());
-        TasteProfile profile = profiles.findByUser(userId).orElseGet(() -> {
-            TasteProfile created = new TasteProfile(userId, now);
-            profiles.persist(created);
-            return created;
-        });
+        profiles.insertIfMissing(userId, now);
+        TasteProfile profile = profiles.findByUser(userId).orElseThrow();
         profile.replaceWeights(weights, now);
         return new TasteProfileResponse(now, basis(facts),
                 TasteMath.top(weights.get(TasteCategory.GENRE), MAX_GENRES),
-                TasteMath.top(weights.get(TasteCategory.DECADE), MAX_GENRES),
+                TasteMath.top(weights.get(TasteCategory.DECADE), MAX_DECADES),
                 TasteMath.top(weights.get(TasteCategory.KEYWORD), MAX_KEYWORDS),
                 TasteMath.top(weights.get(TasteCategory.DIRECTOR), MAX_PEOPLE),
                 TasteMath.top(weights.get(TasteCategory.ACTOR), MAX_PEOPLE));
     }
 
     /** Beitrag eines Eintrags; gesehene Filme bekommen für jedes erneute Sehen etwas dazu. */
-    static double value(EntryFacts entry, MoviesRusConfig.Taste taste) {
+    static double value(ListedMovie entry, MoviesRusConfig.Taste taste) {
         return switch (entry.status()) {
             case WATCHED -> (entry.rating() == null ? taste.watchedUnrated()
                     : TasteMath.ratingValue(entry.rating(), taste.ratingNeutral(), taste.ratingDivisor()))
@@ -116,16 +116,16 @@ public class TasteProfileService {
     }
 
     /** Tag des Signals: das Gesehen-Datum, sonst der Tag des Speicherns. */
-    private static LocalDate day(EntryFacts entry, ZoneId zone) {
+    private static LocalDate day(ListedMovie entry, ZoneId zone) {
         return entry.watchedOn() != null ? entry.watchedOn() : LocalDate.ofInstant(entry.createdAt(), zone);
     }
 
-    private static TasteProfileResponse.Basis basis(List<EntryFacts> facts) {
+    private static TasteProfileResponse.Basis basis(List<ListedMovie> facts) {
         int rated = 0;
         int unrated = 0;
         int watchlist = 0;
         int dropped = 0;
-        for (EntryFacts entry : facts) {
+        for (ListedMovie entry : facts) {
             if (entry.status() == EntryStatus.WATCHED && entry.rating() != null) {
                 rated++;
             } else if (entry.status() == EntryStatus.WATCHED) {

@@ -9,8 +9,12 @@ import static org.hamcrest.Matchers.notNullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.htw.kbe.discovery.dto.TasteCategory;
+import de.htw.kbe.discovery.dto.TasteWeight;
+import de.htw.kbe.discovery.repository.TasteProfileRepository;
 import de.htw.kbe.support.TestAccounts;
 import de.htw.kbe.support.TmdbWireMock;
+import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.common.TestResourceScope;
 import io.quarkus.test.common.WithTestResource;
 import io.quarkus.test.junit.QuarkusTest;
@@ -36,6 +40,8 @@ class TasteProfileResourceTest {
     private static final String GENRE_KEYS = "genres.key";
     private static final String HORROR = "27";
     private static final String THRILLER = "53";
+    private static final String SCI_FI = "878";
+    private static final String NOLAN = "Christopher Nolan";
     private static final String ID = "id";
     private static final String FIRST_GENRE_WEIGHT = "genres[0].weight";
     private static final String LAST_GENRE_WEIGHT = "genres[4].weight";
@@ -49,6 +55,9 @@ class TasteProfileResourceTest {
 
     @Inject
     EntityManager entityManager;
+
+    @Inject
+    TasteProfileRepository profiles;
 
     private ExtractableResponse<Response> account;
     private String token;
@@ -86,14 +95,14 @@ class TasteProfileResourceTest {
 
         taste().statusCode(200)
                 .body(BASED_ON_RATED, equalTo(2))
-                .body(GENRE_KEYS, contains("12", "18", "878", HORROR, THRILLER))
+                .body(GENRE_KEYS, contains("12", "18", SCI_FI, HORROR, THRILLER))
                 .body("genres[2].name", equalTo("Science Fiction"))
                 .body("genres[2].weight", equalTo(1.0f))
                 .body("genres[2].affinity", equalTo(1.0f))
                 .body(LAST_GENRE_WEIGHT, equalTo(-1.0f))
                 .body("genres[4].affinity", equalTo(-1.0f))
                 .body("decades.key", contains("2010", "1980"))
-                .body("directors.name", contains("Christopher Nolan", "Stanley Kubrick"))
+                .body("directors.name", contains(NOLAN, "Stanley Kubrick"))
                 .body("actors.name", contains("Matthew McConaughey", "Anne Hathaway", "Michael Caine",
                         "Shelley Duvall", "Jack Nicholson"))
                 .body("keywords.name", hasItem("hotel"));
@@ -107,7 +116,7 @@ class TasteProfileResourceTest {
         taste().statusCode(200)
                 .body("basedOn.unrated", equalTo(1))
                 .body("basedOn.watchlist", equalTo(1))
-                .body(GENRE_KEYS, contains(HORROR, THRILLER, "12", "18", "878"))
+                .body(GENRE_KEYS, contains(HORROR, THRILLER, "12", "18", SCI_FI))
                 .body(FIRST_GENRE_WEIGHT, equalTo(0.5f))
                 .body(LAST_GENRE_WEIGHT, equalTo(0.3f))
                 .body("genres[4].affinity", equalTo(0.6f));
@@ -161,16 +170,33 @@ class TasteProfileResourceTest {
     }
 
     @Test
-    void taste_isStored_andDeletingTheAccountRemovesIt() {
-        long userId = ((Number) account.path("user.id")).longValue();
+    void taste_storedWeights_canBeReadBackAndAreReplacedOnNextRequest() {
         add(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHED, RATING, 10));
         taste().statusCode(200);
+        add(Map.of(TMDB_ID, TmdbWireMock.HORROR_ID, STATUS, "DROPPED"));
+        taste().statusCode(200);
+        long userId = ((Number) account.path("user.id")).longValue();
+
+        Map<TasteCategory, Map<String, TasteWeight>> weights = QuarkusTransaction.requiringNew()
+                .call(() -> profiles.findByUser(userId).orElseThrow().getWeights());
+
+        assertEquals(new TasteWeight("Science Fiction", 1.0), weights.get(TasteCategory.GENRE).get(SCI_FI));
+        assertEquals(new TasteWeight("Horror", -0.5), weights.get(TasteCategory.GENRE).get(HORROR));
+        assertEquals(new TasteWeight(NOLAN, 1.0), weights.get(TasteCategory.DIRECTOR).get("525"));
+        assertEquals(1L, count(STORED_PROFILES, userId));
+    }
+
+    @Test
+    void taste_isStored_andDeletingTheAccountRemovesIt() {
+        add(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHED, RATING, 10));
+        taste().statusCode(200);
+        long userId = ((Number) account.path("user.id")).longValue();
 
         assertEquals(1L, count(STORED_PROFILES, userId));
         String weights = (String) entityManager
                 .createNativeQuery("select weights::text from taste_profiles where user_id = :id")
                 .setParameter(ID, userId).getSingleResult();
-        assertTrue(weights.contains("Christopher Nolan"), weights);
+        assertTrue(weights.contains(NOLAN), weights);
 
         given().auth().oauth2(token).contentType(ContentType.JSON)
                 .body(Map.of("password", TestAccounts.PASSWORD))
