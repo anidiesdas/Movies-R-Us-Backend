@@ -2,6 +2,20 @@
 
 Ideen, die entschieden, aber noch nicht gebaut sind. Reihenfolge und Meilensteine stehen in der [`CLAUDE.md`](../CLAUDE.md), die Standardwerte (Zahlen, Stufen, Grenzen) dort unter „Standardwerte“. Was fertig ist, wird hier entfernt.
 
+## Design
+
+### Avatar-Editor kompakter
+
+**Idee:** Auf Wunsch des Teams soll der Avatar-Editor deutlich kompakter werden. Heute muss man zu viel scrollen, und der Platz wird schlecht genutzt.
+
+- **Weniger scrollen:** Vorschau, Ebenen und Auswahl passen am Desktop möglichst auf einen Bildschirm, am Handy mit deutlich weniger Scrollen als heute
+- **Filter besser platzieren:** Die Filter (Alle · Freigeschaltet · Gesperrt, Frisur-Filter) wirken unschön platziert; sie sollen sich ruhig und platzsparend einfügen, z. B. in einer Zeile mit der Überschrift oder als einklappbare Leiste
+- **Schmalere Regler:** Die Schieberegler für Augen, Augenbrauen, Nase, Mund und Brille nehmen zu viel Platz ein; sie sollen enger stehen, z. B. zwei nebeneinander oder in einer kompakten Gruppe
+- **Keine Lücken:** Abstände überall prüfen und vereinheitlichen, besonders zwischen Vorschau und „Avatar speichern“ und zwischen den Abschnitten der Auswahl
+- **Breite am Desktop nutzen:** Am Desktop soll der horizontale Platz besser genutzt werden, z. B. Vorschau links, Ebenen als senkrechte Leiste, Auswahl mit mehr Kacheln je Reihe rechts
+
+**Fertig, wenn:** Am Desktop (1280 × 800) Vorschau, Speichern-Knopf und die erste Reihe der Auswahl ohne Scrollen sichtbar sind, am Handy (390 × 844) die Vorschau und die Ebenen-Leiste auf den ersten Bildschirm passen und es keine leeren Flächen ohne Zweck mehr gibt. Bedienung mit Tastatur, `prefers-reduced-motion`, WCAG AA und beide Sprachen bleiben wie bisher.
+
 ## Minispiele
 
 Extras zum Spaß, erreichbar über „Meine Filme“. Sie bringen keine XP und ersetzen nicht die Bewertung mit 0 bis 10 Punkten. Beide Seiten gibt es im Frontend schon als Platzhalter. Geplant für Meilenstein 6.
