@@ -371,13 +371,13 @@ class AvatarResourceTest {
         given().auth().oauth2(token).when().get(COSMETICS)
                 .then().statusCode(200)
                 .body("findAll { it.category == 'SHOES' }.key", equalTo(List.of(
-                        "shoes_trainer_white", "shoes_high_top_red", "shoes_high_top_navy", "shoes_high_top_green",
-                        "shoes_canvas_black", "shoes_boot_wheat", "shoes_boot_black", "shoes_loafer_brown",
+                        "shoes_trainer_white", "shoes_canvas_black", "shoes_boot_wheat", "shoes_boot_black", "shoes_loafer_brown",
                         "shoes_loafer_black", "shoes_slip_on_checker_black", "shoes_slip_on_checker_pink",
                         "shoes_slip_on_black",
                         "shoes_slip_on_white", "shoes_fluffy")))
                 .body("findAll { it.category == 'SHOES' }.unlocked", everyItem(equalTo(true)))
                 .body("find { it.key == 'shoes_red_sneaker' }", nullValue())
+                .body("find { it.key == 'shoes_high_top_red' }", nullValue())
                 .body("find { it.key == 'shoes_runner_blue' }", nullValue());
     }
 
