@@ -50,6 +50,11 @@ Neue Fragen kommen unten dazu. Beantwortete Fragen wandern mit Antwort und Datum
 
   Eine Bewertung zählt wie in der CLAUDE.md festgelegt `(Punkte − 5) / 5`: 5 Punkte sind neutral, 10 Punkte `+1`, 0 Punkte `−1`.
 
+### 18. Anfragebegrenzung (`429`) für Login, Registrierung und Suche?
+
+- **Vorläufig entschieden:** keine. Gegen das Raten von Passwörtern schützt die Sperre nach 5 Fehlversuchen, und die Fehlversuche werden jetzt atomar gezählt.
+- **Alternative:** eine Grenze je IP, z. B. 20 Anfragen pro Minute, mit `429` und `Retry-After`.
+
 ## Geklärt
 
 | # | Frage | Antwort | Datum |
