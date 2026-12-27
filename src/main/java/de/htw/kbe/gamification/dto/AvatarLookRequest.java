@@ -11,11 +11,11 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
  *
  * @param name      Name, 1 bis 30 Zeichen
  * @param parts     Schlüssel des Cosmetics je Kategorie; nur Kategorien mit {@link CosmeticCategory#wearable()},
- *                  Frisur und Kleidung sind Pflicht
- * @param hairColor Haarfarbe für Frisur, Haare hinten und Augenbrauen
+ *                  nur Kleidung ist Pflicht (ohne Frisur eine Glatze)
+ * @param hairColor Haarfarbe für Frisur und Augenbrauen
  */
 @Schema(description = "Outfit speichern", example = """
-        {"name": "Kinoabend", "parts": {"HAIR_FRONT": "hair_medium", "HAIR_BACK": "hair_back_long",
+        {"name": "Kinoabend", "parts": {"HAIR_FRONT": "hair_medium",
          "OUTFIT": "outfit_dress_red", "SHOES": "shoes_high_top_red"}, "hairColor": "CHESTNUT"}""")
 public record AvatarLookRequest(
         @NotBlank(message = "Bitte gib dem Outfit einen Namen.")
