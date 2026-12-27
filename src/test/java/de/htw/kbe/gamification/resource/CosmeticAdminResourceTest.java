@@ -3,6 +3,7 @@ package de.htw.kbe.gamification.resource;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
 import static org.hamcrest.Matchers.startsWith;
@@ -46,7 +47,13 @@ class CosmeticAdminResourceTest {
     private static final String MILESTONE_KEY = "milestoneKey";
     private static final String ENABLED = "enabled";
     private static final String BLOCKS_HAIR_BACK = "blocksHairBack";
+    private static final String HAIR = "hair";
     private static final String STARTER = "STARTER";
+    private static final String MOUTH = "MOUTH";
+    private static final String PLACEMENT = "placement";
+    private static final String HEIGHT = "height";
+    private static final String SIZE = "size";
+    private static final String SPACING = "spacing";
     private static final String HAIR_FRONT = "HAIR_FRONT";
     private static final String IMAGE_URL = "imageUrl";
     private static final String MESSAGE = "message";
@@ -113,8 +120,7 @@ class CosmeticAdminResourceTest {
 
     @Test
     void create_blocksHairBack_onlyCountsForHairFront() {
-        Map<String, Object> hair = cosmetic("hair_test_" + System.nanoTime() + "_" + COUNTER.incrementAndGet(),
-                null, false);
+        Map<String, Object> hair = cosmetic(faceKey(HAIR), null, false);
         hair.put(CATEGORY, HAIR_FRONT);
         hair.put(UNLOCK_TYPE, STARTER);
         hair.put(BLOCKS_HAIR_BACK, true);
@@ -126,6 +132,85 @@ class CosmeticAdminResourceTest {
         handItem.put(UNLOCK_TYPE, STARTER);
         handItem.put(BLOCKS_HAIR_BACK, true);
         create(handItem).statusCode(201).body(BLOCKS_HAIR_BACK, equalTo(false));
+    }
+
+    @Test
+    void hairTraits_areSavedForHairFrontAndIgnoredElsewhere() {
+        Map<String, Object> hair = cosmetic(faceKey(HAIR), null, false);
+        hair.put(CATEGORY, HAIR_FRONT);
+        hair.put(UNLOCK_TYPE, STARTER);
+        Map<String, Object> traits = new HashMap<>(Map.of("length", "LONG", "shape", "UPDO"));
+        hair.put(HAIR, traits);
+        create(hair).statusCode(201).body("hair.length", equalTo("LONG")).body("hair.shape", equalTo("UPDO"))
+                .body("hair.texture", nullValue());
+        traits.put("texture", "CURLY");
+        update((String) hair.get(KEY), hair).statusCode(200).body("hair.texture", equalTo("CURLY"));
+        hair.put(HAIR, null);
+        update((String) hair.get(KEY), hair).statusCode(200).body(HAIR, nullValue());
+
+        Map<String, Object> handItem = cosmetic(uniqueKey(), null, false);
+        handItem.put(UNLOCK_TYPE, STARTER);
+        handItem.put(HAIR, traits);
+        create(handItem).statusCode(201).body(HAIR, nullValue());
+    }
+
+    @Test
+    void hairTraits_withoutLength_isBadRequest() {
+        Map<String, Object> hair = cosmetic(faceKey(HAIR), null, false);
+        hair.put(CATEGORY, HAIR_FRONT);
+        hair.put(UNLOCK_TYPE, STARTER);
+        hair.put(HAIR, Map.of("shape", "OPEN"));
+        create(hair).statusCode(400);
+    }
+
+    @Test
+    void placement_isSavedForFacePartsAndSpacingOnlyForTwoHalves() {
+        Map<String, Object> mouth = cosmetic(faceKey("mouth"), null, false);
+        mouth.put(CATEGORY, MOUTH);
+        mouth.put(UNLOCK_TYPE, STARTER);
+        create(mouth).statusCode(201)
+                .body(PLACEMENT, equalTo(Map.of(HEIGHT, 0, SIZE, 100, SPACING, 0)));
+        mouth.put(PLACEMENT, Map.of(HEIGHT, -6, SIZE, 90, SPACING, 12));
+        update((String) mouth.get(KEY), mouth).statusCode(200)
+                .body(PLACEMENT, equalTo(Map.of(HEIGHT, -6, SIZE, 90, SPACING, 0)));
+
+        Map<String, Object> brows = cosmetic(faceKey("brows"), null, false);
+        brows.put(CATEGORY, "EYEBROWS");
+        brows.put(UNLOCK_TYPE, STARTER);
+        brows.put(PLACEMENT, Map.of(HEIGHT, 4, SIZE, 110, SPACING, -3));
+        create(brows).statusCode(201)
+                .body(PLACEMENT, equalTo(Map.of(HEIGHT, 4, SIZE, 110, SPACING, -3)));
+        brows.remove(PLACEMENT);
+        update((String) brows.get(KEY), brows).statusCode(200).body(PLACEMENT + "." + SIZE, equalTo(110));
+
+        Map<String, Object> hair = cosmetic(faceKey(HAIR), null, false);
+        hair.put(CATEGORY, HAIR_FRONT);
+        hair.put(UNLOCK_TYPE, STARTER);
+        hair.put(PLACEMENT, Map.of(HEIGHT, 10, SIZE, 95, SPACING, 7));
+        create(hair).statusCode(201)
+                .body(PLACEMENT, equalTo(Map.of(HEIGHT, 10, SIZE, 95, SPACING, 0)));
+
+        Map<String, Object> handItem = cosmetic(uniqueKey(), null, false);
+        handItem.put(UNLOCK_TYPE, STARTER);
+        handItem.put(PLACEMENT, Map.of(HEIGHT, 4, SIZE, 110, SPACING, -3));
+        create(handItem).statusCode(201).body(PLACEMENT + "." + SIZE, equalTo(100));
+    }
+
+    @Test
+    void placement_outOfRange_isRejected() {
+        Map<String, Object> nose = cosmetic(faceKey("nose"), null, false);
+        nose.put(CATEGORY, "NOSE");
+        nose.put(UNLOCK_TYPE, STARTER);
+        nose.put(PLACEMENT, Map.of(HEIGHT, 0, SIZE, 300, SPACING, 0));
+        create(nose).statusCode(400);
+    }
+
+    @Test
+    void placement_seed_happyEyesHigherAndNosesSmaller() {
+        given().auth().oauth2(TestAccounts.accessToken()).when().get(COSMETICS).then().statusCode(200)
+                .body("find { it.key == 'eyes_happy' }." + PLACEMENT + "." + HEIGHT, equalTo(8))
+                .body("findAll { it.category == 'NOSE' }." + PLACEMENT + "." + SIZE, everyItem(equalTo(65)))
+                .body("find { it.key == 'eyes_wide' }." + PLACEMENT + "." + HEIGHT, equalTo(0));
     }
 
     @Test
@@ -222,7 +307,7 @@ class CosmeticAdminResourceTest {
         parts.put("BACKGROUND", "background_cinema");
         parts.put("BODY", BODY);
         parts.put("FACE", "eyes_wide");
-        parts.put("MOUTH", "mouth_smile");
+        parts.put(MOUTH, "mouth_smile");
         parts.put("OUTFIT", "outfit_sweater_blue_jeans");
         parts.put(HAIR_FRONT, "hair_wavy");
         parts.put(HAND_ITEM, handItem);
@@ -264,6 +349,10 @@ class CosmeticAdminResourceTest {
     }
 
     /** Teile aus Tests bleiben am Ende ausgeschaltet, damit sie die Listen anderer Tests nicht ändern. */
+    private static String faceKey(String prefix) {
+        return prefix + "_test_" + System.nanoTime() + "_" + COUNTER.incrementAndGet();
+    }
+
     private static Map<String, Object> cosmetic(String key, String milestoneKey, boolean enabled) {
         Map<String, Object> body = new HashMap<>();
         body.put(KEY, key);

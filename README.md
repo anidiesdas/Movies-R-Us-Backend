@@ -226,13 +226,21 @@ src/main/resources/db/migration/
 ├── V19__meilenstein_bilder.sql      milestone_images                                         (umgesetzt)
 ├── V20__abzeichen_anpinnen.sql      badges: pin_position                                     (umgesetzt)
 ├── V21__abzeichen_ohne_xp.sql       xp_events: Punkte für Abzeichen entfernt                  (umgesetzt)
+├── V22__muender_und_augenbrauen.sql zehn Münder, Augenbrauen, Hellbraun, Feinjustierung      (umgesetzt)
+├── V23__frisuren_des_teams.sql      fünfzehn Frisuren des Design-Teams                       (umgesetzt)
+├── V24__kopfbedeckungen_des_teams.sql vier Kopfbedeckungen, vorerst gesperrt                 (umgesetzt)
+├── V25__outfits_und_schuhe_des_teams.sql Outfits und Schuhe mit einem Teil je Farbe          (umgesetzt)
+├── V26__gespeicherte_outfits.sql    avatar_looks: gespeicherte Outfits je Person             (umgesetzt)
+├── V27__glatze_ohne_haare_hinten.sql Frisur freiwillig, Haare hinten aus, Nasen kleiner      (umgesetzt)
+├── V28__neue_avatar_teile_und_frisurfilter.sql Frisurmerkmale, Brillen einstellen, Frisuren,
+│                                    Hintergründe, Brillen, Hand-Items und Schuhe             (umgesetzt)
 ├── V…__discovery.sql                swipes, taste_profiles, movie_comparisons, movie_ranks, tier_lists, trailer_signals, match_sessions
 ├── V…__gamification.sql             user_cosmetics, timeline_highlights, challenges, quiz_results
 ├── V…__statistiken.sql              recaps
 └── V…__events_und_kalender.sql      events, event_rsvps, availabilities, calendar_connections, calendar_feed_tokens
 ```
 
-`V1` bis `V21` gibt es bereits; die übrigen folgen mit den jeweiligen Modulen und bekommen dann die nächste freie Nummer. Tabellen, Spalten, Schlüssel und Regeln beschreibt [`docs/datenbank.md`](docs/datenbank.md) mit einem ER-Diagramm.
+`V1` bis `V28` gibt es bereits; die übrigen folgen mit den jeweiligen Modulen und bekommen dann die nächste freie Nummer. Tabellen, Spalten, Schlüssel und Regeln beschreibt [`docs/datenbank.md`](docs/datenbank.md) mit einem ER-Diagramm.
 
 Regeln:
 
@@ -325,8 +333,10 @@ Endpunkte je Modul. Umgesetzt sind bisher `auth`, `user`, `catalog` und `group` 
 | discovery | `GET` | `/api/rooms/{code}/stream` | Live-Zustand des Raums (SSE) |
 | gamification | `GET` | `/api/me/progress` | Erfahrungspunkte, Level, Welt und Feld auf dem Spielfeld |
 | gamification | `GET` | `/api/me/timeline` | Highlights der eigenen Film-Timeline mit Feld auf dem Spielfeld |
-| gamification | `GET`, `PUT` | `/api/me/avatar` | Eigenen Avatar lesen und zusammenstellen: Teile je Ebene, Hautfarbe (`skinTone`, `SKIN_1`–`SKIN_6`), Haarfarbe (`hairColor`), Augenfarbe (`eyeColor`) und Gesicht (`face`) |
-| gamification | `GET` | `/api/cosmetics` | Alle eingeschalteten Cosmetics nach Ebene und Reihenfolge, mit Namen, Bildpfad (`imageUrl`), Meilenstein (`milestone`) und Freischaltstatus für die angemeldete Person |
+| gamification | `GET`, `PUT` | `/api/me/avatar` | Eigenen Avatar lesen und zusammenstellen: Teile je Ebene, Hautfarbe (`skinTone`, `SKIN_1`–`SKIN_6`), Haarfarbe (`hairColor`), Augenfarbe (`eyeColor`) und Regler für Augen, Augenbrauen, Nase, Mund und Brille (`face`) |
+| gamification | `GET`, `POST` | `/api/me/avatar/looks` | Gespeicherte Outfits lesen (neueste zuerst) und speichern: Name, Haare, Kleidung, Schuhe und Zubehör mit Haarfarbe; höchstens 20 (`409`) |
+| gamification | `DELETE` | `/api/me/avatar/looks/{id}` | Eigenes Outfit löschen (`204`; fremde `404`) |
+| gamification | `GET` | `/api/cosmetics` | Alle eingeschalteten Cosmetics nach Ebene und Reihenfolge, mit Namen, Bildpfad (`imageUrl`), Meilenstein (`milestone`), Feinjustierung (`placement`), Frisurmerkmalen (`hair`) und Freischaltstatus für die angemeldete Person |
 | gamification | `GET` | `/api/cosmetics/{key}/image` | Hochgeladenes Bild eines Cosmetics (WebP oder PNG), öffentlich, mit `ETag` |
 | gamification | `GET` | `/api/me/badges` | Alle eingeschalteten Abzeichen in der Reihenfolge des Google Sheets mit Namen, Voraussetzung (`descriptionDe`, `descriptionEn`), Regel, Ziel, Fortschritt und Avatar-Teilen als Belohnung (`rewards`) und hochgeladenem Icon (`imageUrl`, sonst `null`) und Platz im Profil (`pinPosition`, 1 bis 3, sonst `null`); versteckte (`hidden`) erst, wenn man sie erreicht hat; erreichte Meilensteine werden dabei verliehen |
 | gamification | `PUT` | `/api/me/badges/pins` | Bis zu drei erreichte Abzeichen im Profil anpinnen (`keys` in der gewünschten Reihenfolge, ersetzt die bisherige Auswahl); Antwort wie `GET /api/me/badges` |
@@ -337,7 +347,7 @@ Endpunkte je Modul. Umgesetzt sind bisher `auth`, `user`, `catalog` und `group` 
 | admin | `PUT` | `/api/admin/milestones/order` | Reihenfolge aller Meilensteine setzen |
 | admin | `PUT`, `DELETE` | `/api/admin/milestones/{key}/image` | Icon hochladen oder austauschen (WebP oder PNG, höchstens 2 MB) oder entfernen |
 | admin | `GET`, `POST` | `/api/admin/cosmetics` | Cosmetics lesen (auch ausgeschaltete) und anlegen |
-| admin | `PUT` | `/api/admin/cosmetics/{key}` | Cosmetic ändern, an- oder ausschalten, mit einem Meilenstein verbinden |
+| admin | `PUT` | `/api/admin/cosmetics/{key}` | Cosmetic ändern, an- oder ausschalten, mit einem Meilenstein verbinden, im Gesicht, an Frisur oder Kopfbedeckung feinjustieren (`placement`), Frisurmerkmale setzen (`hair`) |
 | admin | `PUT` | `/api/admin/cosmetics/order` | Reihenfolge der Teile einer Ebene setzen |
 | admin | `PUT`, `DELETE` | `/api/admin/cosmetics/{key}/image` | Bild hochladen (WebP oder PNG, höchstens 2 MB) oder entfernen |
 | gamification | `GET`, `POST` | `/api/groups/{id}/challenges` | Challenges lesen und anlegen |
@@ -452,7 +462,7 @@ Fortschritt soll sich wie ein Spiel anfühlen, ohne Druck und ohne Käufe.
 - **Level:** Aus der XP-Summe ergibt sich das Level. Jeder Aufstieg kostet 3 % mehr XP als der vorige; alle 100 Schwellenwerte stehen in [`docs/level.md`](docs/level.md).
 - **Spielfeld:** Jedes Level ist ein Feld auf einem Spielbrett, das die Person entlangläuft. Alle 10 Level beginnt eine neue **Welt** (z. B. Kinosaal, Autokino, Filmstudio, Festival). Jedes fünfte Feld ist ein Belohnungsfeld.
 - **Timeline-Highlights:** Besondere Momente werden als Markierung an dem Feld gespeichert, auf dem die Person gerade stand, z. B. der erste Film, der 100. Film, ein neues Abzeichen, der erste Filmabend oder ein Rückblick. So zeigt das Spielfeld gleichzeitig die eigene Film-Geschichte.
-- **Avatar:** Jede Person stellt sich einen Avatar in 16 Ebenen zusammen, von hinten nach vorne: Hintergrund, Aura, Haare hinten, Körper, Gesicht, Nase, Mund, Schuhe, Kleidung, Hand-Item, Frisur, Gesichts-Accessoire, Kopfbedeckung, Begleiter, Rahmen und Status-Bubble. Der Avatar ist im 2D-Stil gezeichnet (dicke schwarze Linien). Der Körper ist eine einheitliche Figur; Hautfarbe (sechs Stufen) und Haarfarbe (acht Farben) wählt man getrennt, und die App färbt Körper, Nase, Frisur und Haare hinten damit ein. Jedes Teil gibt es deshalb nur einmal, nicht je Farbe. Augen gibt es in zehn Formen, Münder in acht. Wie bei Spielfiguren lassen sich Größe, Höhe und Abstand der Augen und Größe und Höhe von Nase und Mund unabhängig voneinander in drei Stufen einstellen. Pflicht sind Hintergrund, Körper, Gesicht, Mund, Kleidung und Frisur, alles andere ist freiwillig. Gespeichert werden nur die Auswahl als JSON und die beiden Farben; gezeichnet und gefärbt wird im Frontend. Erlaubt sind das Starter-Set und freigeschaltete Teile; gesperrte Teile lassen sich nicht speichern.
+- **Avatar:** Jede Person stellt sich einen Avatar in 17 Ebenen zusammen, von hinten nach vorne: Hintergrund, Aura, Haare hinten (derzeit ausgeschaltet), Körper, Augen, Augenbrauen, Nase, Mund, Frisur, Kleidung, Schuhe, Hand-Item, Gesichts-Accessoire, Kopfbedeckung, Begleiter, Rahmen und Status-Bubble. Der Avatar ist im 2D-Stil gezeichnet (dicke schwarze Linien). Der Körper ist eine einheitliche Figur; Hautfarbe (sechs Stufen), Haarfarbe (neun Farben) und Augenfarbe (neun Farben) wählt man getrennt, und die App färbt Körper, Nase, Hände, Frisur, Augenbrauen und Iris damit ein. Jedes Teil gibt es deshalb nur einmal, nicht je Farbe. Augen, Augenbrauen und Münder gibt es in zehn Formen, Frisuren in zwanzig, Nasen in fünf. Frisuren sind nach Haarlänge sortiert (kurze zuerst) und lassen sich nach Länge (kurz, mittel, lang), Struktur (glatt, wellig, Locken) und Form (offen, hochgesteckt) filtern. Brillen (neun Formen) lassen sich wie Nase und Mund in Größe und Höhe einstellen; Gegenstände in der Hand (Handy, Boombox, Bubble Tea, Skateboard, Spraydose) liegen über der Kleidung, und ihre Hände haben die gewählte Hautfarbe. Kopfbedeckungen (Basecap, Mütze, Fischerhut, Kopfhörer, Krone) sind fertig gefärbte Belohnungen; bis das Team sie in der Verwaltung mit Meilensteinen verbindet, sind sie gesperrt. Outfits (T-Shirt mit Jeans-Shorts, Kleid, Pulli mit Jeans, Anzug, Bienenkostüm) gibt es in mehreren Farben, ebenso Schuhe (High-Tops, Boots, Lederschuhe, Slip-ons; dazu weiße Sneaker, schwarze Canvas-Sneaker und Plüschschuhe zum Bienenkostüm); jede Farbe ist ein eigenes Teil und lässt sich einzeln freischalten. Die Kleidung liegt über der Frisur, lange Haare fallen also dahinter, und die Schuhe liegen über der Kleidung. Wie bei Spielfiguren lassen sich Größe, Höhe und Abstand von Augen und Augenbrauen und Größe und Höhe von Nase, Mund und Brille unabhängig voneinander in drei Stufen einstellen. Pflicht sind Hintergrund, Körper, Gesicht, Mund und Kleidung, alles andere ist freiwillig; ohne Frisur hat der Avatar eine Glatze. Haare, Kleidung, Schuhe und Zubehör lassen sich mit der Haarfarbe als Outfit unter einem Namen speichern (höchstens 20). Gespeichert werden nur die Auswahl als JSON und die Farben für Haut, Haare und Augen; gezeichnet und gefärbt wird im Frontend. Erlaubt sind das Starter-Set und freigeschaltete Teile; gesperrte Teile lassen sich nicht speichern.
 - **Cosmetics:** Zusätzliche Teile werden später durch Meilensteine (z. B. Level oder Abzeichen) und Challenges freigeschaltet. Das Backend prüft beim Speichern, dass nur freigeschaltete Teile verwendet werden. Ein Starter-Set ist von Anfang an frei; Teile, die noch mit keinem Meilenstein verbunden sind, bleiben gesperrt.
 - **Sichtbarkeit:** Avatar und Level sehen auch die Mitglieder der eigenen Gruppen, z. B. in der Mitgliederliste, im Gruppen-Match und im Großbild-Modus. XP-Details und Timeline bleiben privat.
 
