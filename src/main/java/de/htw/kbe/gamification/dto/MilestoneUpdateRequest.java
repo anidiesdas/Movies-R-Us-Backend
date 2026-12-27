@@ -12,9 +12,11 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
  *
  * @param type          Regel
  * @param target        Zielwert
- * @param badgeCategory Gruppe, wenn er ein Abzeichen ist, sonst {@code null}
+ * @param badgeCategory Schlüssel der Kategorie, wenn er ein Abzeichen ist, sonst {@code null}
  * @param nameDe        deutscher Name oder {@code null}
  * @param nameEn        englischer Name oder {@code null}
+ * @param descriptionDe deutsche Voraussetzung oder {@code null}, dann baut das Frontend sie aus der Regel
+ * @param descriptionEn englische Voraussetzung oder {@code null}
  * @param enabled       ob er gilt
  */
 @Schema(description = "Geänderter Meilenstein", example = """
@@ -26,10 +28,14 @@ public record MilestoneUpdateRequest(
         @Min(value = ManagementRules.TARGET_MIN, message = ManagementRules.TARGET_MESSAGE)
         @Max(value = ManagementRules.TARGET_MAX, message = ManagementRules.TARGET_MESSAGE)
         int target,
-        BadgeCategory badgeCategory,
+        String badgeCategory,
         @Size(max = ManagementRules.NAME_MAX, message = ManagementRules.NAME_MESSAGE)
         String nameDe,
         @Size(max = ManagementRules.NAME_MAX, message = ManagementRules.NAME_MESSAGE)
         String nameEn,
+        @RequirementText
+        String descriptionDe,
+        @RequirementText
+        String descriptionEn,
         boolean enabled) {
 }

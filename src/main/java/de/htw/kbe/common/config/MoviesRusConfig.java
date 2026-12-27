@@ -276,6 +276,22 @@ public interface MoviesRusConfig {
         int avatarCreated();
 
         /**
+         * Punkte für einen erreichten Meilenstein, der von Anfang an sichtbar ist. Level-Meilensteine bringen keine.
+         *
+         * @return XP
+         */
+        @WithDefault("25")
+        int milestoneVisible();
+
+        /**
+         * Punkte für einen erreichten Meilenstein, der bis dahin versteckt war.
+         *
+         * @return XP
+         */
+        @WithDefault("50")
+        int milestoneHidden();
+
+        /**
          * Punkte für den Aufstieg von Level 1 auf Level 2.
          *
          * @return XP

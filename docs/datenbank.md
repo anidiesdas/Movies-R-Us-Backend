@@ -60,7 +60,7 @@ Die Datenbank im Dev-Modus lässt sich in der Dev UI unter `http://localhost:808
 
 | Tabelle | Inhalt | Wichtige Regeln |
 |---|---|---|
-| `badges` | Verdiente Abzeichen mit Schlüssel (`badge_key`, z. B. `MOVIES_10`) und Zeitpunkt (`earned_at`) | eindeutig je `user_id` + `badge_key`; die Regeln stehen im Code (`BadgeKey`, `BadgeRules`); bleibt, wenn Einträge gelöscht werden; Abzeichen bringen keine XP (alte Gutschriften `BADGE_EARNED` löscht `V21`); wird mit dem Konto gelöscht |
+| `badges` | Verdiente Abzeichen mit Schlüssel (`badge_key`, z. B. `MOVIES_10`) und Zeitpunkt (`earned_at`) | eindeutig je `user_id` + `badge_key`; die Regeln stehen im Code (`BadgeKey`, `BadgeRules`); bleibt, wenn Einträge gelöscht werden; XP dafür stehen in `xp_events` (seit `V30`, Quelle `MILESTONE_REACHED`); wird mit dem Konto gelöscht |
 
 ### V10 – Cosmetics für Abzeichen
 
@@ -202,3 +202,16 @@ Die Datenbank im Dev-Modus lässt sich in der Dev UI unter `http://localhost:808
 |---|---|---|
 | `cosmetics` (Schuhe) | `shoes_high_top_red`, `shoes_high_top_navy` und `shoes_high_top_green` werden gelöscht | hochgeladene Bilder in `cosmetic_images` fallen per `on delete cascade` mit weg |
 | `avatars`, `avatar_looks` | wer High-Tops trägt, bekommt `shoes_trainer_white` | |
+
+### V30 – XP für Meilensteine
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `xp_events` | Gutschriften `MILESTONE_REACHED` für alle schon erreichten Meilensteine: 25 Punkte, versteckte 50; `source_ref` ist der Schlüssel, `created_at` der Zeitpunkt des Erreichens | nicht für `LEVEL_REACHED` und Meilensteine ohne Abzeichen; je Person und Meilenstein einmal |
+
+### V31 – Kategorien der Abzeichen
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `badge_categories` | Kategorien, nach denen das Frontend Abzeichen sammelt: `key`, `name_de`, `name_en`, `sheet_name` (Name im Google Sheet), `sort_order`; Startbestand sind acht | `key` eindeutig und nie `HIDDEN`; `name_de` eindeutig ohne Groß- und Kleinschreibung; `sheet_name` bleibt beim Umbenennen |
+| `milestones` | `badge_category` verweist auf `badge_categories.key` | eine Kategorie mit Meilensteinen lässt sich nicht löschen |

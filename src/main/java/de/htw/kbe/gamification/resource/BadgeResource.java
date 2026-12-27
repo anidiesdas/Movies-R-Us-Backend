@@ -1,6 +1,7 @@
 package de.htw.kbe.gamification.resource;
 
 import de.htw.kbe.common.security.CurrentUser;
+import de.htw.kbe.gamification.dto.BadgeCategoriesResponse;
 import de.htw.kbe.gamification.dto.BadgePinsRequest;
 import de.htw.kbe.gamification.dto.BadgeResponse;
 import de.htw.kbe.gamification.service.BadgeService;
@@ -47,9 +48,24 @@ public class BadgeResource {
      */
     @GET
     @Operation(summary = "Eigene Abzeichen",
-            description = "Alle Abzeichen mit Fortschritt; erreichte werden dabei verliehen. Sie bringen keine XP.")
+            description = "Alle Abzeichen mit Fortschritt; erreichte werden dabei verliehen. "
+                    + "Sie bringen 25 XP, versteckte 50 und die für Level keine.")
     public List<BadgeResponse> list() {
         return badges.list(currentUser.id());
+    }
+
+    /**
+     * Kategorien der Abzeichen und Anzahl der versteckten, ohne zu verraten, welche es sind.
+     *
+     * @return Kategorien in der Reihenfolge der Anzeige
+     */
+    @GET
+    @Path("/categories")
+    @Operation(summary = "Kategorien der Abzeichen",
+            description = "Dazu, wie viele versteckte es insgesamt gibt; deren Namen und Voraussetzungen bleiben "
+                    + "geheim, bis man sie erreicht hat.")
+    public BadgeCategoriesResponse categories() {
+        return badges.categories();
     }
 
     /**
