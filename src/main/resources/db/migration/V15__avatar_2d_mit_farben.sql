@@ -1,0 +1,118 @@
+-- Avatar im 2D-Stil: Haut, Haare und Augen färbt die App selbst.
+--
+-- Statt eines Teils je Farbe gibt es jedes Teil nur einmal; Haut-, Haar- und Augenfarbe stehen am Avatar.
+-- Die Hautfarbe färbt Körper und Nase, die Haarfarbe Frisur und Haare hinten, die Augenfarbe die Iris.
+-- Die Farbwerte stehen im Frontend, hier nur ihre Schlüssel: sechs Hautfarben von hell nach dunkel, acht
+-- Haarfarben und neun Augenfarben.
+alter table avatars
+    add column skin_tone  varchar(20) not null default 'SKIN_3',
+    add column hair_color varchar(20) not null default 'DARK_BROWN',
+    add column eye_color  varchar(20) not null default 'DARK_BROWN',
+    add constraint avatars_skin_tone_check
+        check (skin_tone in ('SKIN_1', 'SKIN_2', 'SKIN_3', 'SKIN_4', 'SKIN_5', 'SKIN_6')),
+    add constraint avatars_hair_color_check
+        check (hair_color in ('BLACK', 'DARK_BROWN', 'CHESTNUT', 'BLOND', 'GINGER', 'PINK', 'TEAL', 'SILVER')),
+    add constraint avatars_eye_color_check
+        check (eye_color in ('BLACK', 'GREY', 'LIGHT_BLUE', 'DARK_BLUE', 'LIGHT_GREEN', 'DARK_GREEN',
+                             'LIGHT_BROWN', 'DARK_BROWN', 'RED'));
+
+-- Farben aus den bisherigen Teilen übernehmen: Figur in fünf Hautfarben, Haare in fünf Farben
+update avatars set skin_tone = case parts ->> 'BODY'
+        when 'body_1' then 'SKIN_1'
+        when 'body_2' then 'SKIN_2'
+        when 'body_4' then 'SKIN_5'
+        when 'body_5' then 'SKIN_6'
+        else 'SKIN_3'
+    end;
+
+update avatars set hair_color = case substring(coalesce(parts ->> 'HAIR_FRONT', '') from '_([a-z]+)$')
+        when 'blond' then 'BLOND'
+        when 'brown' then 'CHESTNUT'
+        when 'black' then 'BLACK'
+        when 'red' then 'GINGER'
+        when 'grey' then 'SILVER'
+        else hair_color
+    end
+where parts ->> 'HAIR_FRONT' ~ '^hair_(shaggy|quiff|swept|wavy|parted)_(blond|brown|black|red|grey)$';
+
+-- Eine Figur statt einer je Hautfarbe
+insert into cosmetics (key, category, rarity, unlock_type, name_de, name_en, sort_order) values
+    ('body_base', 'BODY', 'COMMON', 'STARTER', 'Figur', 'Figure', 10);
+
+-- Fünf Frisuren und lange Haare hinten ohne Farbe; die kurzen Schnitte sperren weiter die Haare hinten
+insert into cosmetics (key, category, rarity, unlock_type, name_de, name_en, sort_order, blocks_hair_back) values
+    ('hair_shaggy', 'HAIR_FRONT', 'COMMON', 'STARTER', 'Strubbelig', 'Shaggy', 10, true),
+    ('hair_quiff', 'HAIR_FRONT', 'COMMON', 'STARTER', 'Tolle', 'Quiff', 20, true),
+    ('hair_swept', 'HAIR_FRONT', 'COMMON', 'STARTER', 'Seitenscheitel', 'Side-swept', 30, true),
+    ('hair_wavy', 'HAIR_FRONT', 'COMMON', 'STARTER', 'Wellen', 'Wavy', 40, true),
+    ('hair_parted', 'HAIR_FRONT', 'COMMON', 'STARTER', 'Mittelscheitel', 'Centre part', 50, false);
+
+update cosmetics set enabled = true, sort_order = 10 where key = 'hair_back_long';
+
+update avatars set parts = parts
+        || jsonb_build_object('BODY', 'body_base')
+        || case
+            when parts ->> 'HAIR_FRONT' ~ '^hair_(shaggy|quiff|swept|wavy|parted)_[a-z]+$'
+                then jsonb_build_object('HAIR_FRONT', substring(parts ->> 'HAIR_FRONT' from '^(hair_[a-z]+)_'))
+            else '{}'::jsonb
+        end
+        || case
+            when parts ->> 'HAIR_BACK' ~ '^hair_back_long_[a-z]+$'
+                then jsonb_build_object('HAIR_BACK', 'hair_back_long')
+            else '{}'::jsonb
+        end;
+
+-- Teile je Farbe gibt es nicht mehr; ihre hochgeladenen Bilder gehen mit (on delete cascade)
+delete from cosmetics
+where key ~ '^body_[1-5]$'
+   or key ~ '^hair_(shaggy|quiff|swept|wavy|parted)_(blond|brown|black|red|grey)$'
+   or key ~ '^hair_back_long_(blond|brown|black|red|grey)$';
+
+-- Die Studio-Hintergründe waren Bilder im 3D-Stil; Avatare damit bekommen den Kinosaal
+update cosmetics set enabled = false where key like 'background_studio_%';
+update avatars set parts = parts || jsonb_build_object('BACKGROUND', 'background_cinema')
+where parts ->> 'BACKGROUND' like 'background_studio_%';
+
+-- Zehn Augenpaare im 2D-Stil in der Reihenfolge des Bogens vom Design-Team. Punktaugen, Verliebt und Besorgt
+-- gibt es darin nicht; Avatare damit bekommen Kulleraugen bzw. Funkelnd.
+insert into cosmetics (key, category, rarity, unlock_type, name_de, name_en, sort_order) values
+    ('eyes_annoyed', 'FACE', 'COMMON', 'STARTER', 'Genervt', 'Annoyed', 10),
+    ('eyes_lashes', 'FACE', 'COMMON', 'STARTER', 'Wimpern', 'Lashes', 20),
+    ('eyes_bored', 'FACE', 'COMMON', 'STARTER', 'Gelangweilt', 'Bored', 70);
+
+update cosmetics set sort_order = case key
+        when 'eyes_happy' then 30
+        when 'eyes_wink' then 40
+        when 'eyes_sparkle' then 50
+        when 'eyes_sleepy' then 60
+        when 'eyes_wide' then 80
+        when 'eyes_skeptical' then 90
+        when 'eyes_fierce' then 100
+        else sort_order
+    end
+where category = 'FACE';
+
+update avatars set parts = parts || jsonb_build_object('FACE', case parts ->> 'FACE'
+        when 'eyes_hearts' then 'eyes_sparkle'
+        else 'eyes_wide'
+    end)
+where parts ->> 'FACE' in ('eyes_dot', 'eyes_hearts', 'eyes_worried');
+
+delete from cosmetics where key in ('eyes_dot', 'eyes_hearts', 'eyes_worried');
+
+-- Fünf Nasen im 2D-Stil: nur schwarze Linien, die Hautfarbe kommt vom Gesicht darunter. Rund und Oval
+-- gibt es darin nicht; Avatare damit bekommen Punkt bzw. U-Form.
+insert into cosmetics (key, category, rarity, unlock_type, name_de, name_en, sort_order) values
+    ('nose_hook', 'NOSE', 'COMMON', 'STARTER', 'Haken', 'Hook', 10),
+    ('nose_dot', 'NOSE', 'COMMON', 'STARTER', 'Punkt', 'Dot', 20),
+    ('nose_arch', 'NOSE', 'COMMON', 'STARTER', 'Bogen', 'Arch', 30),
+    ('nose_u', 'NOSE', 'COMMON', 'STARTER', 'U-Form', 'U shape', 40),
+    ('nose_curve', 'NOSE', 'COMMON', 'STARTER', 'Schwung', 'Curve', 50);
+
+update avatars set parts = parts || jsonb_build_object('NOSE', case parts ->> 'NOSE'
+        when 'nose_oval' then 'nose_u'
+        else 'nose_dot'
+    end)
+where parts ->> 'NOSE' in ('nose_round', 'nose_oval');
+
+delete from cosmetics where key in ('nose_round', 'nose_oval');

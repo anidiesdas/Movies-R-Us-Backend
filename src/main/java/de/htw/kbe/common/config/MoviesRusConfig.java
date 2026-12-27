@@ -85,6 +85,13 @@ public interface MoviesRusConfig {
      */
     Notification notification();
 
+    /**
+     * Zugang zur Verwaltung von Meilensteinen und Cosmetics.
+     *
+     * @return Einstellungen
+     */
+    Admin admin();
+
     /** Anmeldung, Tokens und Sperren. */
     interface Auth {
 
@@ -136,6 +143,26 @@ public interface MoviesRusConfig {
          */
         @WithDefault("30")
         int refreshReuseGraceSeconds();
+    }
+
+    /**
+     * Zugang zur Verwaltung. Ohne E-Mail oder Hash ist die Anmeldung zur Verwaltung abgeschaltet.
+     */
+    interface Admin {
+
+        /**
+         * E-Mail-Adresse für die Anmeldung zur Verwaltung ({@code ADMIN_EMAIL}).
+         *
+         * @return E-Mail, falls gesetzt
+         */
+        Optional<String> email();
+
+        /**
+         * BCrypt-Hash des Passworts ({@code ADMIN_PASSWORD_HASH}); das Passwort selbst steht nirgends.
+         *
+         * @return Hash, falls gesetzt
+         */
+        Optional<String> passwordHash();
     }
 
     /** Zugang zu TMDB; die Basis-URL steht unter {@code quarkus.rest-client.tmdb.url}. */
@@ -222,7 +249,7 @@ public interface MoviesRusConfig {
          *
          * @return XP
          */
-        @WithDefault("5")
+        @WithDefault("4")
         int entryRated();
 
         /**
@@ -230,7 +257,7 @@ public interface MoviesRusConfig {
          *
          * @return XP
          */
-        @WithDefault("2")
+        @WithDefault("3")
         int entryRewatched();
 
         /**
@@ -242,20 +269,20 @@ public interface MoviesRusConfig {
         int avatarCreated();
 
         /**
-         * Punkte für jedes erhaltene Abzeichen, je Abzeichen einmal.
-         *
-         * @return XP
-         */
-        @WithDefault("25")
-        int badgeEarned();
-
-        /**
-         * Faktor der Level-Formel: Level {@code n} braucht {@code levelStep × n × (n − 1)} XP.
+         * Punkte für den Aufstieg von Level 1 auf Level 2.
          *
          * @return XP
          */
         @WithDefault("50")
-        int levelStep();
+        int levelBase();
+
+        /**
+         * Faktor, um den jeder weitere Aufstieg mehr XP kostet als der vorige.
+         *
+         * @return Faktor über 1
+         */
+        @WithDefault("1.03")
+        double levelGrowth();
 
         /**
          * Höchstes Level.

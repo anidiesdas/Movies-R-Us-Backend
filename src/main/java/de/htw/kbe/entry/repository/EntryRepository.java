@@ -5,6 +5,9 @@ import de.htw.kbe.entry.entity.Entry;
 import io.quarkus.hibernate.orm.panache.PanacheQuery;
 import io.quarkus.hibernate.orm.panache.PanacheRepository;
 import jakarta.enterprise.context.ApplicationScoped;
+import java.math.BigDecimal;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -40,6 +43,17 @@ public class EntryRepository implements PanacheRepository<Entry> {
      */
     public Optional<Entry> findByUserAndMovie(long userId, long tmdbId) {
         return find("userId = ?1 and tmdbId = ?2", userId, tmdbId).firstResultOptional();
+    }
+
+    /**
+     * Gesehene Filme mehrerer Personen mit höchstens dieser Bewertung.
+     *
+     * @param userIds Personen
+     * @param rating  höchste Bewertung
+     * @return Einträge
+     */
+    public List<Entry> findRatedAtMost(Collection<Long> userIds, BigDecimal rating) {
+        return list("userId in ?1 and rating <= ?2", userIds, rating);
     }
 
     /**
