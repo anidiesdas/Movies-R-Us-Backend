@@ -83,6 +83,13 @@ Neue Fragen kommen unten dazu. Beantwortete Fragen wandern mit Antwort und Datum
 - **Vorläufig entschieden:** nginx setzt `Strict-Transport-Security: max-age=31536000; includeSubDomains` selbst. Über HTTP ignorieren Browser den Header.
 - **Alternative:** Nur der TLS-Proxy des Betriebs setzt den Header, sobald das Deployment feststeht.
 
+### 24. Passwörter über 72 Byte
+
+- **Frage:** BCrypt liest nur die ersten 72 Byte eines Passworts. Ein Passwort aus 50 „ä“ hat 100 Byte; damit kommt man auch mit jedem anderen Passwort hinein, dessen erste 72 Byte gleich sind.
+- **Vorläufig entschieden:** Passwörter dürfen höchstens 72 Byte in UTF-8 haben, sonst antwortet das Backend mit `400` und „Das Passwort ist zu lang.“ Bestehende Hashes bleiben gültig.
+  - Der Test dafür ist vorbereitet. Gebaut wird es zusammen mit dem Robustheits-Branch nach dem Reset.
+- **Alternative:** Das Passwort vor BCrypt mit SHA-256 hashen. Dann zählen alle Zeichen bis 128, aber dafür müssten sich alle bestehenden Konten neu anmelden bzw. braucht es eine Migration.
+
 ## Geklärt
 
 | # | Frage | Antwort | Datum |
