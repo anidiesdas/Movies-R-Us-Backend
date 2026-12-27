@@ -121,8 +121,8 @@ public class TokenService {
     }
 
     /**
-     * Widerruft ein Refresh-Token (Abmelden auf diesem Gerät). Unbekannte, abgelaufene, ersetzte und schon
-     * widerrufene Tokens werden still ignoriert.
+     * Widerruft ein Refresh-Token (Abmelden auf diesem Gerät). Unbekannte, ersetzte und schon widerrufene Tokens
+     * werden still ignoriert; ein abgelaufenes wird widerrufen, beendet aber keine weiteren Sitzungen.
      *
      * @param refreshToken Refresh-Token
      * @return Nutzer-ID, falls das Token bis eben gültig war, sonst {@link #NO_SESSION}
