@@ -195,3 +195,10 @@ Die Datenbank im Dev-Modus lässt sich in der Dev UI unter `http://localhost:808
 | `avatars` (Brille) | neue Spalten `glasses_height`, `glasses_size` (je 1–3, Standard 2) | wie Nase und Mund |
 | `cosmetics` (Zubehör) | acht Brillen (`glasses_wayfarer` bis `glasses_visor`), fünf Hand-Items (`hand_phone`, `hand_boombox`, `hand_bubble_tea`, `hand_skateboard`, `hand_spray_can`), sechs Hintergründe (`background_grid_studio` bis `background_town_square_storm`), alle `STARTER` | die Hände der Hand-Items färbt die App mit der Hautfarbe |
 | `cosmetics` (Schuhe) | neu `shoes_trainer_white`, `shoes_canvas_black`; die Lederschuhe sind wieder eingeschaltet | die Laufschuhe werden ausgeschaltet, Avatare und Outfits damit bekommen `shoes_trainer_white` |
+
+### V29 – High-Tops entfernt
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `cosmetics` (Schuhe) | `shoes_high_top_red`, `shoes_high_top_navy` und `shoes_high_top_green` werden gelöscht | hochgeladene Bilder in `cosmetic_images` fallen per `on delete cascade` mit weg |
+| `avatars`, `avatar_looks` | wer High-Tops trägt, bekommt `shoes_trainer_white` | |
