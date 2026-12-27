@@ -12,8 +12,8 @@ Alle Funktionen sind Pflicht, außer **KI-Funktionen** und **Benachrichtigungen*
 |---|---|---|
 | Registrierung und Login | `auth`, `user` | Konto mit eindeutigem @-Nutzernamen anlegen, Passwort sicher gespeichert (BCrypt), JWT mit Refresh-Token, Profil und eigene Streamingdienste |
 | Onboarding-Swipe | `discovery` | Filmgeschmack in wenigen Minuten per Swipe erfassen, auch ganze Filmreihen |
-| Mitlernendes Geschmacksprofil | `discovery` | Swipes, Bewertungen, Duelle und Trailer-Feed schärfen das Profil laufend, ohne KI |
-| Duell-Bewertung | `discovery` | Extra-Modus: zwei Filme vergleichen, daraus entsteht eine persönliche Rangliste |
+| Mitlernendes Geschmacksprofil | `discovery` | Swipes, Bewertungen, „Dies oder das“ und Trailer-Feed schärfen das Profil laufend, ohne KI |
+| Minispiele | `discovery` | „Dies oder das“: zwei zufällige gesehene Filme, einen wählen, daraus entsteht eine persönliche Rangliste; oder eigene Tierlists bauen |
 | Filmsuche | `catalog` | Filme, Filmreihen und Details über TMDB |
 | Streaming-Anbieter | `catalog` | Wo ein Film läuft, in Deutschland und weltweit; Filter auf eigene Dienste |
 | Persönlicher Tracker | `entry` | Filme mit Status, Bewertung, Datum und Tags |
@@ -47,7 +47,7 @@ Alle Funktionen sind Pflicht, außer **KI-Funktionen** und **Benachrichtigungen*
 | `entry` | Persönlicher Tracker (Status, Bewertung, Datum, Tags), Import und Export, Scan-Zuordnung |
 | `group` | Gruppen, Einladungscodes, Rollen, Gruppenfilme, Filmvorschläge der Mitglieder, Wertungsmodus |
 | `stats` | Statistiken pro Person und Gruppe, Geschmackslandkarte, Geschmacks-Match, Rückblicke |
-| `discovery` | Onboarding-Swipe, Geschmacksprofil, Duelle, Trailer-Feed, Vorschläge, Gruppenvorschläge, Gruppen-Match, Räume für den Großbild-Modus |
+| `discovery` | Onboarding-Swipe, Geschmacksprofil, Minispiele, Trailer-Feed, Vorschläge, Gruppenvorschläge, Gruppen-Match, Räume für den Großbild-Modus |
 | `gamification` | Erfahrungspunkte, Level, Spielfeld und Timeline, Avatar und Cosmetics, Abzeichen, Gruppen-Challenges, Poster-Quiz |
 | `event` | Filmabende, Zu- und Absagen, Verfügbarkeiten, Kalender-Anbindung, `.ics`-Export |
 | `ai` (optional) | Freitext-Wünsche und Begründungen über die Gemini API |
@@ -182,7 +182,7 @@ src/main/java/de/htw/kbe/
 ├── entry/           Tracker, CSV-Import und -Export, Scan-Zuordnung
 ├── group/           Gruppen, Mitgliedschaften, Gruppenfilme, Vorschläge, Wertungsmodus
 ├── stats/           Statistiken, Geschmackslandkarte, Geschmacks-Match, Rückblicke
-├── discovery/       Swipes, Geschmacksprofil, Duelle, Trailer-Feed, Vorschläge, Match, Räume
+├── discovery/       Swipes, Geschmacksprofil, Minispiele, Trailer-Feed, Vorschläge, Match, Räume
 ├── gamification/    Level, Spielfeld, Avatar, Cosmetics, Abzeichen, Challenges, Quiz
 ├── event/           Filmabende, Verfügbarkeiten, Kalender-Clients, ICS
 ├── ai/              optional, Gemini-REST-Client
@@ -225,7 +225,7 @@ src/main/resources/db/migration/
 ├── V18__cosmetics_ohne_meilensteine.sql cosmetics: Verbindung zu Meilensteinen gelöst      (umgesetzt)
 ├── V19__meilenstein_bilder.sql      milestone_images                                         (umgesetzt)
 ├── V20__abzeichen_anpinnen.sql      badges: pin_position                                     (umgesetzt)
-├── V…__discovery.sql                swipes, taste_profiles, duels, duel_ratings, trailer_signals, match_sessions
+├── V…__discovery.sql                swipes, taste_profiles, movie_comparisons, movie_ranks, tier_lists, trailer_signals, match_sessions
 ├── V…__gamification.sql             user_cosmetics, timeline_highlights, challenges, quiz_results
 ├── V…__statistiken.sql              recaps
 └── V…__events_und_kalender.sql      events, event_rsvps, availabilities, calendar_connections, calendar_feed_tokens
@@ -309,8 +309,10 @@ Endpunkte je Modul. Umgesetzt sind bisher `auth`, `user`, `catalog` und `group` 
 | stats | `GET` | `/api/groups/{id}/taste-match` | Geschmacks-Match zwischen Mitgliedern |
 | discovery | `GET` | `/api/discovery/cards` | Nächste Swipe-Karten (Film oder Filmreihe) |
 | discovery | `POST` | `/api/discovery/swipes` | Swipe speichern |
-| discovery | `GET`, `POST` | `/api/me/duels` | Nächstes Duell holen, Ergebnis speichern |
-| discovery | `GET` | `/api/me/ranking` | Persönliche Rangliste aus den Duellen |
+| discovery | `GET`, `POST` | `/api/me/comparisons` | „Dies oder das“: zwei zufällige gesehene Filme holen, Wahl speichern |
+| discovery | `GET` | `/api/me/ranking` | Persönliche Rangliste aus „Dies oder das“ |
+| discovery | `GET`, `POST` | `/api/me/tier-lists` | Eigene Tierlists anzeigen, neue anlegen |
+| discovery | `GET`, `PUT`, `DELETE` | `/api/me/tier-lists/{id}` | Tierlist öffnen, speichern, löschen |
 | discovery | `GET` | `/api/discovery/suggestions?mood=` | Vorschläge, optional nach Stimmung |
 | discovery | `GET` | `/api/discovery/trailer-feed` | Nächste Trailer für den Feed |
 | discovery | `POST` | `/api/discovery/trailer-feed/signals` | Ansehdauer, Überspringen, Merken |
@@ -377,13 +379,17 @@ Neue Nutzer bekommen Karten mit bekannten Filmen aus vielen Genres und Jahrzehnt
 | hoch | auf die Watchlist | stark positiv, Film ungesehen |
 | runter | kein Interesse | leicht negativ, Film wird nicht mehr vorgeschlagen |
 
-Das **Geschmacksprofil** besteht aus Gewichten für Genres, Jahrzehnte, Stichwörter, Regie und Besetzung. Jede Aktion verändert diese Gewichte: Swipes, Bewertungen im Tracker, Duelle, die Watchlist und Signale aus dem Trailer-Feed. Neuere Aktionen zählen stärker als alte. Das Profil wird ohne KI berechnet und ist privat.
+Das **Geschmacksprofil** besteht aus Gewichten für Genres, Jahrzehnte, Stichwörter, Regie und Besetzung. Jede Aktion verändert diese Gewichte: Swipes, Bewertungen im Tracker, „Dies oder das“, die Watchlist und Signale aus dem Trailer-Feed. Neuere Aktionen zählen stärker als alte. Das Profil wird ohne KI berechnet und ist privat.
 
 Damit das Onboarding kurz bleibt, wählt `discovery` die nächsten Karten so, dass sie möglichst viel Neues über die Person verraten (Genres und Jahrzehnte, zu denen noch wenig bekannt ist).
 
-### Duell-Bewertung
+### Minispiele
 
-Ein Extra-Modus, kein Standard: Die App zeigt zwei gesehene Filme, die Person wählt den besseren. Aus den Ergebnissen entsteht mit einem Elo-ähnlichen Verfahren eine persönliche Rangliste (`/api/me/ranking`). Duelle fließen zusätzlich ins Geschmacksprofil.
+Extras zum Spaß, kein Standard-Bewertungsweg und ohne XP.
+
+**Dies oder das:** Die App zeigt zwei zufällige gesehene Filme, die Person wählt den besseren. Aus den Ergebnissen entsteht mit einem Elo-ähnlichen Verfahren eine persönliche Rangliste (`/api/me/ranking`). Die Wahl fließt zusätzlich ins Geschmacksprofil.
+
+**Tierlist:** Wer lieber selbst sortiert, ordnet gesehene Filme in die Stufen S, A, B, C und D ein. Man kann mehrere Listen anlegen, z. B. nur für Horrorfilme.
 
 ### Streaming-Anbieter weltweit
 
@@ -441,7 +447,7 @@ Ein Laptop oder Fernseher zeigt Gruppen-Match oder Poster-Quiz groß an; alle st
 
 Fortschritt soll sich wie ein Spiel anfühlen, ohne Druck und ohne Käufe.
 
-- **Erfahrungspunkte (XP):** Fast jede Aktion bringt Punkte, z. B. Film eintragen, bewerten, im Onboarding den ersten Avatar erstellen (25 XP) und das Onboarding abschließen, Swipes, Duelle und Quiz gewinnen. Import, Trailer-Feed, Filmabende und Challenges bringen keine Punkte. Jede Gutschrift ist ein Eintrag in `xp_events` mit Quelle; dieselbe Quelle zählt nur einmal. Wer einen Eintrag löscht, verliert dessen Punkte wieder. Tageslimits verhindern Punktesammeln durch Massen-Swipes.
+- **Erfahrungspunkte (XP):** Fast jede Aktion bringt Punkte, z. B. Film eintragen, bewerten, im Onboarding den ersten Avatar erstellen (25 XP) und das Onboarding abschließen, Swipes und Quiz gewinnen. Minispiele, Import, Trailer-Feed, Filmabende und Challenges bringen keine Punkte. Jede Gutschrift ist ein Eintrag in `xp_events` mit Quelle; dieselbe Quelle zählt nur einmal. Wer einen Eintrag löscht, verliert dessen Punkte wieder. Tageslimits verhindern Punktesammeln durch Massen-Swipes.
 - **Level:** Aus der XP-Summe ergibt sich das Level. Jeder Aufstieg kostet 3 % mehr XP als der vorige; alle 100 Schwellenwerte stehen in [`docs/level.md`](docs/level.md).
 - **Spielfeld:** Jedes Level ist ein Feld auf einem Spielbrett, das die Person entlangläuft. Alle 10 Level beginnt eine neue **Welt** (z. B. Kinosaal, Autokino, Filmstudio, Festival). Jedes fünfte Feld ist ein Belohnungsfeld.
 - **Timeline-Highlights:** Besondere Momente werden als Markierung an dem Feld gespeichert, auf dem die Person gerade stand, z. B. der erste Film, der 100. Film, ein neues Abzeichen, der erste Filmabend oder ein Rückblick. So zeigt das Spielfeld gleichzeitig die eigene Film-Geschichte.
@@ -462,7 +468,7 @@ Fortschritt soll sich wie ein Spiel anfühlen, ohne Druck und ohne Käufe.
 - Der Katalog (Suche, Listen, Details, Trailer, Anbieter, Filmreihen) ist öffentlich (`@PermitAll`), damit man die Seite wie bei TMDB oder IMDb auch ohne Konto nutzen kann. Alle Endpunkte mit eigenen Daten oder Gruppen verlangen ein gültiges JWT (`@Authenticated` bzw. `@RolesAllowed`).
 - Nutzer sehen und ändern nur ihre eigenen Einträge.
 - In Gruppen gibt es die Rollen **Admin** und **Mitglied**. Nur Admins verwalten Mitglieder, nehmen Filmvorschläge an und setzen den Wertungsmodus; das prüft der Group-Service.
-- Swipes, Duelle und das Geschmacksprofil sind privat. Gruppen sehen nur den Geschmacks-Match in Prozent.
+- Swipes, Minispiele und das Geschmacksprofil sind privat. Gruppen sehen nur den Geschmacks-Match in Prozent.
 - Avatar und Level sind für Mitglieder der eigenen Gruppen sichtbar; Timeline und Erfahrungspunkte bleiben privat.
 - Aus verbundenen Kalendern sehen andere Mitglieder nur „frei“ oder „belegt“, nie die Termine selbst.
 - Zusagen zu Filmabenden gibt jede Person nur für sich selbst ab.

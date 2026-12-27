@@ -36,7 +36,7 @@ Nicht neu diskutieren, sondern so umsetzen:
 - **Pflicht und optional:** Alles ist Pflicht außer `ai` und `notification`. Diese beiden lassen sich per Konfiguration abschalten, und ohne sie muss alles andere funktionieren.
 - **Geschmacksprofil ohne KI:** gewichtete Merkmale (siehe Standardwerte), keine Gemini-Aufrufe.
 - **Gruppenvorschläge:** kein Durchschnitt in Prozent; ein Film zählt nur, wenn **jedes** Mitglied über der Schwelle liegt, sortiert nach dem niedrigsten Einzelwert.
-- **Duell-Bewertung** ist ein Extra-Modus, kein Standard-Bewertungsweg. Die normale Bewertung sind 0 bis 10 Punkte im Tracker.
+- **Minispiele** („Dies oder das“ und Tierlist) sind Extras ohne XP, kein Standard-Bewertungsweg. Die normale Bewertung sind 0 bis 10 Punkte im Tracker.
 - **Streaming-Anbieter weltweit kommen allein von TMDB** (ein Aufruf liefert alle Länder). Kein zusätzlicher Dienst, kein VPN-Bezug; Begründung ist Reisen. JustWatch-Quellenangabe ist Pflicht.
 - **Kalender:** nur Free/Busy lesen (Google `freeBusy`, Microsoft Graph `getSchedule`). Keine Termintitel speichern. OAuth-Tokens verschlüsselt speichern. Manuelle Verfügbarkeit muss ohne Kalender funktionieren.
 - **Scan:** Die Texterkennung läuft im Browser. Das Backend bekommt nur Textzeilen, nie Fotos.
@@ -61,7 +61,7 @@ Die Reihenfolge ist verbindlich: **erst Konventionen, dann Datenmodell und Schni
 | 3 | **Katalog und Filmliste (Basics):** TMDB-Client mit Cache, Suche, Details, Filmreihen, Trailer, Anbieter; Film als gesehen oder auf die Watchlist, ändern, löschen; XP für Einträge. Alle Grenzfälle aus der Liste unten abgedeckt. | Grenzfälle haben je einen Test; WireMock-Tests ohne echten Schlüssel; TMDB nicht erreichbar → verständlicher Fehler statt `500` |
 | 4 | **Import und Export:** CSV aus Letterboxd, IMDb und Netflix mit Bestätigung unsicherer Treffer; Export als CSV | Beispieldateien aller drei Formate in `src/test/resources/entry/` werden korrekt importiert; Import doppelt ausführen erzeugt keine Duplikate |
 | 5 | **Gruppen und Statistiken:** Gruppen, Beitritt per Code, Rollen, Gruppenfilme, Vorschläge, Wertungsmodus; eigene und Gruppenstatistiken | Rechte laut README; Statistik folgt dem Wertungsmodus |
-| 6 | **Entdecken I:** Swipe-Karten (auch Filmreihen), Swipes, Geschmacksprofil, Vorschläge mit Stimmung, Duelle und Rangliste, Scan-Zuordnung | Profil ändert sich nachvollziehbar mit den Standardwerten |
+| 6 | **Entdecken I:** Swipe-Karten (auch Filmreihen), Swipes, Geschmacksprofil, Vorschläge mit Stimmung, Minispiele („Dies oder das“ mit Rangliste, Tierlist), Scan-Zuordnung | Profil ändert sich nachvollziehbar mit den Standardwerten |
 | 7 | **Entdecken II:** Trailer-Feed mit Signalen, Gruppenvorschläge für alle, Gruppen-Match per SSE | Match kommt bei allen Teilnehmenden an |
 | 8 | **Gamification:** Level und Spielfeld mit Welten, Timeline-Highlights, Cosmetics freischalten, Abzeichen, Challenges; Räume (Großbild-Modus) mit Poster-Quiz | Keine doppelten XP; gesperrte Cosmetics lassen sich nicht speichern; Quiz mit mehreren Teilnehmenden im Test |
 | 9 | **Statistiken erweitert:** Geschmackslandkarte (Person und Gruppe), Geschmacks-Match, Rückblicke per Scheduler | Rückblick entsteht zum Stichtag; Highlights landen in der Timeline |
@@ -108,8 +108,9 @@ Tabellennamen im Plural, Schlüssel `id` als `bigint` oder `uuid`, Zeitstempel `
 | `group_movie_proposals` | `group_id`, `tmdb_id`, `proposed_by`, `state` (`OPEN`, `ACCEPTED`, `REJECTED`) |
 | `swipes` | `user_id`, `tmdb_id` oder `collection_id`, `direction` (`RIGHT`, `LEFT`, `UP`, `DOWN`), `context` (`ONBOARDING`, `DISCOVER`, `MATCH`) |
 | `taste_profiles` | `user_id`, `weights` (JSON: Genres, Jahrzehnte, Stichwörter, Personen), `updated_at` |
-| `duels` | `user_id`, `winner_tmdb_id`, `loser_tmdb_id` |
-| `duel_ratings` | `user_id`, `tmdb_id`, `elo` |
+| `movie_comparisons` | `user_id`, `winner_tmdb_id`, `loser_tmdb_id` („Dies oder das“) |
+| `movie_ranks` | `user_id`, `tmdb_id`, `elo` |
+| `tier_lists` | `user_id`, `title`, `tiers` (JSON: Stufe → Filme in Reihenfolge) |
 | `trailer_signals` | `user_id`, `tmdb_id`, `watched_ratio`, `skipped`, `saved` |
 | `match_sessions` | `group_id`, `state`, `deck` (JSON), `matched_tmdb_id` |
 | `xp_events` | `user_id`, `source` (z. B. `ENTRY_WATCHED`), `source_ref` (z. B. Eintrag-ID), `points`; eindeutig je `user_id` + `source` + `source_ref` |
@@ -148,11 +149,10 @@ Für diese Detailfragen gibt es keine Vorgabe aus dem Team. **Nicht nachfragen, 
 | Avatar erstellen (Onboarding) | 25 | einmalig, beim ersten Speichern |
 | Onboarding abschließen | 50 | einmalig |
 | 5 Swipes | 1 | höchstens 10 pro Tag (50 Swipes) |
-| Duell | 1 | höchstens 40 pro Tag |
 | Poster-Quiz Platz 1, 2, 3 | 50, 30, 20 | je Quiz |
 | Abzeichen erhalten | 25 | je Abzeichen |
 
-Keine XP gibt es für Import (auch nicht für die importierten Filme), gemerkte Filme aus dem Trailer-Feed, Filmabende und Challenges.
+Keine XP gibt es für Minispiele („Dies oder das“, Tierlist), Import (auch nicht für die importierten Filme), gemerkte Filme aus dem Trailer-Feed, Filmabende und Challenges.
 
 ### Level und Spielfeld
 
@@ -173,7 +173,7 @@ Keine XP gibt es für Import (auch nicht für die importierten Filme), gemerkte 
 
 - Swipe rechts `+1,0`, links `−1,0`, hoch `+1,5`, runter `−0,3`; bei Filmreihen gilt der Wert für jeden Teil. Eine Filmreihe ist die TMDB-Collection, also die genaue Reihe (z. B. nur die vier Avengers-Filme, nicht das ganze MCU; bei Iron Man nur Teil 1 bis 3).
 - Bewertung im Tracker (0–10 Punkte): Beitrag `(Punkte − 5) / 5`.
-- Duell: Gewinner `+0,2`, Verlierer `−0,1`.
+- „Dies oder das“: gewählter Film `+0,2`, der andere `−0,1`.
 - Trailer-Feed: mehr als 70 % angesehen `+0,3`, nach weniger als 3 Sekunden übersprungen `−0,2`, gemerkt `+1,0`.
 - Ältere Signale verlieren an Gewicht (Halbwertszeit 180 Tage).
 - Erwartete Wertung eines Films: Skalarprodukt aus Profilgewichten und Filmmerkmalen, auf 0–1 normiert.
@@ -189,7 +189,9 @@ Keine XP gibt es für Import (auch nicht für die importierten Filme), gemerkte 
 - Gruppenvorschläge: Schwelle `0,6`. Fairness-Bonus `+0,1` je Filmabend, bei dem ein Mitglied zurückgesteckt hat (seine erwartete Wertung lag unter `0,7`), aus den letzten drei Abenden, höchstens `+0,3`.
 - Gruppen-Match: Stapel aus 20 Gruppenvorschlägen; ein Match ist ein Film, den alle Anwesenden nach rechts gewischt haben.
 
-**Duelle:** Elo mit Startwert 1500 und K-Faktor 32.
+**Dies oder das:** Zwei zufällige Filme aus den eigenen gesehenen, nie zweimal hintereinander dasselbe Paar; Elo mit Startwert 1500 und K-Faktor 32.
+
+**Tierlist:** Stufen S, A, B, C und D (Namen änderbar), nur eigene gesehene Filme, jeder Film höchstens einmal je Liste; mehrere Listen je Person. Sie ändert weder die Rangliste noch das Geschmacksprofil.
 
 ### Räume (Großbild-Modus)
 
@@ -292,3 +294,4 @@ Nach jedem abgeschlossenen Meilenstein hier abhaken.
 - **Meilenstein für Spider-Man:** Auf Wunsch des Teams gibt es „Die Spinne aus der Nachbarschaft“ (`SPIDER_MAN`). Er braucht genau neun Filme: drei mit Tobey Maguire, zwei mit Andrew Garfield (mehr gibt es nicht), die ersten drei mit Tom Holland und „Spider-Man: A New Universe“. Weil TMDB sie auf vier Filmreihen verteilt und spätere Teile nicht zählen sollen, steht die Liste fest in `SpecialRules` statt über Collections.
 - **XP-Werte angepasst:** Auf Wunsch des Teams bringt eine Bewertung 4 statt 5 XP und erneutes Sehen 3 statt 2 XP; für die noch nicht gebauten Funktionen gelten die Werte in der Tabelle „Erfahrungspunkte“. Schon gutgeschriebene Punkte in `xp_events` bleiben, wie sie sind.
 - **Level werden exponentiell schwerer:** Auf Wunsch des Teams steigt der Preis je Level um einen festen Faktor statt gleichmäßig (`LevelCurve`, `moviesrus.xp.level-base` und `level-growth`). Der Faktor ist 3 %, damit Level 100 mit rund 2.100 bewerteten Filmen für echte Filmfans erreichbar bleibt. `LevelCurveTest` prüft, dass die Tabelle in `docs/level.md` stimmt. Das Level wird immer aus den XP berechnet; bestehende Konten bekommen es deshalb ohne Migration.
+- **„Dies oder das“ statt Duell, dazu eine Tierlist:** Auf Wunsch des Teams heißt das Duell „Dies oder das“ (englisch „This or that“), weil „Duell“ nach einem Kampf gegen eine andere Person klingt. Es ist ein Minispiel für eine Person: zwei zufällige gesehene Filme, einen wählen, daraus entsteht die Rangliste. Wer lieber selbst sortiert, baut stattdessen eine Tierlist. Beide bringen keine XP. Gebaut werden sie in Meilenstein 6.

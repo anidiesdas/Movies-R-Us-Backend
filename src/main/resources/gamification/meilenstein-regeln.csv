@@ -88,7 +88,7 @@ Mindestens 9 verschiedene Punktzahlen vergeben (0 bis 10),NINE_RATINGS,SPECIAL,9
 "Einen Film mit mindestens 8,5 Punkten bewertet, der bei TMDB weniger als 100 Stimmen hat",HIDDEN_GEM,SPECIAL,1,MOVIES,Hidden gem,A movie with fewer than 100 votes on TMDB rated with at least 8.5 points
 "Einen Film mit mindestens 8,5 bewertet, dessen TMDB-Wertung unter 5 liegt",AGAINST_THE_TIDE,SPECIAL,1,MOVIES,Against the tide,A movie with a TMDB score below 5 rated with at least 8.5 points
 100 Filme in „Entdecken“ geswipt,SWIPES_100,SPECIAL,100,MOMENTS,Swipe finger,"100 movies swiped in ""Discover"""
-50 Duelle entschieden,DUELS_50,SPECIAL,50,MOMENTS,Spoilt for choice,50 duels decided
+50-mal bei „Dies oder das“ entschieden,DUELS_50,SPECIAL,50,MOMENTS,Spoilt for choice,"Chosen 50 times in ""This or that"""
 25 Filme aus dem Trailer-Feed gemerkt,TRAILERS_25,SPECIAL,25,MOMENTS,Just one more trailer,25 movies saved from the trailer feed
 "Eine Gruppe erstellen, der mindestens eine weitere Person beitritt",GROUP_FOUNDED,SPECIAL,1,SOCIAL,Film club founded,Create a group that at least one other person joins
 In einer Gruppe mit mindestens 5 Mitgliedern sein,GROUP_OF_5,SPECIAL,5,SOCIAL,Full house,Be in a group with at least 5 members

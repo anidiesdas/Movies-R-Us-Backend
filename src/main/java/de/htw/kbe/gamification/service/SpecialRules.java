@@ -29,7 +29,7 @@ import java.util.stream.Stream;
  * Eigene Regeln der Meilensteine aus dem Google Sheet, je Schlüssel eine ({@code MilestoneType.SPECIAL}). Ohne
  * Datenbank und ohne TMDB, damit sich jede Regel einzeln testen lässt.
  *
- * <p>Schlüssel ohne Regel hängen an Funktionen, die es noch nicht gibt (Import, Scan, Swipes, Duelle,
+ * <p>Schlüssel ohne Regel hängen an Funktionen, die es noch nicht gibt (Import, Scan, Swipes, Minispiele,
  * Trailer-Feed, Match, Challenges, Quiz). Kommt eine dieser Funktionen dazu, bekommt sie hier ihre Regel.
  */
 final class SpecialRules {
