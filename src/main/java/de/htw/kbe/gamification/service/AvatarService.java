@@ -113,12 +113,34 @@ public class AvatarService {
         if (!complete) {
             throw new InvalidInputException(MISSING_PART);
         }
+        Avatar avatar = avatars.findByUser(userId).orElseGet(() -> new Avatar(userId));
+        Map<String, String> stored = checkedParts(userId, parts, avatar.getParts());
+        avatar.replaceParts(stored, clock.instant());
+        avatar.color(request.skinTone(), request.hairColor(), request.eyeColor());
+        avatar.adjustFace(AvatarFace.complete(request.face()));
+        avatars.persist(avatar);
+        int awarded = xp.awardOnce(userId, XpSource.AVATAR_CREATED, XP_REF, config.xp().avatarCreated());
+        LOG.debugf("Saved avatar of user %d", userId);
+        return toResponse(avatar, awarded);
+    }
+
+    /**
+     * Prüft Teile je Kategorie: Jedes Teil muss es geben, in seine Kategorie passen und freigeschaltet sein; wer
+     * ein Teil schon trägt, darf es behalten, auch wenn es inzwischen ausgeschaltet ist. Eine kurze Frisur lässt
+     * keine Haare hinten zu.
+     *
+     * @param userId angemeldete Person
+     * @param parts  Schlüssel des Cosmetics je Kategorie
+     * @param worn   Teile des gespeicherten Avatars je Name der Kategorie
+     * @return Schlüssel je Name der Kategorie, so wie sie gespeichert werden
+     * @throws InvalidInputException wenn ein Teil unbekannt, falsch einsortiert oder gesperrt ist oder die Frisur
+     *                               keine Haare hinten zulässt
+     */
+    Map<String, String> checkedParts(long userId, Map<CosmeticCategory, String> parts, Map<String, String> worn) {
         Map<String, Cosmetic> byKey = cosmetics.findByKeys(parts.values()).stream()
                 .collect(Collectors.toMap(Cosmetic::getKey, Function.identity()));
         int level = xp.level(userId);
         Set<String> earned = badges.earnedKeys(userId);
-        Avatar avatar = avatars.findByUser(userId).orElseGet(() -> new Avatar(userId));
-        Map<String, String> worn = avatar.getParts();
         Map<String, String> stored = new HashMap<>();
         parts.forEach((category, key) -> {
             Cosmetic cosmetic = byKey.get(key);
@@ -135,16 +157,20 @@ public class AvatarService {
             stored.put(category.name(), key);
         });
         Cosmetic front = byKey.get(parts.get(CosmeticCategory.HAIR_FRONT));
-        if (front.isBlockingHairBack() && parts.containsKey(CosmeticCategory.HAIR_BACK)) {
+        if (front != null && front.isBlockingHairBack() && parts.containsKey(CosmeticCategory.HAIR_BACK)) {
             throw new InvalidInputException(NO_HAIR_BACK);
         }
-        avatar.replaceParts(stored, clock.instant());
-        avatar.color(request.skinTone(), request.hairColor(), request.eyeColor());
-        avatar.adjustFace(AvatarFace.complete(request.face()));
-        avatars.persist(avatar);
-        int awarded = xp.awardOnce(userId, XpSource.AVATAR_CREATED, XP_REF, config.xp().avatarCreated());
-        LOG.debugf("Saved avatar of user %d", userId);
-        return toResponse(avatar, awarded);
+        return stored;
+    }
+
+    /**
+     * Teile des gespeicherten Avatars.
+     *
+     * @param userId angemeldete Person
+     * @return Schlüssel je Name der Kategorie, leer ohne Avatar
+     */
+    Map<String, String> wornParts(long userId) {
+        return avatars.findByUser(userId).map(Avatar::getParts).orElse(Map.of());
     }
 
     /**
