@@ -13,7 +13,6 @@ import de.htw.kbe.entry.event.EntryChangedEvent;
 import de.htw.kbe.entry.service.EntryService;
 import de.htw.kbe.gamification.dto.BadgeResponse;
 import de.htw.kbe.gamification.dto.MilestoneType;
-import de.htw.kbe.gamification.dto.XpSource;
 import de.htw.kbe.gamification.entity.Badge;
 import de.htw.kbe.gamification.entity.Cosmetic;
 import de.htw.kbe.gamification.entity.Milestone;
@@ -45,13 +44,13 @@ import java.util.stream.Collectors;
 import org.jboss.logging.Logger;
 
 /**
- * Meilensteine und Abzeichen: Fortschritt berechnen, erreichte Meilensteine speichern und für Abzeichen XP
- * gutschreiben.
+ * Meilensteine und Abzeichen: Fortschritt berechnen, erreichte Meilensteine speichern. Erfahrungspunkte
+ * gibt es dafür nicht.
  *
  * <p>Welche Meilensteine es gibt, legt das Team im Google Sheet fest ({@link MilestoneSheetService}). Geprüft wird bei
  * jedem gesehenen Film und beim Abruf der Abzeichen; so bekommen auch ältere Konten ihre Meilensteine. Ein
- * erreichter Meilenstein bleibt, auch wenn später Einträge gelöscht werden oder das Team ihn ausschaltet;
- * die 25 XP eines Abzeichens bleiben ebenfalls. Meilensteine schalten außerdem Avatar-Teile frei.
+ * erreichter Meilenstein bleibt, auch wenn später Einträge gelöscht werden oder das Team ihn ausschaltet.
+ * Meilensteine schalten außerdem Avatar-Teile frei.
  */
 @ApplicationScoped
 public class BadgeService {
@@ -246,9 +245,6 @@ public class BadgeService {
                     && MilestoneRules.available(milestone.getType(), key)
                     && progress(milestone, all, earned, status).reached();
             if (reached && badges.insertIfMissing(userId, key, now)) {
-                if (milestone.isBadge()) {
-                    xp.awardOnce(userId, XpSource.BADGE_EARNED, key, config.xp().badgeEarned());
-                }
                 earned.add(key);
                 awarded.add(key);
             }

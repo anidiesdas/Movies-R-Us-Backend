@@ -47,7 +47,7 @@ public class BadgeResource {
      */
     @GET
     @Operation(summary = "Eigene Abzeichen",
-            description = "Alle Abzeichen mit Fortschritt; erreichte werden dabei verliehen (je 25 XP).")
+            description = "Alle Abzeichen mit Fortschritt; erreichte werden dabei verliehen. Sie bringen keine XP.")
     public List<BadgeResponse> list() {
         return badges.list(currentUser.id());
     }

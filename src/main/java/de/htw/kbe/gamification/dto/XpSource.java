@@ -13,6 +13,6 @@ public enum XpSource {
     ENTRY_REWATCHED,
     /** Ersten Avatar gespeichert (Onboarding); Referenz ist immer {@code avatar}. */
     AVATAR_CREATED,
-    /** Abzeichen erhalten; Referenz ist der Schlüssel des Abzeichens, z. B. {@code MOVIES_10}. */
+    /** Nur noch alte Gutschriften: Abzeichen bringen keine Punkte mehr. Referenz ist der Schlüssel des Abzeichens. */
     BADGE_EARNED
 }

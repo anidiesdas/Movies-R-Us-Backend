@@ -189,13 +189,13 @@ class BadgeResourceTest {
     }
 
     @Test
-    void list_calledTwice_givesBadgeXpOnlyOnce() {
+    void list_withEarnedBadge_givesNoExtraXp() {
         watch();
 
         as(token).when().get(BADGES).then().statusCode(200);
         as(token).when().get(BADGES).then().statusCode(200);
 
-        assertEquals(10 + 25, xp());
+        assertEquals(10, xp());
     }
 
     @Test

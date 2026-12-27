@@ -269,14 +269,6 @@ public interface MoviesRusConfig {
         int avatarCreated();
 
         /**
-         * Punkte für jedes erhaltene Abzeichen, je Abzeichen einmal.
-         *
-         * @return XP
-         */
-        @WithDefault("25")
-        int badgeEarned();
-
-        /**
          * Punkte für den Aufstieg von Level 1 auf Level 2.
          *
          * @return XP

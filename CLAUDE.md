@@ -150,9 +150,8 @@ Für diese Detailfragen gibt es keine Vorgabe aus dem Team. **Nicht nachfragen, 
 | Onboarding abschließen | 50 | einmalig |
 | 5 Swipes | 1 | höchstens 10 pro Tag (50 Swipes) |
 | Poster-Quiz Platz 1, 2, 3 | 50, 30, 20 | je Quiz |
-| Abzeichen erhalten | 25 | je Abzeichen |
 
-Keine XP gibt es für Minispiele („Dies oder das“, Tierlist), Import (auch nicht für die importierten Filme), gemerkte Filme aus dem Trailer-Feed, Filmabende und Challenges.
+Keine XP gibt es für Abzeichen, Minispiele („Dies oder das“, Tierlist), Import (auch nicht für die importierten Filme), gemerkte Filme aus dem Trailer-Feed, Filmabende und Challenges.
 
 ### Level und Spielfeld
 
@@ -296,3 +295,4 @@ Nach jedem abgeschlossenen Meilenstein hier abhaken.
 - **Level werden exponentiell schwerer:** Auf Wunsch des Teams steigt der Preis je Level um einen festen Faktor statt gleichmäßig (`LevelCurve`, `moviesrus.xp.level-base` und `level-growth`). Der Faktor ist 3 %, damit Level 100 mit rund 2.100 bewerteten Filmen für echte Filmfans erreichbar bleibt. `LevelCurveTest` prüft, dass die Tabelle in `docs/level.md` stimmt. Das Level wird immer aus den XP berechnet; bestehende Konten bekommen es deshalb ohne Migration.
 - **„Dies oder das“ statt Duell, dazu eine Tierlist:** Auf Wunsch des Teams heißt das Duell „Dies oder das“ (englisch „This or that“), weil „Duell“ nach einem Kampf gegen eine andere Person klingt. Es ist ein Minispiel für eine Person: zwei zufällige gesehene Filme, einen wählen, daraus entsteht die Rangliste. Wer lieber selbst sortiert, baut stattdessen eine Tierlist. Beide bringen keine XP. Gebaut werden sie in Meilenstein 6; bis dahin stehen sie mit Beschreibung in `docs/backlog.md`.
 - **Gleichzeitige Anfragen:** Ein Stresstest vor dem Pull Request fand `500` bei doppelten Klicks und zwei Geräten. Lehnt die Datenbank eine Änderung ab, weil eine andere Anfrage schneller war (doppelter Schlüssel, `@Version`, Verklemmung), macht `ExceptionMappers` daraus `409`, aus nicht speicherbaren Zeichen `400`. Öffnen zwei Personen gleichzeitig einen neuen Film, wartet die zweite kurz (`MovieRepository.lockOrCreate`), statt einen Fehler zu bekommen. Austritte aus einer Gruppe laufen nacheinander, damit immer ein Admin bleibt und die letzte Person die Gruppe löscht. `ConcurrentRequestsTest` prüft das.
+- **Abzeichen bringen keine XP:** Auf Wunsch des Teams gibt es für ein erreichtes Abzeichen keine Erfahrungspunkte mehr; es ist selbst die Belohnung. Das ersetzt die 25 XP in allen Einträgen oben. Schon gutgeschriebene Punkte (`BADGE_EARNED` in `xp_events`) bleiben, neue kommen nicht dazu.
