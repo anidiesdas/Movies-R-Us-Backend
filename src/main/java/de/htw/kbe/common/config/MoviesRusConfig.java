@@ -361,14 +361,6 @@ public interface MoviesRusConfig {
         double watchlist();
 
         /**
-         * Beitrag eines abgebrochenen Films.
-         *
-         * @return Beitrag, negativ
-         */
-        @WithDefault("-0.5")
-        double dropped();
-
-        /**
          * Höchstens so viele Stichwörter je Film zählen.
          *
          * @return Anzahl

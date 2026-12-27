@@ -115,21 +115,31 @@ class TasteProfileServiceTest {
     }
 
     @Test
-    void value_dropped_countsMinusHalf() {
-        assertEquals(-0.5, TasteProfileService.value(entry(CACHED_ID, EntryStatus.DROPPED, NOW), TASTE), DELTA);
+    void value_dropped_countsNothing() {
+        assertEquals(0, TasteProfileService.value(entry(CACHED_ID, EntryStatus.DROPPED, NOW), TASTE), DELTA);
+    }
+
+    @Test
+    void profile_droppedMovie_isIgnoredEverywhere() {
+        when(entries.listedMovies(USER_ID)).thenReturn(List.of(entry(CACHED_ID, EntryStatus.DROPPED, NOW)));
+
+        TasteProfileResponse response = service.profile(USER_ID);
+
+        assertEquals(new TasteProfileResponse.Basis(0, 0, 0), response.basedOn());
+        assertTrue(response.genres().isEmpty());
     }
 
     @Test
     void profile_movieNotInCache_isSkippedButCounted() {
         when(entries.listedMovies(USER_ID)).thenReturn(List.of(
                 entry(CACHED_ID, EntryStatus.WATCHLIST, NOW),
-                entry(MISSING_ID, EntryStatus.DROPPED, NOW)));
+                entry(MISSING_ID, EntryStatus.WATCHLIST, NOW)));
 
         TasteProfileResponse response = service.profile(USER_ID);
 
         assertEquals(1, response.genres().size());
         assertEquals(0.5, response.genres().get(0).weight(), DELTA);
-        assertEquals(1, response.basedOn().dropped());
+        assertEquals(2, response.basedOn().watchlist());
         assertEquals(0.5, stored.getWeights().get(TasteCategory.GENRE).get(SCI_FI).weight(), DELTA);
     }
 
@@ -210,11 +220,6 @@ class TasteProfileServiceTest {
         @Override
         public double watchlist() {
             return 0.5;
-        }
-
-        @Override
-        public double dropped() {
-            return -0.5;
         }
 
         @Override

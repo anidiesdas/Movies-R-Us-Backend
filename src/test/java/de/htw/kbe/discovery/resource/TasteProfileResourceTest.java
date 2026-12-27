@@ -5,6 +5,8 @@ import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.hasKey;
+import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -50,6 +52,8 @@ class TasteProfileResourceTest {
     private static final String STATUS = "status";
     private static final String RATING = "rating";
     private static final String VERSION = "version";
+    private static final String BASED_ON_UNRATED = "basedOn.unrated";
+    private static final String BASED_ON_WATCHLIST = "basedOn.watchlist";
     private static final String BASED_ON_RATED = "basedOn.rated";
     private static final String STORED_PROFILES = "select count(*) from taste_profiles where user_id = :id";
 
@@ -78,9 +82,8 @@ class TasteProfileResourceTest {
         taste().statusCode(200)
                 .body("updatedAt", notNullValue())
                 .body(BASED_ON_RATED, equalTo(0))
-                .body("basedOn.unrated", equalTo(0))
-                .body("basedOn.watchlist", equalTo(0))
-                .body("basedOn.dropped", equalTo(0))
+                .body(BASED_ON_UNRATED, equalTo(0))
+                .body(BASED_ON_WATCHLIST, equalTo(0))
                 .body(GENRES, empty())
                 .body("decades", empty())
                 .body("keywords", empty())
@@ -114,8 +117,8 @@ class TasteProfileResourceTest {
         add(Map.of(TMDB_ID, TmdbWireMock.HORROR_ID, STATUS, "WATCHLIST"));
 
         taste().statusCode(200)
-                .body("basedOn.unrated", equalTo(1))
-                .body("basedOn.watchlist", equalTo(1))
+                .body(BASED_ON_UNRATED, equalTo(1))
+                .body(BASED_ON_WATCHLIST, equalTo(1))
                 .body(GENRE_KEYS, contains(HORROR, THRILLER, "12", "18", SCI_FI))
                 .body(FIRST_GENRE_WEIGHT, equalTo(0.5f))
                 .body(LAST_GENRE_WEIGHT, equalTo(0.3f))
@@ -123,14 +126,15 @@ class TasteProfileResourceTest {
     }
 
     @Test
-    void taste_droppedMovie_countsMinusHalf() {
+    void taste_droppedMovie_isIgnored() {
         add(Map.of(TMDB_ID, TmdbWireMock.HORROR_ID, STATUS, "DROPPED"));
 
         taste().statusCode(200)
-                .body("basedOn.dropped", equalTo(1))
-                .body(GENRE_KEYS, contains(HORROR, THRILLER))
-                .body(FIRST_GENRE_WEIGHT, equalTo(-0.5f))
-                .body("genres[0].affinity", equalTo(-1.0f));
+                .body("basedOn", not(hasKey("dropped")))
+                .body(BASED_ON_RATED, equalTo(0))
+                .body(BASED_ON_UNRATED, equalTo(0))
+                .body(BASED_ON_WATCHLIST, equalTo(0))
+                .body(GENRES, empty());
     }
 
     @Test
@@ -173,7 +177,7 @@ class TasteProfileResourceTest {
     void taste_storedWeights_canBeReadBackAndAreReplacedOnNextRequest() {
         add(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHED, RATING, 10));
         taste().statusCode(200);
-        add(Map.of(TMDB_ID, TmdbWireMock.HORROR_ID, STATUS, "DROPPED"));
+        add(Map.of(TMDB_ID, TmdbWireMock.HORROR_ID, STATUS, WATCHED, RATING, 0));
         taste().statusCode(200);
         long userId = userId();
 
@@ -181,7 +185,7 @@ class TasteProfileResourceTest {
                 .call(() -> profiles.findByUser(userId).orElseThrow().getWeights());
 
         assertEquals(new TasteWeight("Science Fiction", 1.0), weights.get(TasteCategory.GENRE).get(SCI_FI));
-        assertEquals(new TasteWeight("Horror", -0.5), weights.get(TasteCategory.GENRE).get(HORROR));
+        assertEquals(new TasteWeight("Horror", -1.0), weights.get(TasteCategory.GENRE).get(HORROR));
         assertEquals(new TasteWeight(NOLAN, 1.0), weights.get(TasteCategory.DIRECTOR).get("525"));
         assertEquals(1L, count(STORED_PROFILES, userId));
     }

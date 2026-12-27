@@ -44,7 +44,8 @@ public class TasteProfileResource {
      */
     @GET
     @Operation(summary = "Eigenes Geschmacksprofil",
-            description = "Aus Bewertungen, gesehenen Filmen, Watchlist und abgebrochenen Filmen; nur für die Person "
+            description = "Aus Bewertungen, gesehenen Filmen und Watchlist; abgebrochene Filme zählen nicht. "
+                    + "Nur für die Person "
                     + "selbst. Eine Bewertung zählt (Punkte − 5) / 5; ältere Einträge zählen weniger "
                     + "(Halbwertszeit 180 Tage).")
     @APIResponse(responseCode = "200", description = "Profil neu berechnet und gespeichert",

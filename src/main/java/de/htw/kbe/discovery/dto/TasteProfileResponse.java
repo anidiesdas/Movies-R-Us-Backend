@@ -17,7 +17,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
  * @param actors    Hauptrollen
  */
 @Schema(description = "Eigenes Geschmacksprofil, nur für die Person selbst", example = """
-        {"updatedAt": "2026-12-26T18:00:00Z", "basedOn": {"rated": 12, "unrated": 3, "watchlist": 5, "dropped": 1},
+        {"updatedAt": "2026-12-26T18:00:00Z", "basedOn": {"rated": 12, "unrated": 3, "watchlist": 5},
          "genres": [{"key": "878", "name": "Science Fiction", "weight": 2.4, "affinity": 1.0},
                     {"key": "27", "name": "Horror", "weight": -0.8, "affinity": -0.33}],
          "decades": [{"key": "2010", "name": "2010", "weight": 3.1, "affinity": 1.0}],
@@ -39,8 +39,7 @@ public record TasteProfileResponse(
      * @param rated     gesehen und bewertet
      * @param unrated   gesehen, aber nicht bewertet
      * @param watchlist auf der Watchlist
-     * @param dropped   abgebrochen
      */
-    public record Basis(int rated, int unrated, int watchlist, int dropped) {
+    public record Basis(int rated, int unrated, int watchlist) {
     }
 }

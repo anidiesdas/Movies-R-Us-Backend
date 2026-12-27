@@ -25,9 +25,9 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * Geschmacksprofil aus der Filmliste: Bewertungen, gesehene Filme ohne Bewertung, erneutes Sehen, Watchlist und
- * abgebrochene Filme. Es wird bei jedem Abruf neu berechnet und gespeichert; Swipes, Duelle und der Trailer-Feed
- * kommen mit ihren Funktionen dazu. Das Profil ist privat.
+ * Geschmacksprofil aus der Filmliste: Bewertungen, gesehene Filme ohne Bewertung, erneutes Sehen und
+ * Watchlist. Abgebrochene Filme zählen nicht. Es wird bei jedem Abruf neu berechnet und gespeichert; Swipes,
+ * Duelle und der Trailer-Feed kommen mit ihren Funktionen dazu. Das Profil ist privat.
  */
 @ApplicationScoped
 public class TasteProfileService {
@@ -81,7 +81,10 @@ public class TasteProfileService {
     @Transactional
     public TasteProfileResponse profile(long userId) {
         users.requireExisting(userId);
-        List<ListedMovie> facts = entries.listedMovies(userId);
+        // Abgebrochene Filme werden nicht getrackt; sie zählen weder im Profil noch in basedOn
+        List<ListedMovie> facts = entries.listedMovies(userId).stream()
+                .filter(entry -> entry.status() != EntryStatus.DROPPED)
+                .toList();
         MoviesRusConfig.Taste taste = config.taste();
         Map<Long, MovieFeatures> features = catalog.movieFeatures(
                 facts.stream().map(ListedMovie::tmdbId).toList(), taste.keywordsPerMovie(), taste.castPerMovie())
@@ -110,14 +113,14 @@ public class TasteProfileService {
                 TasteMath.top(weights.get(TasteCategory.ACTOR), MAX_PEOPLE));
     }
 
-    /** Beitrag eines Eintrags; gesehene Filme bekommen für jedes erneute Sehen etwas dazu. */
+    /** Beitrag eines Eintrags; erneutes Sehen bringt etwas dazu, abgebrochene Filme zählen nicht. */
     static double value(ListedMovie entry, MoviesRusConfig.Taste taste) {
         return switch (entry.status()) {
             case WATCHED -> (entry.rating() == null ? taste.watchedUnrated()
                     : TasteMath.ratingValue(entry.rating(), taste.ratingNeutral(), taste.ratingDivisor()))
                     + taste.rewatchBonus() * Math.min(entry.rewatchCount(), taste.maxRewatches());
             case WATCHLIST -> taste.watchlist();
-            case DROPPED -> taste.dropped();
+            case DROPPED -> 0;
         };
     }
 
@@ -130,7 +133,6 @@ public class TasteProfileService {
         int rated = 0;
         int unrated = 0;
         int watchlist = 0;
-        int dropped = 0;
         for (ListedMovie entry : facts) {
             if (entry.status() == EntryStatus.WATCHED && entry.rating() != null) {
                 rated++;
@@ -138,10 +140,8 @@ public class TasteProfileService {
                 unrated++;
             } else if (entry.status() == EntryStatus.WATCHLIST) {
                 watchlist++;
-            } else {
-                dropped++;
             }
         }
-        return new TasteProfileResponse.Basis(rated, unrated, watchlist, dropped);
+        return new TasteProfileResponse.Basis(rated, unrated, watchlist);
     }
 }
