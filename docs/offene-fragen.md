@@ -70,6 +70,19 @@ Neue Fragen kommen unten dazu. Beantwortete Fragen wandern mit Antwort und Datum
 - **Vorläufig entschieden:** Ja. Der Katalog ist ohnehin öffentlich. Die Anmeldeseite zeigt eine Poster-Wand aus `GET /api/movies/trending`. Fällt der Katalog aus, bleibt der ruhige Hintergrund.
 - **Alternative:** Die Anmeldeseite lädt nichts, bevor man angemeldet ist.
 
+### 22. Sofort überall abgemeldet?
+
+- **Frage:** Sollen andere Tabs und noch gültige Zugriffstokens beim Abmelden oder nach einem Passwortwechsel sofort enden?
+- **Vorläufig entschieden:**
+  - Im selben Browser melden sich andere Tabs sofort mit ab (`storage`-Ereignis).
+  - Ein schon ausgegebenes Zugriffstoken gilt im Backend bis zu 60 Minuten weiter. Refresh-Tokens werden sofort widerrufen.
+- **Alternative:** Das Backend prüft `iat` gegen einen Zeitstempel „Sitzungen beendet am“. Dann enden auch fremde Geräte sofort, dafür kommt bei jeder Anfrage ein Datenbankzugriff dazu.
+
+### 23. HSTS in nginx oder im TLS-Proxy?
+
+- **Vorläufig entschieden:** nginx setzt `Strict-Transport-Security: max-age=31536000; includeSubDomains` selbst. Über HTTP ignorieren Browser den Header.
+- **Alternative:** Nur der TLS-Proxy des Betriebs setzt den Header, sobald das Deployment feststeht.
+
 ## Geklärt
 
 | # | Frage | Antwort | Datum |
