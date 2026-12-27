@@ -55,6 +55,21 @@ Neue Fragen kommen unten dazu. Beantwortete Fragen wandern mit Antwort und Datum
 - **Vorläufig entschieden:** keine. Gegen das Raten von Passwörtern schützt die Sperre nach 5 Fehlversuchen, und die Fehlversuche werden jetzt atomar gezählt.
 - **Alternative:** eine Grenze je IP, z. B. 20 Anfragen pro Minute, mit `429` und `Retry-After`.
 
+### 19. Helles Design in Weiß oder Off-White?
+
+- **Vorläufig entschieden:** Weiß wie bisher, so wie es in der `CLAUDE.md` steht („hell passend zum Logo auf Weiß“).
+- **Alternative:** ein leichtes Off-White. Die Design-Richtung der UI/UX-Rolle schlägt das vor, damit Poster und Karten mehr Tiefe bekommen.
+
+### 20. Spotlight auf der Startseite automatisch wechseln?
+
+- **Vorläufig entschieden:** Das Spotlight wechselt alle 7 Sekunden. Es gibt einen sichtbaren Knopf zum Anhalten. Bei Fokus, Hover und „weniger Bewegung“ steht es still (WCAG 2.2.2).
+- **Alternative:** Es wechselt nur von Hand.
+
+### 21. Trend-Poster schon auf der Anmeldeseite?
+
+- **Vorläufig entschieden:** Ja. Der Katalog ist ohnehin öffentlich. Die Anmeldeseite zeigt eine Poster-Wand aus `GET /api/movies/trending`. Fällt der Katalog aus, bleibt der ruhige Hintergrund.
+- **Alternative:** Die Anmeldeseite lädt nichts, bevor man angemeldet ist.
+
 ## Geklärt
 
 | # | Frage | Antwort | Datum |
