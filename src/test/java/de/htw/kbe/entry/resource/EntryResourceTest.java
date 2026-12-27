@@ -250,6 +250,7 @@ class EntryResourceTest {
     @Test
     void list_withInvalidSize_returnsBadRequest() {
         as(token).queryParam("size", 0).when().get(ENTRIES).then().statusCode(400);
+        as(token).queryParam("page", Integer.MAX_VALUE).when().get(ENTRIES).then().statusCode(400);
     }
 
     @Test

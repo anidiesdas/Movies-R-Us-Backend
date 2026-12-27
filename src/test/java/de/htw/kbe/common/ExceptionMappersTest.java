@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import jakarta.persistence.OptimisticLockException;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Path;
@@ -11,7 +12,10 @@ import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriInfo;
+import java.sql.SQLException;
 import java.util.Set;
+import org.hibernate.exception.DataException;
+import org.hibernate.exception.LockAcquisitionException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -108,6 +112,25 @@ class ExceptionMappersTest {
             ErrorResponse body = (ErrorResponse) response.getEntity();
             assertEquals(500, response.getStatus());
             assertEquals("Ein unerwarteter Fehler ist aufgetreten.", body.message());
+        }
+    }
+
+    @Test
+    void mapUnexpected_databaseConflict_returns409() {
+        SQLException sql = new SQLException("duplicate key");
+        assertUnexpectedStatus(409, new org.hibernate.exception.ConstraintViolationException("x", sql, "unique"));
+        assertUnexpectedStatus(409, new IllegalStateException(new OptimisticLockException()));
+        assertUnexpectedStatus(409, new LockAcquisitionException("deadlock", sql));
+    }
+
+    @Test
+    void mapUnexpected_unstorableCharacters_returns400() {
+        assertUnexpectedStatus(400, new DataException("invalid byte sequence", new SQLException("0x00")));
+    }
+
+    private void assertUnexpectedStatus(int expected, Exception exception) {
+        try (Response response = mappers.mapUnexpected(exception, uriInfo)) {
+            assertEquals(expected, response.getStatus());
         }
     }
 

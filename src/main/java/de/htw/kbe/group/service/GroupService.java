@@ -22,6 +22,7 @@ import de.htw.kbe.user.event.UserDeletionRequestedEvent;
 import de.htw.kbe.user.service.UserService;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
+import jakarta.persistence.LockModeType;
 import jakarta.transaction.Transactional;
 import java.time.Clock;
 import java.util.Comparator;
@@ -281,6 +282,8 @@ public class GroupService {
 
     private void leave(GroupMember leaving) {
         long groupId = leaving.getGroupId();
+        // Austritte nacheinander, damit immer ein Admin bleibt und die letzte Person die Gruppe löscht
+        groups.findById(groupId, LockModeType.PESSIMISTIC_WRITE);
         members.delete(leaving);
         members.flush();
         List<GroupMember> remaining = members.listByGroup(groupId);

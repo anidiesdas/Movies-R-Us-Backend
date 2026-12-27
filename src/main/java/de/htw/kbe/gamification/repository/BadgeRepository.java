@@ -3,6 +3,7 @@ package de.htw.kbe.gamification.repository;
 import de.htw.kbe.gamification.entity.Badge;
 import io.quarkus.hibernate.orm.panache.PanacheRepository;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.persistence.LockModeType;
 import java.time.Instant;
 import java.util.List;
 
@@ -44,13 +45,15 @@ public class BadgeRepository implements PanacheRepository<Badge> {
     }
 
     /**
-     * Pinnt Abzeichen in der angegebenen Reihenfolge an und löst alle anderen. Das erste Update sperrt alle
-     * Abzeichen der Person, damit gleichzeitige Anfragen nacheinander laufen und kein Platz doppelt vergeben wird.
+     * Pinnt Abzeichen in der angegebenen Reihenfolge an und löst alle anderen. Zuerst werden alle Abzeichen der
+     * Person gesperrt, immer in derselben Reihenfolge: So laufen gleichzeitige Anfragen nacheinander, ohne sich
+     * gegenseitig zu blockieren, und kein Platz wird doppelt vergeben.
      *
      * @param userId Person
      * @param keys   Schlüssel erreichter Abzeichen, das erste kommt auf Platz 1
      */
     public void replacePins(long userId, List<String> keys) {
+        find("userId = ?1 order by id", userId).withLock(LockModeType.PESSIMISTIC_WRITE).list();
         update("pinPosition = null where userId = ?1", userId);
         int position = 1;
         for (String key : keys) {

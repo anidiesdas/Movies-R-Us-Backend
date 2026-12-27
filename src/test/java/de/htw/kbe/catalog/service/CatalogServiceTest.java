@@ -90,6 +90,9 @@ class CatalogServiceTest {
     void getMovie_withoutGermanTitle_fallsBackToOriginalTitle() {
         when(movies.findByTmdbId(TMDB_ID)).thenReturn(Optional.empty());
         when(tmdb.movie(TMDB_ID)).thenReturn(details(null));
+        Movie created = new Movie(TMDB_ID);
+        created.setFetchedAt(Instant.EPOCH);
+        when(movies.lockOrCreate(TMDB_ID)).thenReturn(created);
 
         MovieDetailResponse result = service.getMovie(TMDB_ID);
 

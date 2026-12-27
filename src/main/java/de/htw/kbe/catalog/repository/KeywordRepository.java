@@ -20,4 +20,24 @@ public class KeywordRepository implements PanacheRepository<Keyword> {
     public Optional<Keyword> findByTmdbId(int tmdbId) {
         return find("tmdbId", tmdbId).firstResultOptional();
     }
+
+    /**
+     * Sucht das Stichwort und legt es an, wenn es noch fehlt. Gleichzeitige Anfragen erzeugen keinen Fehler, weil die
+     * Datenbank doppelte Zeilen still verwirft.
+     *
+     * @param tmdbId ID bei TMDB
+     * @param name   Name
+     * @return das Stichwort
+     */
+    public Keyword findOrCreate(int tmdbId, String name) {
+        return findByTmdbId(tmdbId).orElseGet(() -> {
+            getEntityManager().createNativeQuery("""
+                    insert into keywords (tmdb_id, name) values (:tmdbId, :name)
+                    on conflict (tmdb_id) do nothing""")
+                    .setParameter("tmdbId", tmdbId)
+                    .setParameter("name", name)
+                    .executeUpdate();
+            return findByTmdbId(tmdbId).orElseThrow();
+        });
+    }
 }

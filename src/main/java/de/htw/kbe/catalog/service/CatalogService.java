@@ -17,7 +17,6 @@ import de.htw.kbe.catalog.dto.TmdbMoviePage;
 import de.htw.kbe.catalog.dto.TmdbMovieSummary;
 import de.htw.kbe.catalog.dto.TmdbPersonPage;
 import de.htw.kbe.catalog.entity.Genre;
-import de.htw.kbe.catalog.entity.Keyword;
 import de.htw.kbe.catalog.entity.Movie;
 import de.htw.kbe.catalog.repository.GenreRepository;
 import de.htw.kbe.catalog.repository.KeywordRepository;
@@ -184,8 +183,10 @@ public class CatalogService {
             throw e;
         }
 
-        Movie movie = cached.orElseGet(() -> new Movie(tmdbId));
-        store(movie, details, now);
+        Movie movie = movieRepository.lockOrCreate(tmdbId);
+        if (!movie.getFetchedAt().plus(detailsMaxAge).isAfter(now)) {
+            store(movie, details, now);
+        }
         return mapper.toDetail(details, now, false);
     }
 
@@ -317,37 +318,21 @@ public class CatalogService {
         movie.setPayload(writePayload(details));
         movie.setFetchedAt(now);
 
+        // Immer in derselben Reihenfolge, damit sich gleichzeitige Anfragen nicht gegenseitig blockieren
         movie.getGenres().clear();
         if (details.genres() != null) {
-            details.genres().forEach(genre -> movie.getGenres().add(findOrCreateGenre(genre)));
+            details.genres().stream().sorted(Comparator.comparing(TmdbGenre::id)).forEach(genre -> {
+                Genre stored = genreRepository.findOrCreate((int) genre.id(), genre.name());
+                stored.setName(genre.name());
+                movie.getGenres().add(stored);
+            });
         }
         movie.getKeywords().clear();
         if (details.keywords() != null && details.keywords().keywords() != null) {
-            details.keywords().keywords().forEach(keyword -> movie.getKeywords().add(
-                    findOrCreateKeyword((int) keyword.id(), keyword.name())));
+            details.keywords().keywords().stream().sorted(Comparator.comparing(TmdbMovieDetails.Keyword::id))
+                    .forEach(keyword -> movie.getKeywords().add(
+                            keywordRepository.findOrCreate((int) keyword.id(), keyword.name())));
         }
-        if (movie.getId() == null) {
-            movieRepository.persist(movie);
-        }
-    }
-
-    private Genre findOrCreateGenre(TmdbGenre tmdbGenre) {
-        int tmdbId = (int) tmdbGenre.id();
-        Genre genre = genreRepository.findByTmdbId(tmdbId).orElseGet(() -> {
-            Genre created = new Genre(tmdbId, tmdbGenre.name());
-            genreRepository.persist(created);
-            return created;
-        });
-        genre.setName(tmdbGenre.name());
-        return genre;
-    }
-
-    private Keyword findOrCreateKeyword(int tmdbId, String name) {
-        return keywordRepository.findByTmdbId(tmdbId).orElseGet(() -> {
-            Keyword created = new Keyword(tmdbId, name);
-            keywordRepository.persist(created);
-            return created;
-        });
     }
 
     private String writePayload(TmdbMovieDetails details) {

@@ -129,6 +129,9 @@ public class EntryService {
         if (page < 0) {
             throw new InvalidInputException("Die Seite darf nicht negativ sein.");
         }
+        if ((long) page * pageSize > Integer.MAX_VALUE) {
+            throw new InvalidInputException("So viele Seiten gibt es nicht.");
+        }
         if (tmdbId != null) {
             List<EntryResponse> items = entries.findByUserAndMovie(userId, tmdbId)
                     .filter(entry -> status == null || entry.getStatus() == status)
