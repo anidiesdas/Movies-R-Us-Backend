@@ -1,15 +1,21 @@
 package de.htw.kbe.discovery.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import de.htw.kbe.catalog.dto.MovieFeatures;
 import de.htw.kbe.catalog.service.CatalogService;
+import de.htw.kbe.common.ResourceNotFoundException;
 import de.htw.kbe.common.config.MoviesRusConfig;
 import de.htw.kbe.discovery.dto.TasteCategory;
 import de.htw.kbe.discovery.dto.TasteProfileResponse;
@@ -18,6 +24,7 @@ import de.htw.kbe.discovery.repository.TasteProfileRepository;
 import de.htw.kbe.entry.dto.EntryStatus;
 import de.htw.kbe.entry.dto.ListedMovie;
 import de.htw.kbe.entry.service.EntryService;
+import de.htw.kbe.user.service.UserService;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
@@ -42,12 +49,14 @@ class TasteProfileServiceTest {
             List.of(new MovieFeatures.Feature(878, "Science Fiction")), List.of(), List.of(), List.of());
 
     private EntryService entries;
+    private UserService users;
     private TasteProfileRepository profiles;
     private TasteProfile stored;
     private TasteProfileService service;
 
     @BeforeEach
     void setUp() {
+        users = mock(UserService.class);
         entries = mock(EntryService.class);
         profiles = mock(TasteProfileRepository.class);
         MoviesRusConfig config = mock(MoviesRusConfig.class);
@@ -57,7 +66,16 @@ class TasteProfileServiceTest {
         when(profiles.findByUser(USER_ID)).thenReturn(Optional.of(stored));
         CatalogService catalog = mock(CatalogService.class);
         when(catalog.movieFeatures(anyCollection(), anyInt(), anyInt())).thenReturn(List.of(SPACE));
-        service = new TasteProfileService(entries, catalog, profiles, config, Clock.fixed(NOW, ZoneOffset.UTC));
+        service = new TasteProfileService(users, entries, catalog, profiles, config, Clock.fixed(NOW, ZoneOffset.UTC));
+    }
+
+    @Test
+    void profile_deletedAccount_throwsNotFoundAndStoresNothing() {
+        doThrow(new ResourceNotFoundException("Dieses Konto gibt es nicht.")).when(users).requireExisting(USER_ID);
+
+        assertThrows(ResourceNotFoundException.class, () -> service.profile(USER_ID));
+
+        verify(profiles, never()).insertIfMissing(anyLong(), any(Instant.class));
     }
 
     @Test

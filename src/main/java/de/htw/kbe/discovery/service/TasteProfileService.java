@@ -11,6 +11,7 @@ import de.htw.kbe.discovery.repository.TasteProfileRepository;
 import de.htw.kbe.entry.dto.EntryStatus;
 import de.htw.kbe.entry.dto.ListedMovie;
 import de.htw.kbe.entry.service.EntryService;
+import de.htw.kbe.user.service.UserService;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
 import java.time.Clock;
@@ -43,6 +44,7 @@ public class TasteProfileService {
     /** So viele Personen je Art (Regie, Hauptrollen) zeigt die Antwort höchstens. */
     static final int MAX_PEOPLE = 6;
 
+    private final UserService users;
     private final EntryService entries;
     private final CatalogService catalog;
     private final TasteProfileRepository profiles;
@@ -52,14 +54,16 @@ public class TasteProfileService {
     /**
      * Erstellt den Service; Quarkus übergibt die Abhängigkeiten.
      *
+     * @param users    Konten
      * @param entries  Filmliste
      * @param catalog  Merkmale der Filme aus dem Zwischenspeicher
      * @param profiles gespeicherte Profile
      * @param config   Einstellungen
      * @param clock    Uhr
      */
-    public TasteProfileService(EntryService entries, CatalogService catalog, TasteProfileRepository profiles,
-            MoviesRusConfig config, Clock clock) {
+    public TasteProfileService(UserService users, EntryService entries, CatalogService catalog,
+            TasteProfileRepository profiles, MoviesRusConfig config, Clock clock) {
+        this.users = users;
         this.entries = entries;
         this.catalog = catalog;
         this.profiles = profiles;
@@ -72,9 +76,11 @@ public class TasteProfileService {
      *
      * @param userId angemeldete Person
      * @return Profil mit den stärksten Merkmalen je Art
+     * @throws de.htw.kbe.common.ResourceNotFoundException wenn es das Konto nicht mehr gibt
      */
     @Transactional
     public TasteProfileResponse profile(long userId) {
+        users.requireExisting(userId);
         List<ListedMovie> facts = entries.listedMovies(userId);
         MoviesRusConfig.Taste taste = config.taste();
         Map<Long, MovieFeatures> features = catalog.movieFeatures(

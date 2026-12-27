@@ -147,6 +147,16 @@ public class UserService {
     }
 
     /**
+     * Prüft, ob es das Konto noch gibt, z. B. für ein noch gültiges JWT eines gelöschten Kontos.
+     *
+     * @param userId Nutzer-ID
+     * @throws ResourceNotFoundException wenn es das Konto nicht mehr gibt
+     */
+    public void requireExisting(long userId) {
+        find(userId);
+    }
+
+    /**
      * Ändert Nutzername, Land und eigene Streamingdienste.
      *
      * @param userId  Nutzer-ID

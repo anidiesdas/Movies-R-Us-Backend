@@ -50,6 +50,7 @@ public class TasteProfileResource {
     @APIResponse(responseCode = "200", description = "Profil neu berechnet und gespeichert",
             content = @Content(schema = @Schema(implementation = TasteProfileResponse.class)))
     @APIResponse(responseCode = "401", description = "Nicht angemeldet")
+    @APIResponse(responseCode = "404", description = "Konto gibt es nicht mehr")
     public TasteProfileResponse get() {
         return profiles.profile(currentUser.id());
     }

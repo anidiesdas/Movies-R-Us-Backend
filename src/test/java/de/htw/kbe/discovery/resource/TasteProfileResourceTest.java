@@ -175,7 +175,7 @@ class TasteProfileResourceTest {
         taste().statusCode(200);
         add(Map.of(TMDB_ID, TmdbWireMock.HORROR_ID, STATUS, "DROPPED"));
         taste().statusCode(200);
-        long userId = ((Number) account.path("user.id")).longValue();
+        long userId = userId();
 
         Map<TasteCategory, Map<String, TasteWeight>> weights = QuarkusTransaction.requiringNew()
                 .call(() -> profiles.findByUser(userId).orElseThrow().getWeights());
@@ -190,7 +190,7 @@ class TasteProfileResourceTest {
     void taste_isStored_andDeletingTheAccountRemovesIt() {
         add(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHED, RATING, 10));
         taste().statusCode(200);
-        long userId = ((Number) account.path("user.id")).longValue();
+        long userId = userId();
 
         assertEquals(1L, count(STORED_PROFILES, userId));
         String weights = (String) entityManager
@@ -205,6 +205,20 @@ class TasteProfileResourceTest {
         assertEquals(0L, count(STORED_PROFILES, userId));
     }
 
+    @Test
+    void taste_deletedAccountWithValidToken_returnsNotFoundAndStoresNothing() {
+        add(Map.of(TMDB_ID, TmdbWireMock.HORROR_ID, STATUS, WATCHED, RATING, 10));
+        long userId = userId();
+        given().auth().oauth2(token).contentType(ContentType.JSON)
+                .body(Map.of("password", TestAccounts.PASSWORD))
+                .when().delete("/api/me").then().statusCode(204);
+
+        taste().statusCode(404).body("status", equalTo(404))
+                .body("message", equalTo("Dieses Konto gibt es nicht."));
+
+        assertEquals(0L, count(STORED_PROFILES, userId));
+    }
+
     private long add(Map<String, Object> entry) {
         return ((Number) given().auth().oauth2(token).contentType(ContentType.JSON).body(entry)
                 .when().post(ENTRIES).then().statusCode(201).extract().path(ID)).longValue();
@@ -213,6 +227,10 @@ class TasteProfileResourceTest {
     private void rewatch(long id, int version) {
         given().auth().oauth2(token).contentType(ContentType.JSON).body(Map.of(VERSION, version))
                 .when().post(ENTRIES + "/{id}/rewatch", id).then().statusCode(200);
+    }
+
+    private long userId() {
+        return ((Number) account.path("user.id")).longValue();
     }
 
     private ValidatableResponse taste() {
