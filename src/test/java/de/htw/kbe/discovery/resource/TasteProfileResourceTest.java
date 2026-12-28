@@ -196,15 +196,15 @@ class TasteProfileResourceTest {
     }
 
     @Test
-    void taste_deletedAccountWithValidToken_returnsNotFoundAndStoresNothing() {
+    void taste_deletedAccountWithValidToken_returnsUnauthorizedAndStoresNothing() {
         add(Map.of(TMDB_ID, TmdbWireMock.HORROR_ID, STATUS, WATCHED, RATING, 10));
         long userId = userId();
         given().auth().oauth2(token).contentType(ContentType.JSON)
                 .body(Map.of("password", TestAccounts.PASSWORD))
                 .when().delete("/api/me").then().statusCode(204);
 
-        taste().statusCode(404).body("status", equalTo(404))
-                .body("message", equalTo("Dieses Konto gibt es nicht."));
+        taste().statusCode(401).body("status", equalTo(401))
+                .body("message", equalTo("Bitte melde dich an."));
 
         assertEquals(0L, count(STORED_PROFILES, userId));
     }

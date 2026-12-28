@@ -318,8 +318,7 @@ class AuthResourceTest {
         List<Integer> statuses;
         try {
             statuses = inParallel(PARALLEL_GUESSES, () -> given().contentType(ContentType.JSON)
-                    .body(Map.of(EMAIL, email, PASSWORD, TestAccounts.PASSWORD,
-                            USERNAME, TestAccounts.uniqueUsername()))
+                    .body(TestAccounts.registration(email, TestAccounts.uniqueUsername()))
                     .when().post(REGISTER).statusCode());
         } finally {
             root.removeHandler(capture);

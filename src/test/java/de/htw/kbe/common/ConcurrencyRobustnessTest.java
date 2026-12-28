@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import de.htw.kbe.support.AdminAccount;
 import de.htw.kbe.support.ParallelRequests;
 import de.htw.kbe.support.TestAccounts;
+import de.htw.kbe.support.TestAvatars;
 import de.htw.kbe.support.TmdbWireMock;
 import io.quarkus.test.common.TestResourceScope;
 import io.quarkus.test.common.WithTestResource;
@@ -39,8 +40,8 @@ class ConcurrencyRobustnessTest {
 
     @Test
     void register_sameAccountAtOnce_createsOneAccount() throws InterruptedException {
-        Map<String, String> body = Map.of("email", TestAccounts.uniqueEmail(), "password", TestAccounts.PASSWORD,
-                "username", TestAccounts.uniqueUsername());
+        Map<String, Object> body = TestAccounts.registration(TestAccounts.uniqueEmail(),
+                TestAccounts.uniqueUsername());
 
         List<Integer> status = parallel(i -> given().contentType(ContentType.JSON).body(body)
                 .when().post("/api/auth/register").statusCode());
@@ -83,10 +84,7 @@ class ConcurrencyRobustnessTest {
     @Test
     void firstAvatar_savedAtOnce_awardsXpOnce() throws InterruptedException {
         String token = TestAccounts.accessToken();
-        Map<String, Object> avatar = Map.of("parts", Map.of("BACKGROUND", "background_cinema", "BODY", "body_base",
-                        "FACE", "eyes_wide", "MOUTH", "mouth_smile", "OUTFIT", "outfit_sweater_blue_jeans",
-                        "HAIR_FRONT", "hair_shaggy"),
-                "skinTone", "SKIN_3", "hairColor", "CHESTNUT", "eyeColor", "LIGHT_BLUE");
+        Map<String, Object> avatar = TestAvatars.starter();
 
         List<Integer> status = parallel(i -> as(token).body(avatar).when().put("/api/me/avatar").statusCode());
 
