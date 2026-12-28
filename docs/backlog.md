@@ -302,3 +302,54 @@ Extras zum Spaß, erreichbar über „Meine Filme“. Sie bringen keine XP und e
 **Technik:** Tabelle `tier_lists` (JSON: Stufe → Filme in Reihenfolge); `GET`, `POST /api/me/tier-lists` und `GET`, `PUT`, `DELETE /api/me/tier-lists/{id}`; Seite `/tier-list`.
 
 **Fertig, wenn:** Reihenfolge und Stufen nach dem Neuladen gleich bleiben, alles ohne Ziehen bedienbar ist und fremde Listen `404` ergeben.
+
+### Design
+
+#### Avatar-Editor kompakter
+
+**Idee:** Auf Wunsch des Teams soll der Avatar-Editor deutlich kompakter werden. Heute muss man zu viel scrollen, und der Platz wird schlecht genutzt.
+
+- **Weniger scrollen:** Vorschau, Ebenen und Auswahl passen am Desktop möglichst auf einen Bildschirm, am Handy mit deutlich weniger Scrollen als heute
+- **Filter besser platzieren:** Die Filter (Alle · Freigeschaltet · Gesperrt, Frisur-Filter) wirken unschön platziert; sie sollen sich ruhig und platzsparend einfügen, z. B. in einer Zeile mit der Überschrift oder als einklappbare Leiste
+- **Schmalere Regler:** Die Schieberegler für Augen, Augenbrauen, Nase, Mund und Brille nehmen zu viel Platz ein; sie sollen enger stehen, z. B. zwei nebeneinander oder in einer kompakten Gruppe
+- **Keine Lücken:** Abstände überall prüfen und vereinheitlichen, besonders zwischen Vorschau und „Avatar speichern“ und zwischen den Abschnitten der Auswahl
+- **Breite am Desktop nutzen:** Am Desktop soll der horizontale Platz besser genutzt werden, z. B. Vorschau links, Ebenen als senkrechte Leiste, Auswahl mit mehr Kacheln je Reihe rechts
+
+**Fertig, wenn:** Am Desktop (1280 × 800) Vorschau, Speichern-Knopf und die erste Reihe der Auswahl ohne Scrollen sichtbar sind, am Handy (390 × 844) die Vorschau und die Ebenen-Leiste auf den ersten Bildschirm passen und es keine leeren Flächen ohne Zweck mehr gibt. Bedienung mit Tastatur, `prefers-reduced-motion`, WCAG AA und beide Sprachen bleiben wie bisher.
+
+### Weitere Designs neben Hell und Dunkel
+
+Auftrag an die Rolle `ui-ux-experte`, danach Bau durch `frontend-entwickler`. Heute gibt es Hell, Dunkel und „wie das System“; im Profilmenü stehen sie als kompakte Umschaltleiste mit Sonne, Mond und Bildschirm.
+
+- **Idee:** einige weitere Designs zur Wahl, zum Beispiel ein Kino-Design (tiefes Rot, Samt), ein hoher Kontrast und ein Design in Pastell. Welche es werden, wie sie heißen und wie sie aussehen, entwirft die UI/UX-Rolle selbst, passend zur Design-Richtung „modern und lebendig“.
+- **Technik:** jedes Design ist ein eigener Satz Design-Tokens unter `:root[data-theme='…']` in `tokens.css`; der Store `settings` merkt sich die Wahl wie bisher auf dem Gerät. Posterfarben in Filmdetails und beim Swipen bleiben unabhängig davon.
+- **Bedienung:** Im Profilmenü bleiben nur Hell, Dunkel und System, damit es kompakt bleibt; alle Designs wählt man in den App-Einstellungen, mit kleiner Vorschau je Design.
+- **Fertig, wenn:** jedes Design auf allen Seiten WCAG AA erreicht (Text, Fokus, Ränder von Eingabefeldern mindestens 3:1), das gewählte Design vor dem ersten Zeichnen gesetzt ist (kein Aufblitzen) und die Content-Security-Policy unverändert gilt.
+
+### Serien
+
+Heute verfolgt die App nur Filme. Serien kommen dazu, getrennt von den Filmen.
+
+- **Einträge:** eine Serie als gesehen, angefangen oder auf der Watchlist, mit Staffeln und Folgen; TMDB liefert Serien, Staffeln und Folgen (`/tv/{id}`, `/tv/{id}/season/{n}`).
+- **Statistik getrennt:** eigene Zahlen für Filme und für Serien, dazu wie viele Serien und wie viele Folgen man gesehen hat.
+- **Watchlist als Kreisdiagramm:** Anteil von Filmen und Serien auf der Watchlist, mit Zahl und Anteil als Textalternative.
+- **Offen:** ob Serien XP, Abzeichen und Geschmacksprofil beeinflussen und wie der Netflix-Import Serienzeilen dann behandelt (heute übersprungen).
+- **Fertig, wenn:** Film- und Serienzahlen nie vermischt werden, jede Zahl mit einer Beispielliste genau stimmt und Suche und Detailseite Serien zeigen.
+
+### Filmstatistik im Spielstil
+
+Auftrag an die Rolle `ui-ux-experte`, danach Bau durch `frontend-entwickler`. Ersetzt in „Meine Filme“ die bisherige Übersicht aus Zahlen mit Balken „von – bis“.
+
+**Idee:** Die Übersicht wirkt wie die Profilseite eines Spiele-Trackers: eine große Kennzahl, daneben eine Verteilung, darunter wenige starke Werte und eine Liste der letzten „Runden“. Ein Screenshot eines Spiele-Trackers diente nur als Anregung für Aufbau und Möglichkeiten; sein Aussehen wird **nicht** übernommen. Gestaltung, Namen und Darstellung entwirft die UI/UX-Rolle selbst, passend zur Design-Richtung „modern und lebendig“ und zu den Design-Tokens.
+
+- **Verteilung gesehen und Watchlist:** zum Beispiel als Ring oder geteilter Balken. Ein Film, der gesehen ist und zusätzlich auf einer Watchlist steht (etwa in einer eigenen Liste), zählt **nur als gesehen**, nie doppelt.
+- **Hauptzahl:** die Anzahl gesehener Filme (an der Stelle, an der ein Spiele-Tracker „Siege“ zeigt). Niederlagen, Kills, Tode und Ähnliches gibt es nicht.
+- **Durchschnittsbewertung** aus 0 bis 10 Punkten, nur über bewertete Filme; ohne Bewertung steht „–“ statt 0.
+- **Volltreffer:** wie viele Filme 10 von 10 Punkten bekommen haben (an der Stelle, an der ein Spiele-Tracker „Headshots“ zeigt). Den Namen legt die UI/UX-Rolle fest; er muss zu Filmen passen und auf Deutsch und Englisch funktionieren.
+- **Zuletzt gesehen** (statt „Recent Matches“): die letzten gesehenen Filme mit Poster, Genre, Laufzeit und Bewertung, neueste zuerst nach `watchedOn`. Jede Zeile ist ein Link zur Detailseite des Films (`/movie/:tmdbId`).
+- Leere Zustände: ohne gesehene Filme ein Hinweis mit Link zur Suche statt Nullen.
+- Barrierefreiheit: Diagramme haben eine Textalternative (Zahl und Anteil), Kontrast mindestens WCAG AA, Bewegung nur über `transform` und `opacity` und mit `prefers-reduced-motion`.
+
+**Technik:** Vorerst rechnet der Store `entries` die Werte aus der geladenen Filmliste aus (wie bisher die Zahlen in „Meine Filme“); Genre und Laufzeit kommen aus dem Katalog. Sobald es Statistik-Endpunkte gibt (Meilenstein 5), liefert das Backend die Werte.
+
+**Fertig, wenn:** jede Zahl mit einer Beispiel-Filmliste genau stimmt (auch ein Film, der gesehen und auf einer Watchlist ist, zählt einmal), alle Zeilen unter „Zuletzt gesehen“ zur richtigen Detailseite führen und die Ansicht vom Handy bis zum Fernseher in beiden Designs und beiden Sprachen funktioniert.
