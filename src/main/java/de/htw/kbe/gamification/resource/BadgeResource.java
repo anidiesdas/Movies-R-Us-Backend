@@ -65,6 +65,8 @@ public class BadgeResource {
             description = "Dazu, wie viele versteckte es insgesamt gibt; deren Namen und Voraussetzungen bleiben "
                     + "geheim, bis man sie erreicht hat.")
     public BadgeCategoriesResponse categories() {
+        // nicht personenbezogen, aber wie alles unter /api/me nur mit einem Konto (das Token der Verwaltung: 401)
+        currentUser.id();
         return badges.categories();
     }
 

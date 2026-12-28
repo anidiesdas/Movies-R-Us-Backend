@@ -11,6 +11,7 @@ import de.htw.kbe.entry.dto.EntryStatus;
 import de.htw.kbe.entry.dto.ListedMovie;
 import de.htw.kbe.gamification.dto.MilestoneType;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
@@ -20,6 +21,7 @@ import org.junit.jupiter.api.Test;
 
 class MilestoneRulesTest {
 
+    private static final Instant SAVED = Instant.EPOCH;
     private static final LocalDate DAY = LocalDate.of(2026, 12, 17);
     private static final String STAR_WARS = "Star Wars";
 
@@ -189,11 +191,11 @@ class MilestoneRulesTest {
     }
 
     private static ListedMovie watchedOn(long tmdbId, LocalDate day) {
-        return new ListedMovie(tmdbId, EntryStatus.WATCHED, day, null, 0, List.of());
+        return new ListedMovie(tmdbId, EntryStatus.WATCHED, day, null, 0, List.of(), SAVED);
     }
 
     private static ListedMovie rated(long tmdbId, LocalDate day) {
-        return new ListedMovie(tmdbId, EntryStatus.WATCHED, day, BigDecimal.valueOf(4), 0, List.of());
+        return new ListedMovie(tmdbId, EntryStatus.WATCHED, day, BigDecimal.valueOf(4), 0, List.of(), SAVED);
     }
 
     private static MovieFacts facts(long tmdbId, Integer year, Set<Integer> genreIds) {

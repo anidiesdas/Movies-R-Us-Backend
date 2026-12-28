@@ -1,5 +1,6 @@
 package de.htw.kbe.auth.service;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -78,6 +79,44 @@ class TokenServiceTest {
         when(repository.findByHash(anyString())).thenReturn(Optional.of(expired));
 
         assertThrows(UnauthenticatedException.class, () -> service.rotate(TOKEN));
+    }
+
+    @Test
+    void rotate_whenParallelRequestRotatedFirst_isRejectedWithoutRevokingAll() {
+        RefreshToken active = new RefreshToken(USER_ID, HASH, NOW.plusSeconds(3600));
+        when(repository.findByHash(anyString())).thenReturn(Optional.of(active));
+        when(repository.revokeIfActive(any(), any())).thenReturn(0);
+
+        assertThrows(UnauthenticatedException.class, () -> service.rotate(TOKEN));
+
+        verify(repository, never()).persist(any(RefreshToken.class));
+        verify(repository, never()).revokeAllForUser(anyLong(), any());
+    }
+
+    @Test
+    void revoke_withActiveToken_returnsUserId() {
+        RefreshToken active = new RefreshToken(USER_ID, HASH, NOW.plusSeconds(3600));
+        when(repository.findByHash(anyString())).thenReturn(Optional.of(active));
+        when(repository.revokeIfActive(any(), any())).thenReturn(1);
+
+        assertEquals(USER_ID, service.revoke(TOKEN));
+    }
+
+    @Test
+    void revoke_withRotatedToken_returnsNoSession() {
+        when(repository.findByHash(anyString())).thenReturn(Optional.of(rotatedToken(NOW.minusSeconds(120))));
+        when(repository.revokeIfActive(any(), any())).thenReturn(0);
+
+        assertEquals(TokenService.NO_SESSION, service.revoke(TOKEN));
+    }
+
+    @Test
+    void revoke_withExpiredToken_returnsNoSession() {
+        RefreshToken expired = new RefreshToken(USER_ID, HASH, NOW.minusSeconds(1));
+        when(repository.findByHash(anyString())).thenReturn(Optional.of(expired));
+        when(repository.revokeIfActive(any(), any())).thenReturn(1);
+
+        assertEquals(TokenService.NO_SESSION, service.revoke(TOKEN));
     }
 
     private static RefreshToken rotatedToken(Instant revokedAt) {
