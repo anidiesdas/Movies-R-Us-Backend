@@ -25,6 +25,7 @@ import java.util.List;
  * @param imdbId           IMDb-ID, z. B. {@code tt0816692}
  * @param genres           Genres des Films
  * @param collection       Filmreihe, falls der Film zu einer gehört
+ * @param productionCountries Produktionsländer
  * @param credits          Besetzung und Stab
  * @param videos           Trailer und andere Videos
  * @param releaseDates     Veröffentlichungen je Land mit Altersfreigabe
@@ -47,6 +48,7 @@ public record TmdbMovieDetails(
         @JsonProperty("imdb_id") String imdbId,
         List<TmdbGenre> genres,
         @JsonProperty("belongs_to_collection") Collection collection,
+        @JsonProperty("production_countries") List<Country> productionCountries,
         Credits credits,
         Videos videos,
         @JsonProperty("release_dates") ReleaseDates releaseDates,
@@ -65,6 +67,14 @@ public record TmdbMovieDetails(
             String name,
             @JsonProperty("poster_path") String posterPath,
             @JsonProperty("backdrop_path") String backdropPath) {
+    }
+
+    /**
+     * Ein Produktionsland.
+     *
+     * @param code ISO-3166-1-Code, z. B. {@code DE}
+     */
+    public record Country(@JsonProperty("iso_3166_1") String code) {
     }
 
     /**
@@ -99,12 +109,14 @@ public record TmdbMovieDetails(
      * @param id          TMDB-ID der Person
      * @param name        Name
      * @param job         Aufgabe, z. B. {@code Director}
+     * @param gender      Geschlecht laut TMDB (1 Frau, 2 Mann, 3 nicht-binär, 0 unbekannt)
      * @param profilePath Pfad zum Foto
      */
     public record CrewMember(
             long id,
             String name,
             String job,
+            Integer gender,
             @JsonProperty("profile_path") String profilePath) {
     }
 
@@ -158,9 +170,10 @@ public record TmdbMovieDetails(
      * Eine Veröffentlichung.
      *
      * @param certification Altersfreigabe, z. B. {@code 12}, kann leer sein
-     * @param type          Art der Veröffentlichung (1 Premiere … 6 Fernsehen)
+     * @param type          Art der Veröffentlichung (1 Premiere, 2 und 3 Kino … 6 Fernsehen)
+     * @param releaseDate   Zeitpunkt im Format {@code 2014-11-06T00:00:00.000Z}
      */
-    public record Release(String certification, int type) {
+    public record Release(String certification, int type, @JsonProperty("release_date") String releaseDate) {
     }
 
     /**

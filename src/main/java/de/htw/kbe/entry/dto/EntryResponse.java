@@ -13,7 +13,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
  * @param id           ID des Eintrags
  * @param tmdbId       TMDB-ID des Films
  * @param status       Status
- * @param rating       Sterne oder {@code null}
+ * @param rating       Punkte (0 bis 10) oder {@code null}
  * @param watchedOn    Datum des Schauens (ohne Uhrzeit) oder {@code null}
  * @param rewatchCount wie oft der Film erneut gesehen wurde
  * @param tags         eigene Schlagwörter, klein geschrieben
@@ -23,7 +23,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
  * @param movie        Kurzform des Films; {@code null}, wenn TMDB gerade nicht erreichbar ist
  */
 @Schema(description = "Eintrag der eigenen Filmliste", example = """
-        {"id": 1, "tmdbId": 157336, "status": "WATCHED", "rating": 4.5, "watchedOn": "2026-12-17",
+        {"id": 1, "tmdbId": 157336, "status": "WATCHED", "rating": 8.5, "watchedOn": "2026-12-17",
          "rewatchCount": 0, "tags": ["kino"], "version": 0, "createdAt": "2026-12-17T22:41:09Z",
          "updatedAt": "2026-12-17T22:41:09Z",
          "movie": {"tmdbId": 157336, "title": "Interstellar", "originalTitle": "Interstellar", "year": 2014,

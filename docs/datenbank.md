@@ -37,7 +37,7 @@ Die Datenbank im Dev-Modus lässt sich in der Dev UI unter `http://localhost:808
 | `movies` | Zwischenspeicher der Filmdetails von TMDB, 7 Tage gültig | `tmdb_id` eindeutig; `payload` ist die Roh-Antwort, damit bei einem Ausfall von TMDB der letzte Stand gezeigt werden kann |
 | `genres`, `keywords` | Genres und Stichwörter von TMDB | `tmdb_id` eindeutig; Grundlage für Geschmacksprofil und Statistiken |
 | `movie_genres`, `movie_keywords` | Zuordnung Film ↔ Genre bzw. Stichwort | Paar eindeutig |
-| `entries` | Filmliste einer Person (gesehen, Watchlist, abgebrochen) | eindeutig je `user_id` + `tmdb_id`; Bewertung 0,5–5 in 0,5er-Schritten und nur bei `WATCHED`; höchstens 10 Tags; `version` für Optimistic Locking; `watched_on` (`date`, seit `V6` wieder ohne Uhrzeit), `created_at` ist der Zeitpunkt des Speicherns. Endpunkte unter `/api/me/entries` |
+| `entries` | Filmliste einer Person (gesehen, Watchlist, abgebrochen) | eindeutig je `user_id` + `tmdb_id`; Bewertung 0–10 Punkte in 0,5er-Schritten und nur bei `WATCHED`; höchstens 10 Tags; `version` für Optimistic Locking; `watched_on` (`date`, seit `V6` wieder ohne Uhrzeit), `created_at` ist der Zeitpunkt des Speicherns. Endpunkte unter `/api/me/entries` |
 
 ### V3 – Gruppen
 
@@ -54,127 +54,164 @@ Die Datenbank im Dev-Modus lässt sich in der Dev UI unter `http://localhost:808
 |---|---|---|
 | `xp_events` | Jede Gutschrift von Erfahrungspunkten mit Quelle (`ENTRY_WATCHED`, `ENTRY_RATED`, `ENTRY_REWATCHED`) und Referenz (ID des Eintrags, beim erneuten Sehen `ID:Nummer`) | eindeutig je `user_id` + `source` + `source_ref`, so zählt jede Quelle nur einmal; `points` ≥ 0; wird ein Eintrag gelöscht, verschwinden seine Gutschriften. Summe und Level unter `/api/me/progress`. `AVATAR_CREATED` (Referenz `avatar`) gibt es einmal für den ersten Avatar |
 | `cosmetics` | Teile für den Avatar mit Kategorie, Seltenheit und Art der Freischaltung (`STARTER`, `LEVEL`, `BADGE`, `CHALLENGE`) | Seed in `V7`: Starter-Set mit 22 Teilen und erste Level-Belohnungen; `key` eindeutig; wird nur gelesen |
-| `avatars` | Auswahl der Teile je Kategorie als JSON (`parts`) | eindeutig je `user_id`; nur freigeschaltete Teile; wird mit dem Konto gelöscht |
+| `avatars` | Auswahl der Teile je Kategorie als JSON (`parts`), Hautfarbe (`skin_tone`), Haarfarbe (`hair_color`) und Augenfarbe (`eye_color`) | eindeutig je `user_id`; nur freigeschaltete Teile; wird mit dem Konto gelöscht |
 
-## ER-Diagramm
+### V9 – Abzeichen
 
-```mermaid
-erDiagram
-    users ||--o{ refresh_tokens : "hat"
-    users ||--o{ entries : "führt"
-    users ||--o{ xp_events : "sammelt"
-    users ||--o| avatars : "hat"
-    users ||--o{ group_members : "ist"
-    groups ||--o{ group_members : "hat"
-    groups ||--o{ group_movies : "hat"
-    groups ||--o{ group_movie_proposals : "hat"
-    users |o--o{ group_movies : "added_by"
-    users |o--o{ group_movie_proposals : "proposed_by"
-    refresh_tokens |o--o| refresh_tokens : "replaced_by_id"
-    movies ||--o{ movie_genres : ""
-    genres ||--o{ movie_genres : ""
-    movies ||--o{ movie_keywords : ""
-    keywords ||--o{ movie_keywords : ""
-
-    users {
-        bigint id PK
-        text email UK
-        text password_hash
-        text username
-        text country
-        integer_array streaming_services
-        integer failed_logins
-        timestamptz locked_until
-    }
-    refresh_tokens {
-        bigint id PK
-        bigint user_id FK
-        text token_hash UK
-        timestamptz expires_at
-        timestamptz revoked_at
-        bigint replaced_by_id FK
-    }
-    movies {
-        bigint id PK
-        bigint tmdb_id UK
-        text title
-        date release_date
-        jsonb payload
-        timestamptz fetched_at
-    }
-    entries {
-        bigint id PK
-        bigint user_id FK
-        bigint tmdb_id
-        text status
-        numeric rating
-        date watched_on
-        integer rewatch_count
-        timestamptz created_at
-        bigint version
-    }
-    xp_events {
-        bigint id PK
-        bigint user_id FK
-        text source
-        text source_ref
-        integer points
-        timestamptz created_at
-    }
-    avatars {
-        bigint id PK
-        bigint user_id FK
-        jsonb parts
-        timestamptz updated_at
-        timestamptz created_at
-    }
-    cosmetics {
-        bigint id PK
-        text key
-        text category
-        text rarity
-        text unlock_type
-        integer unlock_value
-        timestamptz created_at
-    }
-    groups {
-        bigint id PK
-        text name
-        text invite_code UK
-        text scoring_mode
-    }
-    group_members {
-        bigint id PK
-        bigint group_id FK
-        bigint user_id FK
-        text role
-        timestamptz joined_at
-    }
-    group_movies {
-        bigint id PK
-        bigint group_id FK
-        bigint tmdb_id
-        bigint added_by FK
-    }
-```
-
-## Klassen im Code
-
-| Tabelle | Entity | Repository |
+| Tabelle | Inhalt | Wichtige Regeln |
 |---|---|---|
-| `users` | `de.htw.kbe.user.entity.User` | `UserRepository` |
-| `refresh_tokens` | `de.htw.kbe.auth.entity.RefreshToken` | `RefreshTokenRepository` |
-| `movies` | `de.htw.kbe.catalog.entity.Movie` | `MovieRepository` |
-| `genres` | `de.htw.kbe.catalog.entity.Genre` | `GenreRepository` |
-| `keywords` | `de.htw.kbe.catalog.entity.Keyword` | `KeywordRepository` |
-| `groups` | `de.htw.kbe.group.entity.Group` | `GroupRepository` |
-| `group_members` | `de.htw.kbe.group.entity.GroupMember` | `GroupMemberRepository` |
-| `group_movies` | `de.htw.kbe.group.entity.GroupMovie` | `GroupMovieRepository` |
-| `entries` | `de.htw.kbe.entry.entity.Entry` | `EntryRepository` |
-| `xp_events` | `de.htw.kbe.gamification.entity.XpEvent` | `XpEventRepository` |
+| `badges` | Verdiente Abzeichen mit Schlüssel (`badge_key`, z. B. `MOVIES_10`) und Zeitpunkt (`earned_at`) | eindeutig je `user_id` + `badge_key`; die Regeln stehen im Code (`BadgeKey`, `BadgeRules`); bleibt, wenn Einträge gelöscht werden; XP dafür stehen in `xp_events` (seit `V30`, Quelle `MILESTONE_REACHED`); wird mit dem Konto gelöscht |
 
-`group_movie_proposals` bekommt seine Entity mit dem Meilenstein, der sie benutzt. Entities verlassen nie ihr Modul: Services geben nur DTOs zurück, das prüft `ArchitectureTest`.
+### V10 – Cosmetics für Abzeichen
 
-## Konto löschen
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `cosmetics` | neue Spalte `unlock_badge` (Schlüssel aus `BadgeKey`) und je Abzeichen ein Teil (Platzhalter, z. B. `accessory_ticket_stub` für „Erster Film“) | gesetzt genau dann, wenn `unlock_type = 'BADGE'`; eindeutig, also ein Teil je Abzeichen; frei, sobald die Person das Abzeichen in `badges` hat |
 
-`DELETE /api/me` prüft das Passwort und feuert dann `UserDeletionRequestedEvent`. Das Gruppenmodul tritt daraufhin aus allen Gruppen aus (mit Übergabe der Admin-Rolle). Anschließend wird die Zeile in `users` gelöscht; `refresh_tokens`, `entries`, `xp_events` und `group_members` verschwinden per `on delete cascade`. Ein Test (`UserResourceTest.delete_withPassword_removesAllPersonalData`) prüft das direkt in der Datenbank.
+### V11 – Avatar in Ebenen
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `cosmetics` | Kategorien sind jetzt die 16 Ebenen von hinten nach vorne (`BACKGROUND`, `AURA`, `HAIR_BACK`, `BODY`, `FACE`, `NOSE`, `MOUTH`, `SHOES`, `OUTFIT`, `HAND_ITEM`, `HAIR_FRONT`, `FACE_ACCESSORY`, `HEADWEAR`, `PET`, `FRAME`, `STATUS`); neue Starter-Teile (eine Figur in fünf Hautfarben `body_1` bis `body_5`, zwei Nasen `nose_round` und `nose_oval`, die das Frontend im Hautton der Figur zeichnet, Pulli mit dunkelblauer, hellblauer, schwarzer oder grauer Jeans (`outfit_sweater_blue_jeans` usw.), zehn Augenpaare `eyes_*`, acht Münder `mouth_*`, hintere Haarformen, runde Brille) und Level-Belohnungen auf Feld 15, 20, 25 und 30 | Farben sind keine Kategorie, jede Farbvariante ist ein eigenes Teil; Kopfformen (`base_*`) und Hauttöne (`skin_*`) entfallen; Abzeichen-Teile wechseln auf ihre Ebene und heißen danach z. B. `hand_ticket_stub` oder `glasses_3d` |
+| `avatars` | bestehende Avatare werden übertragen; neue Spalten `eye_height`, `eye_spacing`, `eye_size`, `nose_height`, `nose_size`, `mouth_height` und `mouth_size` (je 1–3, Standard 2) für Größe, Höhe und Abstand der Augen und Größe und Höhe von Nase und Mund | bekommen die Figur in der Hautfarbe, die dem alten Hautton am nächsten liegt, die Punktaugen `eyes_dot` und das Lächeln `mouth_smile`; die alte Frisur wird zu Frisur und hinterer Haarform |
+
+### V12 – Verwaltung
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `milestones` | Meilensteine als Regel mit Zielwert (`type`, z. B. `MOVIES_WATCHED`, und `target`); mit `badge`, Gruppe (`badge_category`) und Namen (`name_de`, `name_en`) ein Abzeichen; `enabled` und `sort_order` aus der Verwaltung | `key` eindeutig, Großbuchstaben, Ziffern und Unterstrich (z. B. `MOVIES_250`); `target` 1–100000; ein Abzeichen braucht Gruppe und beide Namen. Seed: die zwölf bisherigen Abzeichen und `LEVEL_5`, `LEVEL_10`, … für die Level-Belohnungen |
+| `cosmetics` | neue Spalten `milestone_id`, `name_de`, `name_en`, `enabled`, `sort_order`, `updated_at`; Art der Freischaltung ist jetzt `STARTER`, `MILESTONE` oder `CHALLENGE` | `milestone_id` gesetzt genau dann, wenn `unlock_type = 'MILESTONE'`; `unlock_value` und `unlock_badge` entfallen; `sort_order` gilt je Kategorie; Schlüssel klein mit Unterstrich nach der Ebene |
+| `cosmetic_images` | Hochgeladenes Bild eines Cosmetics (`content_type`, `data`) | eines je Teil, wird mit dem Teil gelöscht; nur `image/webp` oder `image/png`, höchstens 2 MB |
+| `badges` | enthält jetzt alle erreichten Meilensteine, auch die, die kein Abzeichen sind; `badge_key` ist der Schlüssel des Meilensteins | keine XP |
+
+### V13 – Hintergründe und Frisuren
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `cosmetics` | fünf Starter-Hintergründe `background_studio_cream`, `_sage`, `_blue`, `_rose` und `_sand` (derselbe Studio-Hintergrund in fünf Farben) und 20 Starter-Frisuren: vier Schnitte `hair_shaggy_*`, `hair_quiff_*`, `hair_swept_*` und `hair_wavy_*` in `_blond`, `_brown`, `_black`, `_red` und `_grey` | stehen in ihrer Ebene vor den bisherigen Teilen; die Platzhalter-Frisuren `hair_short`, `hair_side_swept`, `hair_curly` und `hair_buzz` werden ausgeschaltet (`enabled = false`) |
+
+### V14 – Haare hinten
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `cosmetics` | neue Spalte `blocks_hair_back` (`boolean`, Standard `false`); fünf Starter-Frisuren `hair_parted_*` (Mittelscheitel mit langen Strähnen vorne) und fünf Starter-Teile `hair_back_long_*` (lange Haare hinten), jeweils in `_blond`, `_brown`, `_black`, `_red` und `_grey` | `blocks_hair_back` ist bei den kurzen Schnitten `hair_shaggy_*`, `hair_quiff_*`, `hair_swept_*` und `hair_wavy_*` gesetzt: Zu ihnen darf ein Avatar keine Haare hinten tragen; die Platzhalter `hair_back_long`, `hair_back_ponytail` und `hair_back_bun` werden ausgeschaltet |
+| `avatars` | Avatare mit kurzer Frisur verlieren ihre Haare hinten (`parts - 'HAIR_BACK'`) | |
+
+### V15 – Avatar im 2D-Stil mit Farben
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `avatars` | neue Spalten `skin_tone` (`SKIN_1` bis `SKIN_6`, Standard `SKIN_3`) und `hair_color` (`BLACK`, `DARK_BROWN`, `CHESTNUT`, `BLOND`, `GINGER`, `PINK`, `TEAL`, `SILVER`, Standard `DARK_BROWN`) und `eye_color` (`BLACK`, `GREY`, `LIGHT_BLUE`, `DARK_BLUE`, `LIGHT_GREEN`, `DARK_GREEN`, `LIGHT_BROWN`, `DARK_BROWN`, `RED`, Standard `DARK_BROWN`) | per `check` auf diese Werte begrenzt; bestehende Avatare übernehmen die Farbe aus ihrer bisherigen Figur und Frisur und bekommen die Teile ohne Farbe |
+| `cosmetics` | eine Figur `body_base`, fünf Frisuren `hair_shaggy`, `hair_quiff`, `hair_swept`, `hair_wavy` und `hair_parted` ohne Farbe; `hair_back_long` wird wieder eingeschaltet | die Teile je Farbe (`body_1` bis `body_5`, `hair_*_blond` usw., `hair_back_long_*`) werden gelöscht, ihre Bilder mit; die Studio-Hintergründe werden ausgeschaltet, Avatare damit bekommen den Kinosaal |
+| `cosmetics` (Augen) | zehn Augenpaare in der Reihenfolge des Design-Bogens: neu `eyes_annoyed`, `eyes_lashes`, `eyes_bored`; `sort_order` 10 bis 100 | `eyes_dot`, `eyes_hearts` und `eyes_worried` werden gelöscht; Avatare damit bekommen `eyes_wide` bzw. `eyes_sparkle` (Verliebt) |
+| `cosmetics` (Nasen) | fünf Nasen `nose_hook`, `nose_dot`, `nose_arch`, `nose_u`, `nose_curve`, `sort_order` 10 bis 50 | `nose_round` und `nose_oval` werden gelöscht; Avatare damit bekommen `nose_dot` bzw. `nose_u` |
+
+### V16 – Meilensteine aus dem Google Sheet
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `milestones` | neue Spalten `hidden` (erst nach dem Erreichen sichtbar), `description_de` und `description_en` (Voraussetzung) und `from_sheet` (kommt aus dem Google Sheet); neuer Typ `SPECIAL` für eigene Regeln, die der Code über den Schlüssel findet | Meilensteine aus dem Sheet sind immer Abzeichen mit Voraussetzung in beiden Sprachen; die Zeilen schreibt nicht die Migration, sondern `MilestoneSheetService` beim Start. Fehlt eine Zeile im Sheet oder ist Hidden dort leer, wird der Meilenstein ausgeschaltet, nicht gelöscht |
+| `milestone_sheet_imports` | Übertragungen des Sheets mit Prüfsumme der Dateien (`checksum`) | übertragen wird nur, wenn sich die Prüfsumme geändert hat |
+| `groups` | neue Spalte `founded_by` (wer die Gruppe gegründet hat) | bei bestehenden Gruppen das am längsten dabei gewesene Mitglied; wird `null`, wenn das Konto gelöscht wird |
+
+### V17 – Bewertung in Punkten
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `entries` | `rating` ist jetzt `numeric(3, 1)`: 0 bis 10 Punkte in halben Schritten | vorhandene Sterne werden verdoppelt; `null` heißt ohne Bewertung, 0 ist eine Bewertung |
+| `milestones`, `badges`, `xp_events` | `FIVE_STARS_10` heißt `TEN_POINTS_10`, `HALF_STAR` heißt `ZERO_POINTS` | erreichte Abzeichen und ihre XP bleiben |
+
+### V18 – Cosmetics ohne Meilensteine
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `cosmetics` | `milestone_id` ist bei allen Teilen `null`, bis das Team sie in der Verwaltung verbindet | `milestone_id` darf nur bei `unlock_type = 'MILESTONE'` gesetzt sein, muss es dort aber nicht; ohne Meilenstein ist das Teil gesperrt |
+
+### V19 – Icons der Meilensteine
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `milestone_images` | Hochgeladenes Icon eines Meilensteins (`content_type`, `data`) | eines je Meilenstein, wird mit ihm gelöscht; nur `image/webp` oder `image/png`, höchstens 2 MB. Ohne Zeile zeigt das Frontend sein mitgeliefertes Icon |
+
+### V20 – Abzeichen anpinnen
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `badges` | neue Spalte `pin_position`: Platz im Profil, wenn das Abzeichen angepinnt ist | 1 bis 3, eindeutig je `user_id` + `pin_position`; `null` heißt nicht angepinnt, dann zählt `earned_at` |
+
+### V21 – Abzeichen ohne XP
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `xp_events` | alle Gutschriften für Abzeichen (`BADGE_EARNED`) sind gelöscht | das Level folgt aus den übrigen Punkten und kann dadurch sinken; erreichte Abzeichen in `badges` bleiben |
+
+### V22 – Münder und Augenbrauen
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `avatars.hair_color` | `LIGHT_BROWN` kommt als neunte Haarfarbe in den `check` | – |
+| `cosmetics` (Münder) | vier neue Münder `mouth_wide`, `mouth_wavy`, `mouth_dimple`, `mouth_grimace`; alle zehn in der Reihenfolge des Teams, `sort_order` 10 bis 100 | `mouth_tongue` und `mouth_cat` werden gelöscht; Avatare damit bekommen `mouth_laugh` bzw. `mouth_smile` |
+| `cosmetics` (Augenbrauen) | neue Ebene `EYEBROWS` im `check` von `category`; zehn Brauen `brows_block` bis `brows_bushy`, `sort_order` 10 bis 100 | freiwillig; die App färbt sie mit der Haarfarbe |
+| `avatars` (Augenbrauen) | neue Spalten `brow_height`, `brow_spacing`, `brow_size` (je 1–3, Standard 2) | unabhängig von Höhe und Abstand der Augen; gerechnet wird im Frontend |
+| `cosmetics` (Feinjustierung) | neue Spalten `placement_height` (−60 bis 60, positiv höher), `placement_size` (40 bis 200 %) und `placement_spacing` (−60 bis 60) für Stufe 2 der Regler; `eyes_happy` Höhe 8, alle Nasen Größe 80 | zählt bei Augen, Augenbrauen, Nase, Mund, Haaren, Kopfbedeckungen (ab V24) und Brillen (ab V28); Abstand nur bei Augen und Augenbrauen |
+
+### V23 – Frisuren des Teams
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `cosmetics` (Frisuren) | zwölf neue Frisuren ohne Farbe; mit `hair_shaggy`, `hair_wavy` (jetzt „Lange Wellen“) und `hair_quiff` sind es fünfzehn in der Reihenfolge des Design-Teams | Strubbelig, Tolle, Dutt und Kurze Locken sperren die Haare hinten; `hair_swept` und `hair_parted` werden gelöscht, Avatare damit bekommen `hair_shaggy` bzw. `hair_medium` |
+
+### V24 – Kopfbedeckungen des Teams
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `cosmetics` (Kopfbedeckungen) | `headwear_cap` (COMMON, Höhe 25), `headwear_bucket_hat` (COMMON), `headwear_headphones` (RARE), `headwear_crown` (LEGENDARY); Reihenfolge Basecap, Mütze, Fischerhut, Kopfhörer, Krone | `unlock_type = 'MILESTONE'` ohne Meilenstein, also gesperrt, bis das Team sie verbindet (wie V18); die App färbt sie nicht |
+
+### V25 – Outfits und Schuhe des Teams
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `cosmetics` (Outfits) | zwölf Outfits, ein Teil je Farbe, alle `STARTER`: `outfit_tshirt_{blue,light_blue,grey,black}_jeans`, `outfit_dress_{red,black,blue,pink}`, `outfit_suit_{navy,white,black}`, `outfit_bee`; `outfit_sweater_*_jeans` mit neuen Namen und Reihenfolge Blau, Hellblau, Grau, Schwarz | `outfit_hoodie`, `outfit_tshirt`, `outfit_cardigan`, `outfit_usher` werden ausgeschaltet, Avatare damit bekommen `outfit_tshirt_blue_jeans` bzw. `outfit_sweater_blue_jeans`; gesperrte Outfits stehen dahinter |
+| `cosmetics` (Schuhe) | dreizehn Schuhe, ein Teil je Farbe, alle `STARTER`: `shoes_runner_*`, `shoes_high_top_*`, `shoes_boot_*`, `shoes_slip_on_*` und `shoes_fluffy` | die fünf Platzhalter ohne Bild werden ausgeschaltet, Avatare damit bekommen das nächstliegende Modell; die Ebene `SHOES` liegt jetzt über `OUTFIT` |
+
+### V26 – Gespeicherte Outfits
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `avatar_looks` | Outfits je Person: `name` (1–30 Zeichen), `parts` (JSON: Haare, Kleidung, Schuhe, Zubehör), `hair_color` (die neun Haarfarben, per `check`) | höchstens 20 je Person (`moviesrus.avatar.max-looks`, geprüft im Service unter einer Sperre je Person); `on delete cascade` mit dem Konto |
+
+### V27 – Glatze, ohne Haare hinten
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `cosmetics` | alle Teile der Ebene `HAIR_BACK` sind ausgeschaltet; Nasen in Stufe 2 um 15 Prozentpunkte kleiner (mindestens 40 %) | Haare hinten verschwinden aus `avatars` und `avatar_looks`; die Frisur ist freiwillig, ohne sie trägt der Avatar eine Glatze |
+
+### V28 – Frisurmerkmale, Brillen, Hand-Items, Hintergründe und Schuhe
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `cosmetics` (Frisurmerkmale) | neue Spalten `hair_length` (`SHORT`, `MEDIUM`, `LONG`), `hair_texture` (`STRAIGHT`, `WAVY`, `CURLY`) und `hair_shape` (`OPEN`, `UPDO`), alle `text` mit `check`; Merkmale für alle Frisuren, auch den gesperrten Popcorn-Dutt (`MEDIUM`, `STRAIGHT`, `UPDO`) | nur bei `HAIR_FRONT`; dort Länge und Form Pflicht, Struktur darf fehlen (Dreadlocks) |
+| `cosmetics` (Frisuren) | fünf kurze Frisuren `hair_crew_cut`, `hair_curls_tight`, `hair_swept_up`, `hair_pompadour`, `hair_messy`; alle Frisuren nach Länge sortiert | die kurzen sperren die Haare hinten |
+| `avatars` (Brille) | neue Spalten `glasses_height`, `glasses_size` (je 1–3, Standard 2) | wie Nase und Mund |
+| `cosmetics` (Zubehör) | acht Brillen (`glasses_wayfarer` bis `glasses_visor`), fünf Hand-Items (`hand_phone`, `hand_boombox`, `hand_bubble_tea`, `hand_skateboard`, `hand_spray_can`), sechs Hintergründe (`background_grid_studio` bis `background_town_square_storm`), alle `STARTER` | die Hände der Hand-Items färbt die App mit der Hautfarbe |
+| `cosmetics` (Schuhe) | neu `shoes_trainer_white`, `shoes_canvas_black`; die Lederschuhe sind wieder eingeschaltet | die Laufschuhe werden ausgeschaltet, Avatare und Outfits damit bekommen `shoes_trainer_white` |
+
+### V29 – High-Tops entfernt
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `cosmetics` (Schuhe) | `shoes_high_top_red`, `shoes_high_top_navy` und `shoes_high_top_green` werden gelöscht | hochgeladene Bilder in `cosmetic_images` fallen per `on delete cascade` mit weg |
+| `avatars`, `avatar_looks` | wer High-Tops trägt, bekommt `shoes_trainer_white` | |
+
+### V30 – XP für Meilensteine
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `xp_events` | Gutschriften `MILESTONE_REACHED` für alle schon erreichten Meilensteine: 25 Punkte, versteckte 50; `source_ref` ist der Schlüssel, `created_at` der Zeitpunkt des Erreichens | nicht für `LEVEL_REACHED` und Meilensteine ohne Abzeichen; je Person und Meilenstein einmal |
+
+### V31 – Kategorien der Abzeichen
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `badge_categories` | Kategorien, nach denen das Frontend Abzeichen sammelt: `key`, `name_de`, `name_en`, `sheet_name` (Name im Google Sheet), `sort_order`; Startbestand sind acht | `key` eindeutig und nie `HIDDEN`; `name_de` eindeutig ohne Groß- und Kleinschreibung; `sheet_name` bleibt beim Umbenennen |
+| `milestones` | `badge_category` verweist auf `badge_categories.key` | eine Kategorie mit Meilensteinen lässt sich nicht löschen |

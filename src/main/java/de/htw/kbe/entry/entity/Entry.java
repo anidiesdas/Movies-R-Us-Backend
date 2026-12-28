@@ -41,7 +41,7 @@ public class Entry {
     @Column(nullable = false)
     private EntryStatus status;
 
-    @Column(precision = 2, scale = 1)
+    @Column(precision = 3, scale = 1)
     private BigDecimal rating;
 
     @Column(name = "watched_on")

@@ -14,6 +14,7 @@ import jakarta.enterprise.event.Observes;
 import jakarta.transaction.Transactional;
 import java.time.Clock;
 import java.util.List;
+import java.util.Map;
 import org.jboss.logging.Logger;
 
 /**
@@ -55,7 +56,7 @@ public class XpService {
      */
     @Transactional
     public ProgressResponse progress(long userId) {
-        return progressFor(events.totalPoints(userId), config.xp().levelStep(), config.xp().maxLevel());
+        return progressFor(events.totalPoints(userId), curve());
     }
 
     /**
@@ -66,7 +67,18 @@ public class XpService {
      */
     @Transactional
     public int level(long userId) {
-        return levelFor(events.totalPoints(userId), config.xp().levelStep(), config.xp().maxLevel());
+        return curve().levelOf(events.totalPoints(userId));
+    }
+
+    /**
+     * Punkte, die eine Person für ihre Meilensteine bekommen hat.
+     *
+     * @param userId Person
+     * @return Schlüssel des Meilensteins → Punkte
+     */
+    @Transactional
+    public Map<String, Integer> milestonePoints(long userId) {
+        return events.pointsByRef(userId, XpSource.MILESTONE_REACHED);
     }
 
     /**
@@ -109,7 +121,7 @@ public class XpService {
     }
 
     /**
-     * Zieht die Punkte eines gelöschten Eintrags wieder ab. Abzeichen bleiben erhalten.
+     * Zieht die Punkte eines gelöschten Eintrags wieder ab. Abzeichen und ihre Punkte bleiben erhalten.
      *
      * @param event gelöschter Eintrag
      */
@@ -123,47 +135,23 @@ public class XpService {
     }
 
     /**
-     * XP, ab denen ein Level gilt: {@code step × n × (n − 1)}.
-     *
-     * @param level Level ab 1
-     * @param step  Faktor der Formel
-     * @return XP
-     */
-    static long xpForLevel(int level, int step) {
-        return (long) step * level * (level - 1);
-    }
-
-    /**
-     * Level zu einer Punktzahl.
-     *
-     * @param xp       Erfahrungspunkte insgesamt
-     * @param step     Faktor der Formel
-     * @param maxLevel höchstes Level
-     * @return Level zwischen 1 und {@code maxLevel}
-     */
-    static int levelFor(long xp, int step, int maxLevel) {
-        int level = 1;
-        while (level < maxLevel && xpForLevel(level + 1, step) <= xp) {
-            level++;
-        }
-        return level;
-    }
-
-    /**
      * Fortschritt zu einer Punktzahl.
      *
-     * @param xp       Erfahrungspunkte insgesamt
-     * @param step     Faktor der Level-Formel
-     * @param maxLevel höchstes Level
+     * @param xp    Erfahrungspunkte insgesamt
+     * @param curve Level-Kurve
      * @return Fortschritt
      */
-    static ProgressResponse progressFor(long xp, int step, int maxLevel) {
-        int level = levelFor(xp, step, maxLevel);
-        Long next = level < maxLevel ? xpForLevel(level + 1, step) : null;
+    static ProgressResponse progressFor(long xp, LevelCurve curve) {
+        int level = curve.levelOf(xp);
+        Long next = level < curve.maxLevel() ? curve.xpFor(level + 1) : null;
         World world = World.ofLevel(level);
         int fieldInWorld = (level - 1) % World.LEVELS_PER_WORLD + 1;
-        return new ProgressResponse(xp, level, maxLevel, xpForLevel(level, step), next, world,
+        return new ProgressResponse(xp, level, curve.maxLevel(), curve.xpFor(level), next, world,
                 world.displayName(), world.ordinal() + 1, fieldInWorld);
+    }
+
+    private LevelCurve curve() {
+        return new LevelCurve(config.xp().levelBase(), config.xp().levelGrowth(), config.xp().maxLevel());
     }
 
     private static String rewatchRef(long entryId, int rewatchCount) {
