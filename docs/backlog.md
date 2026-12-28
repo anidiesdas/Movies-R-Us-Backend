@@ -131,7 +131,7 @@ Spalte **M** ist der Meilenstein aus `CLAUDE.md`; „–“ heißt: außerhalb d
 | BL-059 | Swipes ins Geschmacksprofil, 1 XP je Swipe (höchstens 50 am Tag) | 6 | offen | – | Gewichte laut Standardwerten, Halbwertszeit; Meilenstein „100 Filme geswipt“ | BL-058 | – |
 | BL-060 | Entdecken mit Stimmungs-Picker und Vorschlägen, Filter auf eigene Dienste | 6 | offen | Seite `/discover` als Platzhalter | `/api/discovery/suggestions?mood=` und Oberfläche | BL-056 | – |
 | BL-061 | Glücksrad über Watchlist oder Gruppenfilme | 6 | offen | – | Frontend | BL-060 | Klang beim Drehen (Web Audio API) |
-| BL-062 | Duelle mit Elo (Start 1500, K 32), persönliche Rangliste, 2 XP (höchstens 40 am Tag) | 6 | offen | Seite `/duel` als Platzhalter | Backend und Frontend; Signal ins Profil; Meilenstein „50 Duelle“ | BL-056 | – |
+| BL-062 | „Dies oder das“ (früher Duelle) mit Elo (Start 1500, K 32), persönliche Rangliste, ohne XP; dazu die Tierlist (siehe „Minispiele“ unten) | 6 | offen | Seiten `/this-or-that` und `/tier-list` als Platzhalter | Backend und Frontend; Signal ins Profil; Meilenstein „50 Duelle“ umbenennen | BL-056 | – |
 | BL-063 | Scan per Texterkennung im Browser, Zuordnung über `/api/me/scan` | 6 | offen | Seite `/scan` als Platzhalter | Backend und Frontend (Tesseract.js fehlt noch); Meilenstein „Film gescannt“ | BL-103 | Beispielfotos für Tests (selbst erstellt) |
 | BL-064 | Trailer-Feed mit Signalen (angesehen, übersprungen, gemerkt), 2 XP fürs Merken | 7 | offen | Seite `/trailers` als Platzhalter | Backend und Frontend; Meilenstein „25 Trailer gemerkt“ | BL-056 | – |
 | BL-065 | Gruppenvorschläge für alle: Schwelle 0,6, sortiert nach dem niedrigsten Wert | 7 | offen | – | Backend und Frontend | BL-056 | – |
@@ -247,7 +247,7 @@ Die Reihenfolge folgt den Abhängigkeiten. Fertige Features stehen in Schritt 2,
 | 20 | BL-045, BL-047, BL-048 | Einladungscode neu, Filmvorschläge, Rollen ändern | schließen Meilenstein 5 ab |
 | 21 | BL-058, BL-059, BL-057 | Onboarding-Swipe, Swipes, Checkliste | Meilenstein 6; braucht Geschmacksprofil und Import |
 | 22 | BL-060, BL-061 | Vorschläge mit Stimmung, Glücksrad | Meilenstein 6 |
-| 23 | BL-062 | Duelle mit Elo | Meilenstein 6 |
+| 23 | BL-062 | „Dies oder das“ und Tierlist | Meilenstein 6 |
 | 24 | BL-063 | Scan | Meilenstein 6 |
 | 25 | BL-084, BL-086, BL-087 | Gesichtsdetails, Grafiken, Avatare anderer | Avatar vervollständigen |
 | 26 | BL-064 | Trailer-Feed | Meilenstein 7 |
@@ -264,3 +264,41 @@ Die Reihenfolge folgt den Abhängigkeiten. Fertige Features stehen in Schritt 2,
 | 37 | BL-098, BL-099, BL-101, BL-102 | KI und Benachrichtigungen | optional, Meilenstein 11 |
 | 38 | BL-085 | Neue Accessoires von Ani | sobald geliefert, jederzeit einschiebbar |
 | 39 | BL-009, BL-018, BL-023, BL-028, BL-035, BL-100, BL-112, BL-114 | Ideen und offene Entscheidungen | am Ende mit Ani klären, vorläufig wie der PO entscheidet |
+
+## Ausführliche Beschreibungen
+
+Einzelne Features sind hier genauer beschrieben, als die Tabellen es erlauben.
+
+### Minispiele
+
+Extras zum Spaß, erreichbar über „Meine Filme“. Sie bringen keine XP und ersetzen nicht die Bewertung mit 0 bis 10 Punkten. Beide Seiten gibt es im Frontend schon als Platzhalter. Geplant für Meilenstein 6.
+
+#### Dies oder das
+
+**Idee:** Die App zeigt zwei zufällige Filme, die man gesehen hat, und man tippt den besseren an. Aus vielen Entscheidungen entsteht eine persönliche Rangliste. Man spielt allein, niemand tritt gegen eine andere Person an (deshalb nicht mehr „Duell“).
+
+- Nur eigene gesehene Filme, nie zweimal hintereinander dasselbe Paar
+- „Überspringen“, wenn man sich nicht entscheiden kann oder will
+- Die Rangliste (Elo) ist im Profil sichtbar, aber nur für einen selbst
+- Die Wahl fließt leicht ins Geschmacksprofil ein
+- Unter zwei gesehenen Filmen: Hinweis mit Link zur Suche statt eines leeren Spiels
+- Bedienbar per Tippen, Tastatur (Pfeil links und rechts) und Screenreader
+
+**Technik:** Tabellen `movie_comparisons` und `movie_ranks`; `GET` und `POST /api/me/comparisons`, Rangliste mit eigenem Endpunkt; Seite `/this-or-that`.
+
+**Fertig, wenn:** Paare wirklich zufällig kommen, die Rangliste nach jeder Wahl stimmt, ein doppelter Klick nur einmal zählt und keine XP gutgeschrieben werden.
+
+#### Tierlist
+
+**Idee:** Wer lieber selbst sortiert, baut eine Tierlist wie bei einem Tierlist-Maker: Filme in die Stufen S, A, B, C und D ziehen.
+
+- Mehrere Listen mit eigenem Titel, z. B. „Horrorfilme“ oder „Marvel“
+- Namen der Stufen änderbar; jeder Film höchstens einmal je Liste
+- Nur eigene gesehene Filme; wird ein Film aus „Meine Filme“ gelöscht, verschwindet er auch aus den Listen
+- Ziehen mit Maus und Finger, dazu Knöpfe als Alternative für die Tastatur
+- Ändert weder die Rangliste noch das Geschmacksprofil
+- Später denkbar: als Bild teilen
+
+**Technik:** Tabelle `tier_lists` (JSON: Stufe → Filme in Reihenfolge); `GET`, `POST /api/me/tier-lists` und `GET`, `PUT`, `DELETE /api/me/tier-lists/{id}`; Seite `/tier-list`.
+
+**Fertig, wenn:** Reihenfolge und Stufen nach dem Neuladen gleich bleiben, alles ohne Ziehen bedienbar ist und fremde Listen `404` ergeben.

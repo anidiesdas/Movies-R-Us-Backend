@@ -8,12 +8,20 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
  * Eigener Avatar.
  *
  * @param parts     Schlüssel des Cosmetics je Kategorie
+ * @param skinTone  Hautfarbe für Körper, Nase und Hände
+ * @param hairColor Haarfarbe für Frisur und Augenbrauen
+ * @param eyeColor  Augenfarbe für die Iris der Augen
+ * @param face      Höhe, Abstand und Größe von Augen, Augenbrauen, Nase, Mund und Brille, immer vollständig
  * @param updatedAt zuletzt geändert
  * @param xpAwarded Erfahrungspunkte, die dieses Speichern gebracht hat; nur beim ersten Avatar mehr als 0
  */
 @Schema(description = "Eigener Avatar", example = """
-        {"parts": {"BASE": "base_round", "SKIN_TONE": "skin_3", "HAIR": "hair_curly",
-         "OUTFIT": "outfit_hoodie", "BACKGROUND": "background_cinema", "FRAME": "frame_simple"},
+        {"parts": {"BACKGROUND": "background_cinema", "BODY": "body_base", "FACE": "eyes_annoyed",
+         "EYEBROWS": "brows_soft", "NOSE": "nose_arch", "MOUTH": "mouth_wavy",
+         "OUTFIT": "outfit_tshirt_blue_jeans", "SHOES": "shoes_slip_on_checker_black", "HAIR_FRONT": "hair_shaggy"},
+         "skinTone": "SKIN_2", "hairColor": "DARK_BROWN", "eyeColor": "DARK_BROWN",
+         "face": {"eyeSize": 3, "browSize": 3, "browHeight": 3},
          "updatedAt": "2026-12-19T15:00:00Z", "xpAwarded": 25}""")
-public record AvatarResponse(Map<CosmeticCategory, String> parts, Instant updatedAt, int xpAwarded) {
+public record AvatarResponse(Map<CosmeticCategory, String> parts, SkinTone skinTone, HairColor hairColor,
+        EyeColor eyeColor, AvatarFace face, Instant updatedAt, int xpAwarded) {
 }

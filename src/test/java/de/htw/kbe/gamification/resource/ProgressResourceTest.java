@@ -33,6 +33,8 @@ class ProgressResourceTest {
     private static final String VERSION = "version";
     private static final String WATCHED = "WATCHED";
     private static final String WATCHLIST = "WATCHLIST";
+    /** XP je Meilenstein: der erste gesehene, bewertete oder wiederholte Film. */
+    private static final int MILESTONE = 25;
 
     @Inject
     XpService xpService;
@@ -50,7 +52,7 @@ class ProgressResourceTest {
                 .then().statusCode(200)
                 .body(XP, equalTo(0))
                 .body("level", equalTo(1))
-                .body("nextLevelXp", equalTo(100))
+                .body("nextLevelXp", equalTo(50))
                 .body("worldName", equalTo("Kinosaal"));
     }
 
@@ -60,10 +62,10 @@ class ProgressResourceTest {
     }
 
     @Test
-    void createEntry_watchedAndRated_gives15Xp() {
+    void createEntry_watchedAndRated_gives14XpPlusTwoMilestones() {
         createEntry(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHED, RATING, 4));
 
-        assertEquals(15, xp());
+        assertEquals(14 + 2 * MILESTONE, xp());
     }
 
     @Test
@@ -80,7 +82,7 @@ class ProgressResourceTest {
         put(id, Map.of(STATUS, WATCHLIST, VERSION, 1));
         put(id, Map.of(STATUS, WATCHED, VERSION, 2));
 
-        assertEquals(10, xp());
+        assertEquals(10 + MILESTONE, xp());
     }
 
     @Test
@@ -88,17 +90,17 @@ class ProgressResourceTest {
         long id = createEntry(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHED, RATING, 3));
         put(id, Map.of(STATUS, WATCHED, RATING, 4, VERSION, 0));
 
-        assertEquals(15, xp());
+        assertEquals(14 + 2 * MILESTONE, xp());
     }
 
     @Test
-    void rewatch_twice_gives2XpEachTime() {
+    void rewatch_twice_gives3XpEachTime() {
         long id = createEntry(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHED));
 
         rewatch(id, 0);
         rewatch(id, 1);
 
-        assertEquals(14, xp());
+        assertEquals(16 + 2 * MILESTONE, xp());
     }
 
     @Test
@@ -108,17 +110,17 @@ class ProgressResourceTest {
 
         put(id, Map.of(STATUS, WATCHED, VERSION, 1));
 
-        assertEquals(12, xp());
+        assertEquals(13 + 2 * MILESTONE, xp());
     }
 
     @Test
-    void deleteEntry_withXp_removesItsPoints() {
+    void deleteEntry_withXp_removesItsPointsButKeepsMilestonePoints() {
         long id = createEntry(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHED, RATING, 5));
         rewatch(id, 0);
 
         as(token).when().delete(ENTRY, id).then().statusCode(204);
 
-        assertEquals(0, xp());
+        assertEquals(3 * MILESTONE, xp());
     }
 
     @Test
@@ -126,9 +128,10 @@ class ProgressResourceTest {
         long userId = as(token).when().get("/api/me").then().statusCode(200).extract().<Integer>path("id");
 
         for (long entryId = 1; entryId <= 25; entryId++) {
-            xpService.onEntryChanged(new EntryChangedEvent(userId, entryId, entryId, EntryStatus.WATCHED, false, 0));
+            xpService.onEntryChanged(
+                    new EntryChangedEvent(userId, entryId, entryId, EntryStatus.WATCHED, false, 0, false));
         }
-        xpService.onEntryChanged(new EntryChangedEvent(userId, 1, 1, EntryStatus.WATCHED, false, 0));
+        xpService.onEntryChanged(new EntryChangedEvent(userId, 1, 1, EntryStatus.WATCHED, false, 0, false));
 
         assertEquals(250, xp());
     }

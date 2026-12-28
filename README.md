@@ -12,8 +12,8 @@ Alle Funktionen sind Pflicht, außer **KI-Funktionen** und **Benachrichtigungen*
 |---|---|---|
 | Registrierung und Login | `auth`, `user` | Konto mit eindeutigem @-Nutzernamen anlegen, Passwort sicher gespeichert (BCrypt), JWT mit Refresh-Token, Profil und eigene Streamingdienste |
 | Onboarding-Swipe | `discovery` | Filmgeschmack in wenigen Minuten per Swipe erfassen, auch ganze Filmreihen |
-| Mitlernendes Geschmacksprofil | `discovery` | Swipes, Bewertungen, Duelle und Trailer-Feed schärfen das Profil laufend, ohne KI |
-| Duell-Bewertung | `discovery` | Extra-Modus: zwei Filme vergleichen, daraus entsteht eine persönliche Rangliste |
+| Mitlernendes Geschmacksprofil | `discovery` | Swipes, Bewertungen, „Dies oder das“ und Trailer-Feed schärfen das Profil laufend, ohne KI |
+| Minispiele | `discovery` | „Dies oder das“: zwei zufällige gesehene Filme, einen wählen, daraus entsteht eine persönliche Rangliste; oder eigene Tierlists bauen |
 | Filmsuche | `catalog` | Filme, Filmreihen und Details über TMDB |
 | Streaming-Anbieter | `catalog` | Wo ein Film läuft, in Deutschland und weltweit; Filter auf eigene Dienste |
 | Persönlicher Tracker | `entry` | Filme mit Status, Bewertung, Datum und Tags |
@@ -47,7 +47,7 @@ Alle Funktionen sind Pflicht, außer **KI-Funktionen** und **Benachrichtigungen*
 | `entry` | Persönlicher Tracker (Status, Bewertung, Datum, Tags), Import und Export, Scan-Zuordnung |
 | `group` | Gruppen, Einladungscodes, Rollen, Gruppenfilme, Filmvorschläge der Mitglieder, Wertungsmodus |
 | `stats` | Statistiken pro Person und Gruppe, Geschmackslandkarte, Geschmacks-Match, Rückblicke |
-| `discovery` | Onboarding-Swipe, Geschmacksprofil, Duelle, Trailer-Feed, Vorschläge, Gruppenvorschläge, Gruppen-Match, Räume für den Großbild-Modus |
+| `discovery` | Onboarding-Swipe, Geschmacksprofil, Minispiele, Trailer-Feed, Vorschläge, Gruppenvorschläge, Gruppen-Match, Räume für den Großbild-Modus |
 | `gamification` | Erfahrungspunkte, Level, Spielfeld und Timeline, Avatar und Cosmetics, Abzeichen, Gruppen-Challenges, Poster-Quiz |
 | `event` | Filmabende, Zu- und Absagen, Verfügbarkeiten, Kalender-Anbindung, `.ics`-Export |
 | `ai` (optional) | Freitext-Wünsche und Begründungen über die Gemini API |
@@ -182,7 +182,7 @@ src/main/java/de/htw/kbe/
 ├── entry/           Tracker, CSV-Import und -Export, Scan-Zuordnung
 ├── group/           Gruppen, Mitgliedschaften, Gruppenfilme, Vorschläge, Wertungsmodus
 ├── stats/           Statistiken, Geschmackslandkarte, Geschmacks-Match, Rückblicke
-├── discovery/       Swipes, Geschmacksprofil, Duelle, Trailer-Feed, Vorschläge, Match, Räume
+├── discovery/       Swipes, Geschmacksprofil, Minispiele, Trailer-Feed, Vorschläge, Match, Räume
 ├── gamification/    Level, Spielfeld, Avatar, Cosmetics, Abzeichen, Challenges, Quiz
 ├── event/           Filmabende, Verfügbarkeiten, Kalender-Clients, ICS
 ├── ai/              optional, Gemini-REST-Client
@@ -213,13 +213,37 @@ src/main/resources/db/migration/
 ├── V6__eintraege_nur_datum.sql      entries: watched_on nur mit Datum                      (umgesetzt)
 ├── V7__avatar_und_cosmetics.sql     avatars, cosmetics mit Starter-Set                     (umgesetzt)
 ├── V8__nutzernamen.sql              users: eindeutiger username statt display_name         (umgesetzt)
-├── V…__discovery.sql                swipes, taste_profiles, duels, duel_ratings, trailer_signals, match_sessions
-├── V…__gamification.sql             user_cosmetics, timeline_highlights, badges, challenges, quiz_results
+├── V9__abzeichen.sql                badges                                                (umgesetzt)
+├── V10__cosmetics_fuer_abzeichen.sql cosmetics.unlock_badge, ein Teil je Abzeichen         (umgesetzt)
+├── V11__avatar_ebenen.sql           Avatar in 16 Ebenen, eine Figur in fünf Hautfarben       (umgesetzt)
+├── V12__verwaltung.sql              milestones, cosmetic_images, cosmetics mit Namen         (umgesetzt)
+├── V13__hintergruende_und_frisuren.sql Studio-Hintergründe und Frisuren in fünf Farben     (umgesetzt)
+├── V14__haare_hinten.sql            Haare hinten und Mittelscheitel                          (umgesetzt)
+├── V15__avatar_2d_mit_farben.sql    avatars: skin_tone, hair_color, eye_color; Teile ohne Farbvarianten (umgesetzt)
+├── V16__meilensteine_aus_dem_sheet.sql milestones: hidden, Voraussetzung; groups.founded_by (umgesetzt)
+├── V17__bewertung_in_punkten.sql    entries: rating 0 bis 10 Punkte statt Sterne         (umgesetzt)
+├── V18__cosmetics_ohne_meilensteine.sql cosmetics: Verbindung zu Meilensteinen gelöst      (umgesetzt)
+├── V19__meilenstein_bilder.sql      milestone_images                                         (umgesetzt)
+├── V20__abzeichen_anpinnen.sql      badges: pin_position                                     (umgesetzt)
+├── V21__abzeichen_ohne_xp.sql       xp_events: Punkte für Abzeichen entfernt                  (umgesetzt)
+├── V22__muender_und_augenbrauen.sql zehn Münder, Augenbrauen, Hellbraun, Feinjustierung      (umgesetzt)
+├── V23__frisuren_des_teams.sql      fünfzehn Frisuren des Design-Teams                       (umgesetzt)
+├── V24__kopfbedeckungen_des_teams.sql vier Kopfbedeckungen, vorerst gesperrt                 (umgesetzt)
+├── V25__outfits_und_schuhe_des_teams.sql Outfits und Schuhe mit einem Teil je Farbe          (umgesetzt)
+├── V26__gespeicherte_outfits.sql    avatar_looks: gespeicherte Outfits je Person             (umgesetzt)
+├── V27__glatze_ohne_haare_hinten.sql Frisur freiwillig, Haare hinten aus, Nasen kleiner      (umgesetzt)
+├── V28__neue_avatar_teile_und_frisurfilter.sql Frisurmerkmale, Brillen einstellen, Frisuren,
+│                                    Hintergründe, Brillen, Hand-Items und Schuhe             (umgesetzt)
+├── V29__high_tops_entfernt.sql      High-Tops gelöscht, Träger bekommen weiße Sneaker        (umgesetzt)
+├── V30__xp_fuer_meilensteine.sql   xp_events: Punkte für erreichte Meilensteine              (umgesetzt)
+├── V31__abzeichen_kategorien.sql   badge_categories; milestones gehören zu einer Kategorie   (umgesetzt)
+├── V…__discovery.sql                swipes, taste_profiles, movie_comparisons, movie_ranks, tier_lists, trailer_signals, match_sessions
+├── V…__gamification.sql             user_cosmetics, timeline_highlights, challenges, quiz_results
 ├── V…__statistiken.sql              recaps
 └── V…__events_und_kalender.sql      events, event_rsvps, availabilities, calendar_connections, calendar_feed_tokens
 ```
 
-`V1` bis `V6` gibt es bereits; die übrigen folgen mit den jeweiligen Modulen und bekommen dann die nächste freie Nummer. Tabellen, Spalten, Schlüssel und Regeln beschreibt [`docs/datenbank.md`](docs/datenbank.md) mit einem ER-Diagramm.
+`V1` bis `V31` gibt es bereits; die übrigen folgen mit den jeweiligen Modulen und bekommen dann die nächste freie Nummer. Tabellen, Spalten, Schlüssel und Regeln beschreibt [`docs/datenbank.md`](docs/datenbank.md) mit einem ER-Diagramm.
 
 Regeln:
 
@@ -276,7 +300,7 @@ Endpunkte je Modul. Umgesetzt sind bisher `auth`, `user`, `catalog` und `group` 
 | entry | `GET` | `/api/me/entries?status=&tmdbId=&page=&size=` | Eigene Einträge, neueste zuerst; mit `tmdbId` höchstens einer (zeigt in den Filmdetails, ob der Film schon in der Liste ist) |
 | entry | `POST` | `/api/me/entries` | Film eintragen (gesehen mit Datum, Watchlist, abgebrochen); schon vorhanden `409` |
 | entry | `GET`, `PUT`, `DELETE` | `/api/me/entries/{id}` | Eintrag lesen, ändern (mit `version`, sonst `409`) oder löschen; fremde Einträge `404` |
-| entry | `POST` | `/api/me/entries/{id}/rewatch` | Film nochmal gesehen: `rewatchCount` + 1 und 2 XP, `watchedOn` wird das letzte Schauen (mit `version`); nur bei `WATCHED` |
+| entry | `POST` | `/api/me/entries/{id}/rewatch` | Film nochmal gesehen: `rewatchCount` + 1 und 3 XP, `watchedOn` wird das letzte Schauen (mit `version`); nur bei `WATCHED` |
 | entry | `POST` | `/api/me/import?source=letterboxd\|imdb\|netflix` | CSV-Datei importieren |
 | entry | `GET` | `/api/me/export` | Eigene Daten als CSV |
 | entry | `POST` | `/api/me/scan` | Erkannte Texte aus einem Foto Filmen zuordnen |
@@ -297,8 +321,10 @@ Endpunkte je Modul. Umgesetzt sind bisher `auth`, `user`, `catalog` und `group` 
 | stats | `GET` | `/api/groups/{id}/taste-match` | Geschmacks-Match zwischen Mitgliedern |
 | discovery | `GET` | `/api/discovery/cards` | Nächste Swipe-Karten (Film oder Filmreihe) |
 | discovery | `POST` | `/api/discovery/swipes` | Swipe speichern |
-| discovery | `GET`, `POST` | `/api/me/duels` | Nächstes Duell holen, Ergebnis speichern |
-| discovery | `GET` | `/api/me/ranking` | Persönliche Rangliste aus den Duellen |
+| discovery | `GET`, `POST` | `/api/me/comparisons` | „Dies oder das“: zwei zufällige gesehene Filme holen, Wahl speichern |
+| discovery | `GET` | `/api/me/ranking` | Persönliche Rangliste aus „Dies oder das“ |
+| discovery | `GET`, `POST` | `/api/me/tier-lists` | Eigene Tierlists anzeigen, neue anlegen |
+| discovery | `GET`, `PUT`, `DELETE` | `/api/me/tier-lists/{id}` | Tierlist öffnen, speichern, löschen |
 | discovery | `GET` | `/api/discovery/suggestions?mood=` | Vorschläge, optional nach Stimmung |
 | discovery | `GET` | `/api/discovery/trailer-feed` | Nächste Trailer für den Feed |
 | discovery | `POST` | `/api/discovery/trailer-feed/signals` | Ansehdauer, Überspringen, Merken |
@@ -310,9 +336,27 @@ Endpunkte je Modul. Umgesetzt sind bisher `auth`, `user`, `catalog` und `group` 
 | discovery | `GET` | `/api/rooms/{code}/stream` | Live-Zustand des Raums (SSE) |
 | gamification | `GET` | `/api/me/progress` | Erfahrungspunkte, Level, Welt und Feld auf dem Spielfeld |
 | gamification | `GET` | `/api/me/timeline` | Highlights der eigenen Film-Timeline mit Feld auf dem Spielfeld |
-| gamification | `GET`, `PUT` | `/api/me/avatar` | Eigenen Avatar lesen und zusammenstellen |
-| gamification | `GET` | `/api/cosmetics` | Alle Cosmetics mit Freischaltstatus für die angemeldete Person |
-| gamification | `GET` | `/api/me/badges` | Eigene Abzeichen |
+| gamification | `GET`, `PUT` | `/api/me/avatar` | Eigenen Avatar lesen und zusammenstellen: Teile je Ebene, Hautfarbe (`skinTone`, `SKIN_1`–`SKIN_6`), Haarfarbe (`hairColor`), Augenfarbe (`eyeColor`) und Regler für Augen, Augenbrauen, Nase, Mund und Brille (`face`) |
+| gamification | `GET`, `POST` | `/api/me/avatar/looks` | Gespeicherte Outfits lesen (neueste zuerst) und speichern: Name, Haare, Kleidung, Schuhe und Zubehör mit Haarfarbe; höchstens 20 (`409`) |
+| gamification | `DELETE` | `/api/me/avatar/looks/{id}` | Eigenes Outfit löschen (`204`; fremde `404`) |
+| gamification | `GET` | `/api/cosmetics` | Alle eingeschalteten Cosmetics nach Ebene und Reihenfolge, mit Namen, Bildpfad (`imageUrl`), Meilenstein (`milestone`), Feinjustierung (`placement`), Frisurmerkmalen (`hair`) und Freischaltstatus für die angemeldete Person |
+| gamification | `GET` | `/api/cosmetics/{key}/image` | Hochgeladenes Bild eines Cosmetics (WebP oder PNG), öffentlich, mit `ETag` |
+| gamification | `GET` | `/api/me/badges` | Alle eingeschalteten Abzeichen in der Reihenfolge des Google Sheets mit Namen, Voraussetzung (`descriptionDe`, `descriptionEn`), Regel, Ziel, Fortschritt und Avatar-Teilen als Belohnung (`rewards`) und hochgeladenem Icon (`imageUrl`, sonst `null`) und Platz im Profil (`pinPosition`, 1 bis 3, sonst `null`); versteckte (`hidden`) erst, wenn man sie erreicht hat; erreichte Meilensteine werden dabei verliehen |
+| gamification | `GET` | `/api/me/badges/categories` | Kategorien der Abzeichen mit Namen in der Reihenfolge der Anzeige (`categories`) und Anzahl der versteckten Abzeichen (`hiddenTotal`), ohne deren Namen und Voraussetzungen |
+| gamification | `PUT` | `/api/me/badges/pins` | Bis zu drei erreichte Abzeichen im Profil anpinnen (`keys` in der gewünschten Reihenfolge, ersetzt die bisherige Auswahl); Antwort wie `GET /api/me/badges` |
+| gamification | `GET` | `/api/milestones/{key}/image` | Hochgeladenes Icon eines Meilensteins (WebP oder PNG), öffentlich, mit `ETag` |
+| admin | `POST` | `/api/admin/auth/login` | Zur Verwaltung anmelden (Zugang aus `ADMIN_EMAIL` und `ADMIN_PASSWORD_HASH`), JWT mit der Rolle `admin` |
+| admin | `GET`, `POST` | `/api/admin/milestones` | Meilensteine lesen (auch ausgeschaltete) und anlegen |
+| admin | `PUT`, `DELETE` | `/api/admin/milestones/{key}` | Meilenstein ändern: Namen, Voraussetzung, Kategorie, an oder aus (Regel und Zielwert nur, wenn er nicht aus dem Google Sheet kommt); löschen nur, solange ihn niemand erreicht hat und kein Teil an ihm hängt |
+| admin | `GET`, `POST` | `/api/admin/badge-categories` | Kategorien der Abzeichen lesen (auch leere, mit Anzahl der Meilensteine) und anlegen; den Schlüssel bildet das Backend aus dem englischen Namen |
+| admin | `PUT`, `DELETE` | `/api/admin/badge-categories/{key}` | Kategorie umbenennen; löschen nur, wenn kein Meilenstein mehr darin ist (sonst `409`) |
+| admin | `PUT` | `/api/admin/badge-categories/order` | Reihenfolge aller Kategorien setzen |
+| admin | `PUT` | `/api/admin/milestones/order` | Reihenfolge aller Meilensteine setzen |
+| admin | `PUT`, `DELETE` | `/api/admin/milestones/{key}/image` | Icon hochladen oder austauschen (WebP oder PNG, höchstens 2 MB) oder entfernen |
+| admin | `GET`, `POST` | `/api/admin/cosmetics` | Cosmetics lesen (auch ausgeschaltete) und anlegen |
+| admin | `PUT` | `/api/admin/cosmetics/{key}` | Cosmetic ändern, an- oder ausschalten, mit einem Meilenstein verbinden, im Gesicht, an Frisur oder Kopfbedeckung feinjustieren (`placement`), Frisurmerkmale setzen (`hair`) |
+| admin | `PUT` | `/api/admin/cosmetics/order` | Reihenfolge der Teile einer Ebene setzen |
+| admin | `PUT`, `DELETE` | `/api/admin/cosmetics/{key}/image` | Bild hochladen (WebP oder PNG, höchstens 2 MB) oder entfernen |
 | gamification | `GET`, `POST` | `/api/groups/{id}/challenges` | Challenges lesen und anlegen |
 | gamification | `POST` | `/api/groups/{id}/quiz` | Poster-Quiz starten (läuft in einem Raum) |
 | event | `GET`, `POST` | `/api/groups/{id}/events` | Filmabende lesen und ankündigen |
@@ -353,13 +397,17 @@ Neue Nutzer bekommen Karten mit bekannten Filmen aus vielen Genres und Jahrzehnt
 | hoch | auf die Watchlist | stark positiv, Film ungesehen |
 | runter | kein Interesse | leicht negativ, Film wird nicht mehr vorgeschlagen |
 
-Das **Geschmacksprofil** besteht aus Gewichten für Genres, Jahrzehnte, Stichwörter, Regie und Besetzung. Jede Aktion verändert diese Gewichte: Swipes, Bewertungen im Tracker, Duelle, die Watchlist und Signale aus dem Trailer-Feed. Neuere Aktionen zählen stärker als alte. Das Profil wird ohne KI berechnet und ist privat.
+Das **Geschmacksprofil** besteht aus Gewichten für Genres, Jahrzehnte, Stichwörter, Regie und Besetzung. Jede Aktion verändert diese Gewichte: Swipes, Bewertungen im Tracker, „Dies oder das“, die Watchlist und Signale aus dem Trailer-Feed. Neuere Aktionen zählen stärker als alte. Das Profil wird ohne KI berechnet und ist privat.
 
 Damit das Onboarding kurz bleibt, wählt `discovery` die nächsten Karten so, dass sie möglichst viel Neues über die Person verraten (Genres und Jahrzehnte, zu denen noch wenig bekannt ist).
 
-### Duell-Bewertung
+### Minispiele
 
-Ein Extra-Modus, kein Standard: Die App zeigt zwei gesehene Filme, die Person wählt den besseren. Aus den Ergebnissen entsteht mit einem Elo-ähnlichen Verfahren eine persönliche Rangliste (`/api/me/ranking`). Duelle fließen zusätzlich ins Geschmacksprofil.
+Extras zum Spaß, kein Standard-Bewertungsweg und ohne XP.
+
+**Dies oder das:** Die App zeigt zwei zufällige gesehene Filme, die Person wählt den besseren. Aus den Ergebnissen entsteht mit einem Elo-ähnlichen Verfahren eine persönliche Rangliste (`/api/me/ranking`). Die Wahl fließt zusätzlich ins Geschmacksprofil.
+
+**Tierlist:** Wer lieber selbst sortiert, ordnet gesehene Filme in die Stufen S, A, B, C und D ein. Man kann mehrere Listen anlegen, z. B. nur für Horrorfilme.
 
 ### Streaming-Anbieter weltweit
 
@@ -407,7 +455,9 @@ Ein Laptop oder Fernseher zeigt Gruppen-Match oder Poster-Quiz groß an; alle st
 
 ### Gamification
 
-- **Abzeichen:** Regeln wie „Filme aus sechs Jahrzehnten“ oder „100 Filme“ werden bei jedem neuen Eintrag geprüft.
+- **Meilensteine und Abzeichen:** Ein Meilenstein ist eine Regel mit Zielwert, z. B. „100 Filme gesehen“ oder „Level 5 erreicht“. Er wird bei jedem neuen Eintrag geprüft. Mit Namen und Gruppe ist er ein Abzeichen und bringt einmalig 25 XP, versteckte 50; für erreichte Level gibt es nichts. Jeder Meilenstein kann Avatar-Teile freischalten. Verbunden ist bisher keiner, das macht das Team später in der Verwaltung.
+- **Meilensteine aus dem Google Sheet:** Titel, Voraussetzung, Hidden und Reihenfolge der Meilensteine legt das Team in einem Google Sheet fest. Der letzte Stand liegt als `src/main/resources/gamification/meilensteine.csv` im Projekt, die Regeln dazu in `meilenstein-regeln.csv`; die Anwendung braucht also weder Internet noch einen Google-Zugang. So kommt ein neuer Stand in die App: im Sheet „Datei → Herunterladen → CSV“ wählen, `meilensteine.csv` ersetzen und die Anwendung neu starten. Titel, Hidden und Reihenfolge lassen sich frei ändern; steht bei Hidden nichts, ist der Meilenstein ausgeschaltet. Eine neue oder geänderte Voraussetzung braucht zuerst eine Zeile in `meilenstein-regeln.csv` (bei eigenen Regeln auch eine in `SpecialRules`); fehlt sie, schlägt `MilestoneSheetTest` fehl und nennt die Voraussetzung.
+- **Verwaltung:** Unter `/api/admin` pflegt das Team Meilensteine, Abzeichen und Cosmetics: anlegen, ändern, verbinden, an- und ausschalten, sortieren und Bilder hochladen. Der Zugang kommt aus `ADMIN_EMAIL` und `ADMIN_PASSWORD_HASH`; ohne diese Werte ist die Verwaltung abgeschaltet.
 - **Gruppen-Challenges:** Gemeinsame Ziele, z. B. „ein Film je Jahrzehnt“. Der Fortschritt wird aus den Einträgen der Mitglieder berechnet.
 - **Poster-Quiz:** Der Server wählt Filme, die die Gruppe kennt, und gibt das Poster schrittweise schärfer frei. Wer zuerst richtig rät, bekommt die meisten Punkte. Läuft in einem Raum, also auch im Großbild-Modus.
 
@@ -415,12 +465,12 @@ Ein Laptop oder Fernseher zeigt Gruppen-Match oder Poster-Quiz groß an; alle st
 
 Fortschritt soll sich wie ein Spiel anfühlen, ohne Druck und ohne Käufe.
 
-- **Erfahrungspunkte (XP):** Fast jede Aktion bringt Punkte, z. B. Film eintragen, bewerten, im Onboarding den ersten Avatar erstellen (25 XP) und das Onboarding abschließen, Challenge schaffen, Quiz gewinnen, an einem Filmabend teilnehmen. Jede Gutschrift ist ein Eintrag in `xp_events` mit Quelle; dieselbe Quelle zählt nur einmal. Wer einen Eintrag löscht, verliert dessen Punkte wieder. Tageslimits verhindern Punktesammeln durch Massen-Swipes.
-- **Level:** Aus der XP-Summe ergibt sich das Level. Die Schwellen werden nach oben hin größer (siehe `CLAUDE.md`).
+- **Erfahrungspunkte (XP):** Fast jede Aktion bringt Punkte, z. B. Film eintragen, bewerten, im Onboarding den ersten Avatar erstellen (25 XP) und das Onboarding abschließen, Swipes und Quiz gewinnen, Meilensteine erreichen (25 XP, versteckte 50, für Level keine). Minispiele, Import, Trailer-Feed, Filmabende und Challenges bringen keine Punkte. Jede Gutschrift ist ein Eintrag in `xp_events` mit Quelle; dieselbe Quelle zählt nur einmal. Wer einen Eintrag löscht, verliert dessen Punkte wieder. Tageslimits verhindern Punktesammeln durch Massen-Swipes.
+- **Level:** Aus der XP-Summe ergibt sich das Level. Jeder Aufstieg kostet 3 % mehr XP als der vorige; alle 100 Schwellenwerte stehen in [`docs/level.md`](docs/level.md).
 - **Spielfeld:** Jedes Level ist ein Feld auf einem Spielbrett, das die Person entlangläuft. Alle 10 Level beginnt eine neue **Welt** (z. B. Kinosaal, Autokino, Filmstudio, Festival). Jedes fünfte Feld ist ein Belohnungsfeld.
 - **Timeline-Highlights:** Besondere Momente werden als Markierung an dem Feld gespeichert, auf dem die Person gerade stand, z. B. der erste Film, der 100. Film, ein neues Abzeichen, der erste Filmabend oder ein Rückblick. So zeigt das Spielfeld gleichzeitig die eigene Film-Geschichte.
-- **Avatar:** Jede Person stellt sich einen Avatar aus Teilen zusammen (Grundform, Hautton, Frisur, Outfit, Accessoire, Hintergrund, Rahmen). Gespeichert wird nur die Auswahl als JSON; gezeichnet wird im Frontend. Erlaubt sind das Starter-Set und freigeschaltete Teile; gesperrte Teile lassen sich nicht speichern.
-- **Cosmetics:** Zusätzliche Teile werden durch Level, Abzeichen und Challenges freigeschaltet. Das Backend prüft beim Speichern, dass nur freigeschaltete Teile verwendet werden. Ein Starter-Set ist von Anfang an frei.
+- **Avatar:** Jede Person stellt sich einen Avatar in 17 Ebenen zusammen, von hinten nach vorne: Hintergrund, Aura, Haare hinten (derzeit ausgeschaltet), Körper, Augen, Augenbrauen, Nase, Mund, Frisur, Kleidung, Schuhe, Hand-Item, Gesichts-Accessoire, Kopfbedeckung, Begleiter, Rahmen und Status-Bubble. Der Avatar ist im 2D-Stil gezeichnet (dicke schwarze Linien). Der Körper ist eine einheitliche Figur; Hautfarbe (sechs Stufen), Haarfarbe (neun Farben) und Augenfarbe (neun Farben) wählt man getrennt, und die App färbt Körper, Nase, Hände, Frisur, Augenbrauen und Iris damit ein. Jedes Teil gibt es deshalb nur einmal, nicht je Farbe. Augen, Augenbrauen und Münder gibt es in zehn Formen, Frisuren in zwanzig, Nasen in fünf. Frisuren sind nach Haarlänge sortiert (kurze zuerst) und lassen sich nach Länge (kurz, mittel, lang), Struktur (glatt, wellig, Locken) und Form (offen, hochgesteckt) filtern. Brillen (neun Formen) lassen sich wie Nase und Mund in Größe und Höhe einstellen; Gegenstände in der Hand (Handy, Boombox, Bubble Tea, Skateboard, Spraydose) liegen über der Kleidung, und ihre Hände haben die gewählte Hautfarbe. Kopfbedeckungen (Basecap, Mütze, Fischerhut, Kopfhörer, Krone) sind fertig gefärbte Belohnungen; bis das Team sie in der Verwaltung mit Meilensteinen verbindet, sind sie gesperrt. Outfits (T-Shirt mit Jeans-Shorts, Kleid, Pulli mit Jeans, Anzug, Bienenkostüm) gibt es in mehreren Farben, ebenso Schuhe (Boots, Lederschuhe, Slip-ons; dazu weiße Sneaker, schwarze Canvas-Sneaker und Plüschschuhe zum Bienenkostüm); jede Farbe ist ein eigenes Teil und lässt sich einzeln freischalten. Die Kleidung liegt über der Frisur, lange Haare fallen also dahinter, und die Schuhe liegen über der Kleidung. Wie bei Spielfiguren lassen sich Größe, Höhe und Abstand von Augen und Augenbrauen und Größe und Höhe von Nase, Mund und Brille unabhängig voneinander in drei Stufen einstellen. Pflicht sind Hintergrund, Körper, Gesicht, Mund und Kleidung, alles andere ist freiwillig; ohne Frisur hat der Avatar eine Glatze. Haare, Kleidung, Schuhe und Zubehör lassen sich mit der Haarfarbe als Outfit unter einem Namen speichern (höchstens 20). Gespeichert werden nur die Auswahl als JSON und die Farben für Haut, Haare und Augen; gezeichnet und gefärbt wird im Frontend. Erlaubt sind das Starter-Set und freigeschaltete Teile; gesperrte Teile lassen sich nicht speichern.
+- **Cosmetics:** Zusätzliche Teile werden später durch Meilensteine (z. B. Level oder Abzeichen) und Challenges freigeschaltet. Das Backend prüft beim Speichern, dass nur freigeschaltete Teile verwendet werden. Ein Starter-Set ist von Anfang an frei; Teile, die noch mit keinem Meilenstein verbunden sind, bleiben gesperrt.
 - **Sichtbarkeit:** Avatar und Level sehen auch die Mitglieder der eigenen Gruppen, z. B. in der Mitgliederliste, im Gruppen-Match und im Großbild-Modus. XP-Details und Timeline bleiben privat.
 
 ### Filmabende und gemeinsame Termine
@@ -436,7 +486,7 @@ Fortschritt soll sich wie ein Spiel anfühlen, ohne Druck und ohne Käufe.
 - Der Katalog (Suche, Listen, Details, Trailer, Anbieter, Filmreihen) ist öffentlich (`@PermitAll`), damit man die Seite wie bei TMDB oder IMDb auch ohne Konto nutzen kann. Alle Endpunkte mit eigenen Daten oder Gruppen verlangen ein gültiges JWT (`@Authenticated` bzw. `@RolesAllowed`).
 - Nutzer sehen und ändern nur ihre eigenen Einträge.
 - In Gruppen gibt es die Rollen **Admin** und **Mitglied**. Nur Admins verwalten Mitglieder, nehmen Filmvorschläge an und setzen den Wertungsmodus; das prüft der Group-Service.
-- Swipes, Duelle und das Geschmacksprofil sind privat. Gruppen sehen nur den Geschmacks-Match in Prozent.
+- Swipes, Minispiele und das Geschmacksprofil sind privat. Gruppen sehen nur den Geschmacks-Match in Prozent.
 - Avatar und Level sind für Mitglieder der eigenen Gruppen sichtbar; Timeline und Erfahrungspunkte bleiben privat.
 - Aus verbundenen Kalendern sehen andere Mitglieder nur „frei“ oder „belegt“, nie die Termine selbst.
 - Zusagen zu Filmabenden gibt jede Person nur für sich selbst ab.
@@ -472,6 +522,8 @@ Die GitHub-Actions-Pipeline (`.github/workflows/ci.yml`) läuft bei jedem Push u
 3. Abdeckungsbericht mit JaCoCo
 4. `./mvnw package`
 5. Docker-Image bauen
+
+Alle Workflows haben auf oberster Ebene nur Leserechte (`contents: read`, `pr-title.yml` `pull-requests: read`); ein Job, der mehr braucht, erweitert die Rechte selbst. Fremde Actions sind per Commit-SHA gebunden, die Version steht als Kommentar dahinter (`actions/checkout@<sha> # v7.0.1`). Dependabot (`github-actions`, monatlich) aktualisiert SHA und Kommentar gemeinsam; actionlint kommt als Release-Archiv mit fester Version und SHA-256-Prüfsumme (`sha256sum --check`) und wird von Hand aktualisiert.
 
 ## Docker
 

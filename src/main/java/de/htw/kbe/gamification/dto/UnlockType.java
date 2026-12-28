@@ -6,10 +6,8 @@ package de.htw.kbe.gamification.dto;
 public enum UnlockType {
     /** Gehört zum Starter-Set und ist immer frei. */
     STARTER,
-    /** Ab einem Level frei; der Wert ist das Level. */
-    LEVEL,
-    /** Mit einem Abzeichen frei. */
-    BADGE,
+    /** Mit einem Meilenstein frei, z. B. „Level 5 erreicht“; gesperrt, solange keiner verbunden ist. */
+    MILESTONE,
     /** Mit einer geschafften Challenge frei. */
     CHALLENGE
 }

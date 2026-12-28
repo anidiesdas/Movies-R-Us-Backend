@@ -14,6 +14,7 @@ import de.htw.kbe.entry.dto.EntryRewatchRequest;
 import de.htw.kbe.entry.dto.EntryRules;
 import de.htw.kbe.entry.dto.EntryStatus;
 import de.htw.kbe.entry.dto.EntryUpdateRequest;
+import de.htw.kbe.entry.dto.ListedMovie;
 import de.htw.kbe.entry.entity.Entry;
 import de.htw.kbe.entry.event.EntryChangedEvent;
 import de.htw.kbe.entry.event.EntryDeletedEvent;
@@ -27,10 +28,12 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.jboss.logging.Logger;
 
 /**
@@ -84,6 +87,33 @@ public class EntryService {
     }
 
     /**
+     * Alle Filme aus der Liste einer Person, z. B. für Meilensteine.
+     *
+     * @param userId Person
+     * @return Filme mit Status, Bewertung und Tag des letzten Sehens
+     */
+    @Transactional
+    public List<ListedMovie> listedMovies(long userId) {
+        return entries.findByUser(userId, null).list().stream()
+                .map(entry -> new ListedMovie(entry.getTmdbId(), entry.getStatus(), entry.getWatchedOn(),
+                        entry.getRating(), entry.getRewatchCount(), List.copyOf(entry.getTags())))
+                .toList();
+    }
+
+    /**
+     * Filme, die mindestens eine der Personen höchstens so bewertet hat.
+     *
+     * @param userIds Personen
+     * @param rating  höchste Bewertung
+     * @return TMDB-IDs
+     */
+    @Transactional
+    public Set<Long> moviesRatedAtMost(Collection<Long> userIds, BigDecimal rating) {
+        return userIds.isEmpty() ? Set.of() : entries.findRatedAtMost(userIds, rating).stream()
+                .map(Entry::getTmdbId).collect(Collectors.toSet());
+    }
+
+    /**
      * Eigene Einträge, neueste zuerst: gesehene nach Gesehen-Datum, die übrigen nach dem Tag des Speicherns.
      *
      * @param userId angemeldete Person
@@ -98,6 +128,9 @@ public class EntryService {
         int pageSize = pageSize(size);
         if (page < 0) {
             throw new InvalidInputException("Die Seite darf nicht negativ sein.");
+        }
+        if ((long) page * pageSize > Integer.MAX_VALUE) {
+            throw new InvalidInputException("So viele Seiten gibt es nicht.");
         }
         if (tmdbId != null) {
             List<EntryResponse> items = entries.findByUserAndMovie(userId, tmdbId)
@@ -142,7 +175,7 @@ public class EntryService {
         entries.persist(entry);
         entries.flush();
         LOG.infof("User %d added movie %d as %s", userId, tmdbId, entry.getStatus());
-        fireChanged(entry);
+        fireChanged(entry, false);
         return toResponseWith(entry, movie);
     }
 
@@ -160,9 +193,10 @@ public class EntryService {
         if (entry.getVersion() != request.version()) {
             throw new ConflictException(CHANGED_ELSEWHERE);
         }
+        final boolean onWatchlist = entry.getStatus() == EntryStatus.WATCHLIST;
         apply(entry, request.status(), request.rating(), request.watchedOn(), request.tags());
         flushOrConflict();
-        fireChanged(entry);
+        fireChanged(entry, onWatchlist);
         return toResponse(entry);
     }
 
@@ -191,7 +225,7 @@ public class EntryService {
         entry.markRewatched(watchedOn);
         flushOrConflict();
         LOG.infof("User %d rewatched entry %d", userId, id);
-        fireChanged(entry);
+        fireChanged(entry, false);
         return toResponse(entry);
     }
 
@@ -235,10 +269,10 @@ public class EntryService {
     }
 
     /**
-     * Prüft, ob eine Bewertung in halben Sternen angegeben ist.
+     * Prüft, ob eine Bewertung in halben Schritten angegeben ist.
      *
      * @param rating Bewertung
-     * @return {@code true} für 0,5, 1, 1,5 …
+     * @return {@code true} für 0, 0,5, 1, 1,5 …
      */
     static boolean isHalfStep(BigDecimal rating) {
         return rating.multiply(TWO).stripTrailingZeros().scale() <= 0;
@@ -289,9 +323,9 @@ public class EntryService {
         }
     }
 
-    private void fireChanged(Entry entry) {
+    private void fireChanged(Entry entry, boolean fromWatchlist) {
         changed.fire(new EntryChangedEvent(entry.getUserId(), entry.getId(), entry.getTmdbId(), entry.getStatus(),
-                entry.getRating() != null, entry.getRewatchCount()));
+                entry.getRating() != null, entry.getRewatchCount(), fromWatchlist));
     }
 
     private int pageSize(Integer size) {

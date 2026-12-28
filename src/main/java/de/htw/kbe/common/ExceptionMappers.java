@@ -3,6 +3,7 @@ package de.htw.kbe.common;
 import io.quarkus.security.AuthenticationFailedException;
 import io.quarkus.security.ForbiddenException;
 import io.quarkus.security.UnauthorizedException;
+import jakarta.persistence.OptimisticLockException;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.ws.rs.WebApplicationException;
@@ -11,6 +12,10 @@ import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriInfo;
 import java.util.Comparator;
 import java.util.List;
+import org.hibernate.PessimisticLockException;
+import org.hibernate.StaleStateException;
+import org.hibernate.exception.DataException;
+import org.hibernate.exception.LockAcquisitionException;
 import org.jboss.logging.Logger;
 import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
 
@@ -20,6 +25,9 @@ import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
 public class ExceptionMappers {
 
     private static final Logger LOG = Logger.getLogger(ExceptionMappers.class);
+
+    /** So viele Ursachen einer Ausnahme werden höchstens durchsucht. */
+    private static final int MAX_CAUSES = 10;
 
     /**
      * Fachliche Fehler aus den Services.
@@ -96,18 +104,41 @@ public class ExceptionMappers {
     }
 
     /**
-     * Alle unerwarteten Fehler. Details landen nur im Log, nie in der Antwort.
+     * Alle übrigen Fehler. Lehnt die Datenbank eine Änderung ab, weil eine andere Anfrage schneller war, ist
+     * das ein Konflikt ({@code 409}); nicht speicherbare Zeichen sind eine ungültige Eingabe ({@code 400}).
+     * Alles andere ist unerwartet: Details landen nur im Log, nie in der Antwort.
      *
      * @param exception der Fehler
      * @param uriInfo   Informationen zur Anfrage
-     * @return Antwort {@code 500}
+     * @return Antwort {@code 400}, {@code 409} oder {@code 500}
      */
     @ServerExceptionMapper
     public Response mapUnexpected(Exception exception, UriInfo uriInfo) {
+        Response.Status status = databaseStatus(exception);
+        if (status != null) {
+            LOG.infof("%s on %s: %s", status.name(), uriInfo.getPath(), exception.getClass().getSimpleName());
+            return mapStatus(status, uriInfo);
+        }
         LOG.errorf(exception, "Unexpected error on %s", uriInfo.getPath());
         int code = Response.Status.INTERNAL_SERVER_ERROR.getStatusCode();
         return build(code, ErrorResponse.of(code, Response.Status.INTERNAL_SERVER_ERROR.name(),
                 "Ein unerwarteter Fehler ist aufgetreten.", uriInfo.getPath()));
+    }
+
+    private static Response.Status databaseStatus(Throwable exception) {
+        Throwable cause = exception;
+        for (int depth = 0; cause != null && depth < MAX_CAUSES; depth++) {
+            if (cause instanceof org.hibernate.exception.ConstraintViolationException
+                    || cause instanceof OptimisticLockException || cause instanceof StaleStateException
+                    || cause instanceof LockAcquisitionException || cause instanceof PessimisticLockException) {
+                return Response.Status.CONFLICT;
+            }
+            if (cause instanceof DataException) {
+                return Response.Status.BAD_REQUEST;
+            }
+            cause = cause.getCause();
+        }
+        return null;
     }
 
     private static Response mapStatus(Response.Status status, UriInfo uriInfo) {
