@@ -28,12 +28,17 @@ import org.jboss.logging.Logger;
  *
  * <p>Refresh-Tokens werden bei jeder Erneuerung ersetzt (Rotation). Kommt ein bereits ersetztes Token
  * nach der Kulanzzeit noch einmal, gilt es als gestohlen: Dann werden alle Sitzungen der Person beendet.
+ * Kommen mehrere Anfragen mit demselben Token gleichzeitig, erneuert nur eine davon; die anderen bekommen
+ * {@code 401} wie ein ersetztes Token in der Kulanzzeit.
  */
 @ApplicationScoped
 public class TokenService {
 
     /** Rolle im JWT für alle angemeldeten Personen. */
     public static final String USER_ROLE = "user";
+
+    /** Rückgabe von {@link #revoke(String)}, wenn das Token keine gültige Sitzung war. */
+    public static final long NO_SESSION = -1L;
 
     static final String SESSION_EXPIRED = "Deine Sitzung ist abgelaufen. Bitte melde dich neu an.";
 
@@ -105,26 +110,30 @@ public class TokenService {
         if (!current.getExpiresAt().isAfter(now)) {
             throw new UnauthenticatedException(SESSION_EXPIRED);
         }
+        if (tokens.revokeIfActive(current, now) != 1) {
+            // Eine gleichzeitige Anfrage hat das Token eben erneuert: wie Wiederverwendung in der Kulanzzeit
+            throw new UnauthenticatedException(SESSION_EXPIRED);
+        }
         IssuedTokens next = issue(current.getUserId());
-        current.setRevokedAt(now);
-        current.setReplacedById(tokens.findByHash(hash(next.refreshToken())).map(RefreshToken::getId).orElse(null));
+        tokens.findByHash(hash(next.refreshToken()))
+                .ifPresent(replacement -> tokens.markReplaced(current.getId(), replacement.getId()));
         return next;
     }
 
     /**
-     * Widerruft ein Refresh-Token (Abmelden auf diesem Gerät). Unbekannte Tokens werden ignoriert.
+     * Widerruft ein Refresh-Token (Abmelden auf diesem Gerät). Unbekannte, ersetzte und schon widerrufene Tokens
+     * werden still ignoriert; ein abgelaufenes wird widerrufen, beendet aber keine weiteren Sitzungen.
      *
      * @param refreshToken Refresh-Token
-     * @return Nutzer-ID, falls das Token bekannt war, sonst {@code -1}
+     * @return Nutzer-ID, falls das Token bis eben gültig war, sonst {@link #NO_SESSION}
      */
     @Transactional
     public long revoke(String refreshToken) {
+        Instant now = clock.instant();
         return tokens.findByHash(hash(refreshToken)).map(token -> {
-            if (token.getRevokedAt() == null) {
-                token.setRevokedAt(clock.instant());
-            }
-            return token.getUserId();
-        }).orElse(-1L);
+            boolean wasActive = tokens.revokeIfActive(token, now) == 1;
+            return wasActive && token.getExpiresAt().isAfter(now) ? token.getUserId() : NO_SESSION;
+        }).orElse(NO_SESSION);
     }
 
     /**

@@ -17,7 +17,7 @@ import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 /**
- * Eigener Avatar: lesen und zusammenstellen.
+ * Aktiver Avatar (Profilbild): lesen und zusammenstellen. Mehrere Avatare verwaltet {@link AvatarsResource}.
  */
 @Path("/api/me/avatar")
 @Produces(MediaType.APPLICATION_JSON)
@@ -45,7 +45,8 @@ public class AvatarResource {
      * @return Teile je Kategorie
      */
     @GET
-    @Operation(summary = "Eigenen Avatar lesen", description = "404, solange noch kein Avatar gespeichert ist.")
+    @Operation(summary = "Aktiven Avatar lesen",
+            description = "Das Profilbild; 404, solange noch kein Avatar gespeichert ist.")
     public AvatarResponse get() {
         return avatars.get(currentUser.id());
     }
@@ -58,9 +59,9 @@ public class AvatarResource {
      */
     @PUT
     @Consumes(MediaType.APPLICATION_JSON)
-    @Operation(summary = "Avatar zusammenstellen",
-            description = "Ein Teil je Kategorie, Zubehör freiwillig. Nur freigeschaltete Teile; der erste Avatar "
-                    + "bringt einmalig 25 XP (xpAwarded).")
+    @Operation(summary = "Aktiven Avatar zusammenstellen",
+            description = "Ändert das Profilbild, ohne Avatar entsteht der erste. Ein Teil je Kategorie, Zubehör "
+                    + "freiwillig. Nur freigeschaltete Teile; der erste Avatar bringt einmalig 25 XP (xpAwarded).")
     public AvatarResponse put(@Valid @NotNull AvatarRequest request) {
         return avatars.save(currentUser.id(), request);
     }

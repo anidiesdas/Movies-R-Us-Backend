@@ -8,7 +8,7 @@ Diese Regeln gelten für jeden Commit. Was ein Werkzeug prüfen kann, prüft es 
 | `checkstyle.xml` | Checkstyle 10 | Standardpaket **Google Java Style** (`google_checks.xml`), angepasst auf 4 Leerzeichen und 120 Zeichen | Formatierung, Benennung, Importe, Javadoc, Projektregeln aus Abschnitt 2 bis 4 |
 | `pmd-ruleset.xml` | PMD 7 | Standardpaket **quickstart** | typische Fehler, unnötiger Code, leere `catch`-Blöcke, doppelter Code (CPD ab 100 Tokens) |
 | `spotbugs-exclude.xml` | SpotBugs | Standardregeln, Stufe Medium | mögliche Fehler im fertigen Bytecode, z. B. Nullzeiger, falscher Vergleich |
-| `ArchitectureTest.java` | ArchUnit | – | Schichten aus Abschnitt 2: Resource → Service → Repository, `common` ohne Fachmodule, Clients nur aus Services |
+| `ArchitectureTest.java` | ArchUnit | – | Schichten aus Abschnitt 2: Resource → Service → Repository, `common` ohne Fachmodule, Clients nur aus Services; jeder Endpunkt mit `@PermitAll`, `@Authenticated`, `@RolesAllowed` oder `@DenyAll` |
 | `pom.xml` (JaCoCo) | JaCoCo | – | mindestens 70 % Zeilenabdeckung; Entities und DTOs zählen nicht |
 | `.markdownlint-cli2.jsonc` | markdownlint (CI) | Standardpaket, ohne Zeilenlänge und Tabellenstil | Markdown-Dateien |
 | `src/main/docker/Dockerfile.jvm` | hadolint (CI) | Standardregeln | Best Practices für Docker-Images |
@@ -131,7 +131,7 @@ Dazu kommen unsere Regeln:
 - Jede Tabelle hat `id bigint generated always as identity primary key` und `created_at timestamptz not null default now()`; veränderliche Tabellen zusätzlich `updated_at`.
 - Fremdschlüssel immer mit `references` und passender `on delete`-Regel; Indizes auf allen Fremdschlüsseln.
 - Eindeutigkeit über `unique`-Constraints in der Datenbank, nicht nur im Code.
-- Aufzählungen als `text` mit `check`-Constraint, z. B. `check (status in ('WATCHED','WATCHLIST','DROPPED'))`.
+- Aufzählungen als `text` mit `check`-Constraint, z. B. `check (status in ('WATCHED','WATCHLIST'))`.
 - JSON-Daten als `jsonb`.
 
 ## 7. Tests

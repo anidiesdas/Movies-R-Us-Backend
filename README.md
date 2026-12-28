@@ -237,13 +237,21 @@ src/main/resources/db/migration/
 ├── V29__high_tops_entfernt.sql      High-Tops gelöscht, Träger bekommen weiße Sneaker        (umgesetzt)
 ├── V30__xp_fuer_meilensteine.sql   xp_events: Punkte für erreichte Meilensteine              (umgesetzt)
 ├── V31__abzeichen_kategorien.sql   badge_categories; milestones gehören zu einer Kategorie   (umgesetzt)
-├── V…__discovery.sql                swipes, taste_profiles, movie_comparisons, movie_ranks, tier_lists, trailer_signals, match_sessions
+├── V32__kaffee_statt_boombox_und_bubble_tea.sql  Boombox und Bubble Tea gelöscht, Kaffeebecher neu  (umgesetzt)
+├── V33__elf_neue_hintergruende.sql             elf Hintergründe des Teams     (umgesetzt)
+├── V34__status_abgebrochen_entfernt.sql   entries: abgebrochene Einträge auf die Watchlist     (umgesetzt)
+├── V35__haustiere_farbvarianten_und_aufgeraeumte_ebenen.sql Haustiere, Kopfbedeckungen in
+│                                    Farben, Studio-Hintergründe, Ebenen aufgeräumt          (umgesetzt)
+├── V36__vorname_nachname_geburtsdatum.sql  users: Vor- und Nachname, Geburtsdatum   (umgesetzt)
+├── V37__mehrere_avatare.sql         avatars: mehrere je Person, einer aktiv; avatar_looks entfällt (umgesetzt)
+├── V38__geschmacksprofil.sql        taste_profiles                                           (umgesetzt)
+├── V…__discovery.sql                swipes, movie_comparisons, movie_ranks, tier_lists, trailer_signals, match_sessions
 ├── V…__gamification.sql             user_cosmetics, timeline_highlights, challenges, quiz_results
 ├── V…__statistiken.sql              recaps
 └── V…__events_und_kalender.sql      events, event_rsvps, availabilities, calendar_connections, calendar_feed_tokens
 ```
 
-`V1` bis `V31` gibt es bereits; die übrigen folgen mit den jeweiligen Modulen und bekommen dann die nächste freie Nummer. Tabellen, Spalten, Schlüssel und Regeln beschreibt [`docs/datenbank.md`](docs/datenbank.md) mit einem ER-Diagramm.
+`V1` bis `V38` gibt es bereits; die übrigen folgen mit den jeweiligen Modulen und bekommen dann die nächste freie Nummer. Tabellen, Spalten, Schlüssel und Regeln beschreibt [`docs/datenbank.md`](docs/datenbank.md) mit einem ER-Diagramm.
 
 Regeln:
 
@@ -276,18 +284,18 @@ Die Dokumentation erzeugt SmallRye OpenAPI automatisch aus den Resources:
 - Health-Check: `http://localhost:8080/q/health`
 - Status für das Frontend: `http://localhost:8080/api/status`
 
-Endpunkte je Modul. Umgesetzt sind bisher `auth`, `user`, `catalog` und `group` (ohne Vorschläge); der Katalog (alle `catalog`-Endpunkte), Registrieren, Anmelden, Erneuern, Abmelden und `/api/status` sind ohne Anmeldung erreichbar; alle anderen Endpunkte brauchen ein JWT im Header `Authorization: Bearer …`.
+Endpunkte je Modul. Umgesetzt sind bisher `auth`, `user`, `catalog` und `group` (ohne Vorschläge); der Katalog (alle `catalog`-Endpunkte), Registrieren, Anmelden, Erneuern, Abmelden und `/api/status` sind ohne Anmeldung erreichbar; alle anderen Endpunkte brauchen ein JWT im Header `Authorization: Bearer …`. Ohne JWT, mit ungültigem JWT oder mit dem JWT eines gelöschten Kontos antworten sie mit `401`.
 
 | Modul | Methode | Pfad | Zweck |
 |---|---|---|---|
-| auth | `POST` | `/api/auth/register` | Konto anlegen |
+| auth | `POST` | `/api/auth/register` | Konto anlegen: E-Mail, Passwort, Nutzername, Vor- und Nachname, Geburtsdatum (mindestens 16 Jahre) |
 | auth | `POST` | `/api/auth/login` | Anmelden, JWT und Refresh-Token erhalten |
 | auth | `POST` | `/api/auth/refresh` | Neues JWT mit dem Refresh-Token |
-| auth | `POST` | `/api/auth/logout?all=` | Refresh-Token ungültig machen; mit `all=true` auf allen Geräten |
-| user | `GET`, `PUT` | `/api/me` | Profil: Nutzername, Land und eigene Streamingdienste |
+| auth | `POST` | `/api/auth/logout?all=` | Refresh-Token ungültig machen; mit `all=true` auf allen Geräten, aber nur mit einem noch gültigen Token (sonst `204` ohne Wirkung) |
+| user | `GET`, `PUT` | `/api/me` | Profil: Nutzername, Land, eigene Streamingdienste, Vor- und Nachname, Geburtsdatum; `PUT` ersetzt alle Felder |
 | user | `GET` | `/api/users/username-available?username=` | Prüfen, ob ein Nutzername frei ist (öffentlich, für die Registrierung) |
 | user | `GET` | `/api/users/search?q=` | Andere Personen nach Nutzernamen suchen (mit oder ohne `@`); bis zu 20 Treffer, Namen mit diesem Anfang zuerst; nur angemeldet, ohne E-Mail |
-| user | `PUT` | `/api/me/password` | Passwort ändern |
+| user | `PUT` | `/api/me/password` | Passwort ändern (bisheriges und neues Passwort höchstens 128 Zeichen) |
 | user | `DELETE` | `/api/me` | Konto und alle eigenen Daten löschen |
 | catalog | `GET` | `/api/movies/search?q=&page=` | Filme suchen (TMDB); unter 2 Zeichen leere Seite ohne TMDB-Aufruf |
 | catalog | `GET` | `/api/people/search?q=&page=` | Schauspielerinnen, Regie und andere Personen suchen (TMDB) mit bis zu drei bekannten Filmen; unter 2 Zeichen leere Seite |
@@ -298,7 +306,7 @@ Endpunkte je Modul. Umgesetzt sind bisher `auth`, `user`, `catalog` und `group` 
 | catalog | `GET` | `/api/collections/{id}` | Filmreihe mit allen Teilen |
 | catalog | `GET` | `/api/providers?country=` | Alle Streamingdienste eines Landes, z. B. für die Auswahl im Profil |
 | entry | `GET` | `/api/me/entries?status=&tmdbId=&page=&size=` | Eigene Einträge, neueste zuerst; mit `tmdbId` höchstens einer (zeigt in den Filmdetails, ob der Film schon in der Liste ist) |
-| entry | `POST` | `/api/me/entries` | Film eintragen (gesehen mit Datum, Watchlist, abgebrochen); schon vorhanden `409` |
+| entry | `POST` | `/api/me/entries` | Film eintragen (gesehen mit Datum oder Watchlist); schon vorhanden `409` |
 | entry | `GET`, `PUT`, `DELETE` | `/api/me/entries/{id}` | Eintrag lesen, ändern (mit `version`, sonst `409`) oder löschen; fremde Einträge `404` |
 | entry | `POST` | `/api/me/entries/{id}/rewatch` | Film nochmal gesehen: `rewatchCount` + 1 und 3 XP, `watchedOn` wird das letzte Schauen (mit `version`); nur bei `WATCHED` |
 | entry | `POST` | `/api/me/import?source=letterboxd\|imdb\|netflix` | CSV-Datei importieren |
@@ -319,6 +327,7 @@ Endpunkte je Modul. Umgesetzt sind bisher `auth`, `user`, `catalog` und `group` 
 | stats | `GET` | `/api/groups/{id}/stats` | Gruppenstatistiken |
 | stats | `GET` | `/api/groups/{id}/taste-map` | Geschmackslandkarte der Gruppe |
 | stats | `GET` | `/api/groups/{id}/taste-match` | Geschmacks-Match zwischen Mitgliedern |
+| discovery | `GET` | `/api/me/taste-profile` | Eigenes Geschmacksprofil aus der Filmliste: stärkste Genres, Jahrzehnte, Stichwörter, Regie und Hauptrollen (nur für die Person selbst) |
 | discovery | `GET` | `/api/discovery/cards` | Nächste Swipe-Karten (Film oder Filmreihe) |
 | discovery | `POST` | `/api/discovery/swipes` | Swipe speichern |
 | discovery | `GET`, `POST` | `/api/me/comparisons` | „Dies oder das“: zwei zufällige gesehene Filme holen, Wahl speichern |
@@ -336,9 +345,11 @@ Endpunkte je Modul. Umgesetzt sind bisher `auth`, `user`, `catalog` und `group` 
 | discovery | `GET` | `/api/rooms/{code}/stream` | Live-Zustand des Raums (SSE) |
 | gamification | `GET` | `/api/me/progress` | Erfahrungspunkte, Level, Welt und Feld auf dem Spielfeld |
 | gamification | `GET` | `/api/me/timeline` | Highlights der eigenen Film-Timeline mit Feld auf dem Spielfeld |
-| gamification | `GET`, `PUT` | `/api/me/avatar` | Eigenen Avatar lesen und zusammenstellen: Teile je Ebene, Hautfarbe (`skinTone`, `SKIN_1`–`SKIN_6`), Haarfarbe (`hairColor`), Augenfarbe (`eyeColor`) und Regler für Augen, Augenbrauen, Nase, Mund und Brille (`face`) |
-| gamification | `GET`, `POST` | `/api/me/avatar/looks` | Gespeicherte Outfits lesen (neueste zuerst) und speichern: Name, Haare, Kleidung, Schuhe und Zubehör mit Haarfarbe; höchstens 20 (`409`) |
-| gamification | `DELETE` | `/api/me/avatar/looks/{id}` | Eigenes Outfit löschen (`204`; fremde `404`) |
+| gamification | `GET`, `PUT` | `/api/me/avatar` | Aktiven Avatar (Profilbild) lesen und zusammenstellen, ohne Avatar den ersten: Teile je Ebene, Hautfarbe (`skinTone`, `SKIN_1`–`SKIN_6`), Haarfarbe (`hairColor`), Augenfarbe (`eyeColor`) und Regler für Augen, Augenbrauen, Nase, Mund und Brille (`face`) |
+| gamification | `GET`, `POST` | `/api/me/avatars` | Alle eigenen Avatare lesen (älteste zuerst, mit `id` und `active`) und einen neuen speichern (`201` mit `Location`); der neue wird das Profilbild; höchstens 20 (`409`) |
+| gamification | `PUT` | `/api/me/avatars/{id}` | Einen eigenen Avatar ändern; er wird das Profilbild (fremde und unbekannte `404`) |
+| gamification | `POST` | `/api/me/avatars/{id}/activate` | Einen eigenen Avatar ohne Änderung zum Profilbild machen |
+| gamification | `DELETE` | `/api/me/avatars/{id}`, `/api/me/avatars?ids=` | Einen oder mehrere eigene Avatare löschen (`204`); alle oder keiner: leere Auswahl `400`, fremde oder unbekannte `404`, der aktive `409` |
 | gamification | `GET` | `/api/cosmetics` | Alle eingeschalteten Cosmetics nach Ebene und Reihenfolge, mit Namen, Bildpfad (`imageUrl`), Meilenstein (`milestone`), Feinjustierung (`placement`), Frisurmerkmalen (`hair`) und Freischaltstatus für die angemeldete Person |
 | gamification | `GET` | `/api/cosmetics/{key}/image` | Hochgeladenes Bild eines Cosmetics (WebP oder PNG), öffentlich, mit `ETag` |
 | gamification | `GET` | `/api/me/badges` | Alle eingeschalteten Abzeichen in der Reihenfolge des Google Sheets mit Namen, Voraussetzung (`descriptionDe`, `descriptionEn`), Regel, Ziel, Fortschritt und Avatar-Teilen als Belohnung (`rewards`) und hochgeladenem Icon (`imageUrl`, sonst `null`) und Platz im Profil (`pinPosition`, 1 bis 3, sonst `null`); versteckte (`hidden`) erst, wenn man sie erreicht hat; erreichte Meilensteine werden dabei verliehen |
@@ -384,7 +395,8 @@ Fehler werden über `ExceptionMapper` einheitlich als JSON zurückgegeben (Statu
 - **Schutz vor Raten:** Nach 5 Fehlversuchen ist das Konto 15 Minuten gesperrt. Fehlermeldungen verraten nicht, ob es eine E-Mail-Adresse gibt.
 - **Kalender-Tokens** werden mit AES-GCM verschlüsselt gespeichert (`CALENDAR_TOKEN_ENCRYPTION_KEY`).
 - **Transport:** außerhalb der Entwicklung nur über HTTPS (nginx).
-- **Konto löschen** entfernt alle personenbezogenen Daten: Einträge, Swipes, Profil, Avatar, Mitgliedschaften und Kalender-Verbindungen.
+- **Stammdaten:** Vor- und Nachname und Geburtsdatum sind bei der Registrierung Pflicht. Das Geburtsdatum darf nicht in der Zukunft und nicht vor 1900 liegen, und man muss mindestens 16 Jahre alt sein (`moviesrus.auth.min-age`). Andere Personen sehen diese Daten nie; Suche und Mitgliederlisten liefern nur den Nutzernamen.
+- **Konto löschen** entfernt alle personenbezogenen Daten: Stammdaten, Einträge, Swipes, Profil, Avatar, Mitgliedschaften und Kalender-Verbindungen.
 
 ### Onboarding-Swipe und Geschmacksprofil
 
@@ -398,6 +410,8 @@ Neue Nutzer bekommen Karten mit bekannten Filmen aus vielen Genres und Jahrzehnt
 | runter | kein Interesse | leicht negativ, Film wird nicht mehr vorgeschlagen |
 
 Das **Geschmacksprofil** besteht aus Gewichten für Genres, Jahrzehnte, Stichwörter, Regie und Besetzung. Jede Aktion verändert diese Gewichte: Swipes, Bewertungen im Tracker, „Dies oder das“, die Watchlist und Signale aus dem Trailer-Feed. Neuere Aktionen zählen stärker als alte. Das Profil wird ohne KI berechnet und ist privat.
+
+Schon jetzt entsteht es aus der **Filmliste** (`GET /api/me/taste-profile`): Eine Bewertung zählt `(Punkte − 5) / 5`, also 10 Punkte `+1,0`, 5 Punkte nichts und 0 Punkte `−1,0`; ein gesehener Film ohne Bewertung `+0,3`, jedes erneute Sehen `+0,25` mehr (höchstens viermal) und ein Film auf der Watchlist `+0,5`. Abgebrochene Filme zählen nicht, weil die App keinen Abbruch trackt. Der Beitrag gilt für jedes Merkmal des Films: Genres, Jahrzehnt, die ersten zehn Stichwörter, Regie und die drei Hauptrollen. Nach 180 Tagen zählt ein Eintrag nur noch halb (Gesehen-Datum, sonst Tag des Eintragens). Die Antwort nennt je Art die stärksten Merkmale (je 10 Genres, Jahrzehnte und Stichwörter, je 6 Personen), vom stärksten „mag“ bis zum stärksten „mag nicht“, mit Gewicht und Anteil am stärksten Merkmal (`affinity`, −1 bis 1), dazu in `basedOn`, wie viele Einträge eingeflossen sind. Swipes, „Dies oder das“ und der Trailer-Feed kommen mit ihren Funktionen dazu.
 
 Damit das Onboarding kurz bleibt, wählt `discovery` die nächsten Karten so, dass sie möglichst viel Neues über die Person verraten (Genres und Jahrzehnte, zu denen noch wenig bekannt ist).
 
@@ -469,7 +483,7 @@ Fortschritt soll sich wie ein Spiel anfühlen, ohne Druck und ohne Käufe.
 - **Level:** Aus der XP-Summe ergibt sich das Level. Jeder Aufstieg kostet 3 % mehr XP als der vorige; alle 100 Schwellenwerte stehen in [`docs/level.md`](docs/level.md).
 - **Spielfeld:** Jedes Level ist ein Feld auf einem Spielbrett, das die Person entlangläuft. Alle 10 Level beginnt eine neue **Welt** (z. B. Kinosaal, Autokino, Filmstudio, Festival). Jedes fünfte Feld ist ein Belohnungsfeld.
 - **Timeline-Highlights:** Besondere Momente werden als Markierung an dem Feld gespeichert, auf dem die Person gerade stand, z. B. der erste Film, der 100. Film, ein neues Abzeichen, der erste Filmabend oder ein Rückblick. So zeigt das Spielfeld gleichzeitig die eigene Film-Geschichte.
-- **Avatar:** Jede Person stellt sich einen Avatar in 17 Ebenen zusammen, von hinten nach vorne: Hintergrund, Aura, Haare hinten (derzeit ausgeschaltet), Körper, Augen, Augenbrauen, Nase, Mund, Frisur, Kleidung, Schuhe, Hand-Item, Gesichts-Accessoire, Kopfbedeckung, Begleiter, Rahmen und Status-Bubble. Der Avatar ist im 2D-Stil gezeichnet (dicke schwarze Linien). Der Körper ist eine einheitliche Figur; Hautfarbe (sechs Stufen), Haarfarbe (neun Farben) und Augenfarbe (neun Farben) wählt man getrennt, und die App färbt Körper, Nase, Hände, Frisur, Augenbrauen und Iris damit ein. Jedes Teil gibt es deshalb nur einmal, nicht je Farbe. Augen, Augenbrauen und Münder gibt es in zehn Formen, Frisuren in zwanzig, Nasen in fünf. Frisuren sind nach Haarlänge sortiert (kurze zuerst) und lassen sich nach Länge (kurz, mittel, lang), Struktur (glatt, wellig, Locken) und Form (offen, hochgesteckt) filtern. Brillen (neun Formen) lassen sich wie Nase und Mund in Größe und Höhe einstellen; Gegenstände in der Hand (Handy, Boombox, Bubble Tea, Skateboard, Spraydose) liegen über der Kleidung, und ihre Hände haben die gewählte Hautfarbe. Kopfbedeckungen (Basecap, Mütze, Fischerhut, Kopfhörer, Krone) sind fertig gefärbte Belohnungen; bis das Team sie in der Verwaltung mit Meilensteinen verbindet, sind sie gesperrt. Outfits (T-Shirt mit Jeans-Shorts, Kleid, Pulli mit Jeans, Anzug, Bienenkostüm) gibt es in mehreren Farben, ebenso Schuhe (Boots, Lederschuhe, Slip-ons; dazu weiße Sneaker, schwarze Canvas-Sneaker und Plüschschuhe zum Bienenkostüm); jede Farbe ist ein eigenes Teil und lässt sich einzeln freischalten. Die Kleidung liegt über der Frisur, lange Haare fallen also dahinter, und die Schuhe liegen über der Kleidung. Wie bei Spielfiguren lassen sich Größe, Höhe und Abstand von Augen und Augenbrauen und Größe und Höhe von Nase, Mund und Brille unabhängig voneinander in drei Stufen einstellen. Pflicht sind Hintergrund, Körper, Gesicht, Mund und Kleidung, alles andere ist freiwillig; ohne Frisur hat der Avatar eine Glatze. Haare, Kleidung, Schuhe und Zubehör lassen sich mit der Haarfarbe als Outfit unter einem Namen speichern (höchstens 20). Gespeichert werden nur die Auswahl als JSON und die Farben für Haut, Haare und Augen; gezeichnet und gefärbt wird im Frontend. Erlaubt sind das Starter-Set und freigeschaltete Teile; gesperrte Teile lassen sich nicht speichern.
+- **Avatar:** Jede Person stellt sich einen Avatar in 17 Ebenen zusammen, von hinten nach vorne: Hintergrund, Aura, Haare hinten, Körper, Nase, Augen, Mund, Augenbrauen, Frisur, Gesichts-Accessoire, Kleidung, Hand-Item, Schuhe, Kopfbedeckung, Haustier, Rahmen und Status-Bubble. Aura, Rahmen und Status-Bubble haben derzeit keine Teile, Haare hinten und Gegenstände in der Hand sind ausgeschaltet. Der Avatar ist im 2D-Stil gezeichnet (dicke schwarze Linien). Der Körper ist eine einheitliche Figur; Hautfarbe (sechs Stufen), Haarfarbe (neun Farben) und Augenfarbe (neun Farben) wählt man getrennt, und die App färbt Körper, Nase, Hände, Frisur, Augenbrauen und Iris damit ein. Jedes Teil gibt es deshalb nur einmal, nicht je Farbe. Augen und Augenbrauen gibt es in zehn Formen, Münder in neun, Frisuren in zwanzig, Nasen in fünf. Frisuren sind nach Haarlänge sortiert (kurze zuerst) und lassen sich nach Länge (kurz, mittel, lang), Struktur (glatt, wellig, Locken) und Form (offen, hochgesteckt) filtern. Brillen (neun Formen) lassen sich wie Nase und Mund in Größe und Höhe einstellen. Kopfbedeckungen (Basecap, Mütze, Fischerhut, Kopfhörer, Krone) gibt es fertig gefärbt in je fünf Farben, vorerst alle im Starter-Set; ihre Seltenheit reicht von gewöhnlich (Basecap, Fischerhut) über selten (Mütze, Kopfhörer) bis legendär (Krone). Fünf Haustiere stehen ganz vorne, und das Studio mit Raster gibt es als Hintergrund in sechs Farben. Outfits (T-Shirt mit Jeans-Shorts, auch mit Logo, Kleid, Pulli mit Jeans, Anzug, Bienenkostüm) gibt es in mehreren Farben, ebenso Schuhe (Boots, Lederschuhe, Slip-ons; dazu weiße und schwarze Sneaker, schwarze Canvas-Sneaker und Plüschschuhe zum Bienenkostüm); jede Farbe ist ein eigenes Teil und lässt sich einzeln freischalten. Die Kleidung liegt über Frisur und Brille, lange Haare fallen also dahinter, und die Schuhe liegen über der Kleidung. Wie bei Spielfiguren lassen sich Größe, Höhe und Abstand von Augen und Augenbrauen und Größe und Höhe von Nase, Mund und Brille unabhängig voneinander in drei Stufen einstellen. Pflicht sind Hintergrund, Körper, Gesicht, Mund und Kleidung, alles andere ist freiwillig; ohne Frisur hat der Avatar eine Glatze. Jede Person kann bis zu 20 Avatare speichern; der aktive ist ihr Profilbild, und wer einen speichert, macht ihn zum aktiven. Erfahrungspunkte gehören zum Konto, nicht zu einem Avatar. Jeder Avatar hat eine ID, damit spätere Funktionen wie „Dies oder das“ einen davon wählen können. Gespeichert werden nur die Auswahl als JSON und die Farben für Haut, Haare und Augen; gezeichnet und gefärbt wird im Frontend. Erlaubt sind das Starter-Set und freigeschaltete Teile; gesperrte Teile lassen sich nicht speichern.
 - **Cosmetics:** Zusätzliche Teile werden später durch Meilensteine (z. B. Level oder Abzeichen) und Challenges freigeschaltet. Das Backend prüft beim Speichern, dass nur freigeschaltete Teile verwendet werden. Ein Starter-Set ist von Anfang an frei; Teile, die noch mit keinem Meilenstein verbunden sind, bleiben gesperrt.
 - **Sichtbarkeit:** Avatar und Level sehen auch die Mitglieder der eigenen Gruppen, z. B. in der Mitgliederliste, im Gruppen-Match und im Großbild-Modus. XP-Details und Timeline bleiben privat.
 

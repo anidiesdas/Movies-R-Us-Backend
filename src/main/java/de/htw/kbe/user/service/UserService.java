@@ -13,12 +13,14 @@ import de.htw.kbe.user.entity.User;
 import de.htw.kbe.user.event.UserDeletionRequestedEvent;
 import de.htw.kbe.user.event.UserPasswordChangedEvent;
 import de.htw.kbe.user.repository.UserRepository;
+import io.quarkus.narayana.jta.QuarkusTransaction;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Event;
 import jakarta.transaction.Transactional;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
@@ -81,14 +83,20 @@ public class UserService {
     /**
      * Legt ein Konto an. Die E-Mail-Adresse wird klein geschrieben, das Passwort nur als Hash gespeichert.
      *
-     * @param email       E-Mail-Adresse
-     * @param password    Passwort im Klartext
-     * @param username    Nutzername, wird klein geschrieben
+     * <p>Vor- und Nachname werden getrimmt.
+     *
+     * @param email     E-Mail-Adresse
+     * @param password  Passwort im Klartext
+     * @param username  Nutzername, wird klein geschrieben
+     * @param firstName Vorname
+     * @param lastName  Nachname
+     * @param birthDate Geburtsdatum
      * @return das neue Profil
      * @throws ConflictException wenn es die E-Mail-Adresse oder den Nutzernamen schon gibt
      */
     @Transactional
-    public UserResponse register(String email, String password, String username) {
+    public UserResponse register(String email, String password, String username, String firstName,
+            String lastName, LocalDate birthDate) {
         String normalized = normalizeEmail(email);
         if (users.findByEmail(normalized).isPresent()) {
             throw new ConflictException("Mit dieser E-Mail-Adresse gibt es schon ein Konto.");
@@ -98,6 +106,9 @@ public class UserService {
             throw new ConflictException(AccountRules.USERNAME_TAKEN_MESSAGE);
         }
         User user = new User(normalized, hasher.hash(password), name, defaultCountry);
+        user.setFirstName(firstName.trim());
+        user.setLastName(lastName.trim());
+        user.setBirthDate(birthDate);
         users.persist(user);
         users.flush();
         LOG.infof("Registered user %d", user.getId());
@@ -105,33 +116,39 @@ public class UserService {
     }
 
     /**
-     * Prüft E-Mail-Adresse und Passwort. Nach zu vielen Fehlversuchen ist das Konto eine Weile
-     * gesperrt. Fehlversuche werden auch gespeichert, wenn die Anmeldung scheitert.
+     * Prüft E-Mail-Adresse und Passwort. Nach zu vielen Fehlversuchen ist das Konto eine Weile gesperrt.
+     *
+     * <p>Jeder Versuch wird <em>vor</em> dem Passwortvergleich in einer eigenen, sofort abgeschlossenen
+     * Transaktion reserviert (bedingtes Update). Ist das Konto gesperrt oder laufen schon so viele Versuche, wie
+     * bis zur Sperre erlaubt sind, wird das Passwort gar nicht erst geprüft. So prüfen auch gleichzeitige Versuche
+     * höchstens 5 Passwörter je Sperre. Der Vergleich mit BCrypt läuft ohne offene Transaktion, damit niemand
+     * mit vielen Anfragen Datenbankverbindungen blockiert. Ein Erfolg setzt den Zähler nur zurück, wenn das Konto
+     * inzwischen nicht gesperrt wurde.
      *
      * @param email    E-Mail-Adresse
      * @param password Passwort im Klartext
      * @return das Profil der angemeldeten Person
      * @throws UnauthenticatedException immer mit {@link #LOGIN_FAILED}, egal warum
      */
-    @Transactional(dontRollbackOn = UnauthenticatedException.class)
     public UserResponse authenticate(String email, String password) {
-        User user = users.findByEmail(normalizeEmail(email)).orElse(null);
+        Instant now = clock.instant();
+        User user = QuarkusTransaction.requiringNew().call(() -> reserveLoginAttempt(normalizeEmail(email), now));
         if (user == null) {
             hasher.simulateCheck(password);
             throw new UnauthenticatedException(LOGIN_FAILED);
         }
-        Instant now = clock.instant();
-        if (user.getLockedUntil() != null && user.getLockedUntil().isAfter(now)) {
-            hasher.simulateCheck(password);
-            throw new UnauthenticatedException(LOGIN_FAILED);
-        }
+        long userId = user.getId();
         if (!hasher.matches(password, user.getPasswordHash())) {
-            registerFailedLogin(user, now);
+            QuarkusTransaction.requiringNew().run(() -> lockIfLimitReached(userId, now));
             throw new UnauthenticatedException(LOGIN_FAILED);
         }
-        user.setFailedLogins(0);
-        user.setLockedUntil(null);
-        return toResponse(user);
+        UserResponse response = QuarkusTransaction.requiringNew().call(() -> users.resetFailedLogins(userId, now)
+                ? toResponse(find(userId)) : null);
+        if (response == null) {
+            // Gleichzeitige Fehlversuche haben das Konto gesperrt, während dieses Passwort geprüft wurde
+            throw new UnauthenticatedException(LOGIN_FAILED);
+        }
+        return response;
     }
 
     /**
@@ -147,7 +164,28 @@ public class UserService {
     }
 
     /**
-     * Ändert Nutzername, Land und eigene Streamingdienste.
+     * Prüft, ob es ein Konto noch gibt, z. B. für ein JWT, das nach dem Löschen noch gültig ist.
+     *
+     * @param userId Nutzer-ID
+     * @return {@code true}, wenn das Konto existiert
+     */
+    @Transactional
+    public boolean exists(long userId) {
+        return users.count("id", userId) > 0;
+    }
+
+    /**
+     * Prüft, ob es das Konto noch gibt, z. B. für ein noch gültiges JWT eines gelöschten Kontos.
+     *
+     * @param userId Nutzer-ID
+     * @throws ResourceNotFoundException wenn es das Konto nicht mehr gibt
+     */
+    public void requireExisting(long userId) {
+        find(userId);
+    }
+
+    /**
+     * Ändert Nutzername, Land, eigene Streamingdienste, Vor- und Nachname und Geburtsdatum.
      *
      * @param userId  Nutzer-ID
      * @param request neue Werte
@@ -164,6 +202,9 @@ public class UserService {
         user.setUsername(name);
         user.setCountry(request.country());
         user.setStreamingServices(request.streamingServices().stream().distinct().sorted().toArray(Integer[]::new));
+        user.setFirstName(request.firstName().trim());
+        user.setLastName(request.lastName().trim());
+        user.setBirthDate(request.birthDate());
         return toResponse(user);
     }
 
@@ -263,14 +304,18 @@ public class UserService {
         return username == null ? "" : username.trim().toLowerCase(Locale.ROOT);
     }
 
-    private void registerFailedLogin(User user, Instant now) {
-        int failed = user.getFailedLogins() + 1;
-        if (failed >= maxFailedLogins) {
-            user.setFailedLogins(0);
-            user.setLockedUntil(now.plus(lockDuration));
-            LOG.infof("Locked user %d after %d failed logins", user.getId(), failed);
-        } else {
-            user.setFailedLogins(failed);
+    /** Konto mit reserviertem Versuch oder {@code null}, wenn es das Konto nicht gibt oder es gesperrt ist. */
+    private User reserveLoginAttempt(String email, Instant now) {
+        User user = users.findByEmail(email).orElse(null);
+        if (user == null || !users.reserveLoginAttempt(user.getId(), maxFailedLogins, now)) {
+            return null;
+        }
+        return user;
+    }
+
+    private void lockIfLimitReached(long userId, Instant now) {
+        if (users.lockIfLimitReached(userId, maxFailedLogins, now.plus(lockDuration))) {
+            LOG.infof("Locked user %d after %d failed logins", userId, maxFailedLogins);
         }
     }
 
@@ -286,6 +331,7 @@ public class UserService {
         List<Integer> services = user.getStreamingServices() == null ? List.of()
                 : Arrays.asList(user.getStreamingServices());
         return new UserResponse(user.getId(), user.getEmail(), user.getUsername(), user.getCountry(),
-                List.copyOf(services), user.getCreatedAt());
+                List.copyOf(services), user.getCreatedAt(), user.getFirstName(), user.getLastName(),
+                user.getBirthDate());
     }
 }
