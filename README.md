@@ -237,6 +237,7 @@ src/main/resources/db/migration/
 ├── V29__high_tops_entfernt.sql      High-Tops gelöscht, Träger bekommen weiße Sneaker        (umgesetzt)
 ├── V30__xp_fuer_meilensteine.sql   xp_events: Punkte für erreichte Meilensteine              (umgesetzt)
 ├── V31__abzeichen_kategorien.sql   badge_categories; milestones gehören zu einer Kategorie   (umgesetzt)
+├── V32__kaffee_statt_boombox_und_bubble_tea.sql  Boombox und Bubble Tea gelöscht, Kaffeebecher neu  (umgesetzt)
 ├── V35__haustiere_farbvarianten_und_aufgeraeumte_ebenen.sql Haustiere, Kopfbedeckungen in
 │                                    Farben, Studio-Hintergründe, Ebenen aufgeräumt          (umgesetzt)
 ├── V…__discovery.sql                swipes, taste_profiles, movie_comparisons, movie_ranks, tier_lists, trailer_signals, match_sessions
@@ -245,7 +246,7 @@ src/main/resources/db/migration/
 └── V…__events_und_kalender.sql      events, event_rsvps, availabilities, calendar_connections, calendar_feed_tokens
 ```
 
-`V1` bis `V31` und `V35` gibt es bereits (`V32` bis `V34` gehören zu anderen offenen Branches, die Nummern rücken beim Zusammenführen auf die nächsten freien); die übrigen folgen mit den jeweiligen Modulen und bekommen dann die nächste freie Nummer. Tabellen, Spalten, Schlüssel und Regeln beschreibt [`docs/datenbank.md`](docs/datenbank.md) mit einem ER-Diagramm.
+`V1` bis `V32` und `V35` gibt es bereits (`V33` und `V34` gehören zu anderen offenen Branches, die Nummern rücken beim Zusammenführen auf die nächsten freien); die übrigen folgen mit den jeweiligen Modulen und bekommen dann die nächste freie Nummer. Tabellen, Spalten, Schlüssel und Regeln beschreibt [`docs/datenbank.md`](docs/datenbank.md) mit einem ER-Diagramm.
 
 Regeln:
 
