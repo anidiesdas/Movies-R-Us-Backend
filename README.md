@@ -238,6 +238,8 @@ src/main/resources/db/migration/
 ├── V30__xp_fuer_meilensteine.sql   xp_events: Punkte für erreichte Meilensteine              (umgesetzt)
 ├── V31__abzeichen_kategorien.sql   badge_categories; milestones gehören zu einer Kategorie   (umgesetzt)
 ├── V32__kaffee_statt_boombox_und_bubble_tea.sql  Boombox und Bubble Tea gelöscht, Kaffeebecher neu  (umgesetzt)
+├── V33__elf_neue_hintergruende.sql             elf Hintergründe des Teams     (umgesetzt)
+├── V34__status_abgebrochen_entfernt.sql   entries: abgebrochene Einträge auf die Watchlist     (umgesetzt)
 ├── V35__haustiere_farbvarianten_und_aufgeraeumte_ebenen.sql Haustiere, Kopfbedeckungen in
 │                                    Farben, Studio-Hintergründe, Ebenen aufgeräumt          (umgesetzt)
 ├── V…__discovery.sql                swipes, taste_profiles, movie_comparisons, movie_ranks, tier_lists, trailer_signals, match_sessions
@@ -246,7 +248,7 @@ src/main/resources/db/migration/
 └── V…__events_und_kalender.sql      events, event_rsvps, availabilities, calendar_connections, calendar_feed_tokens
 ```
 
-`V1` bis `V32` und `V35` gibt es bereits (`V33` und `V34` gehören zu anderen offenen Branches, die Nummern rücken beim Zusammenführen auf die nächsten freien); die übrigen folgen mit den jeweiligen Modulen und bekommen dann die nächste freie Nummer. Tabellen, Spalten, Schlüssel und Regeln beschreibt [`docs/datenbank.md`](docs/datenbank.md) mit einem ER-Diagramm.
+`V1` bis `V35` gibt es bereits; die übrigen folgen mit den jeweiligen Modulen und bekommen dann die nächste freie Nummer. Tabellen, Spalten, Schlüssel und Regeln beschreibt [`docs/datenbank.md`](docs/datenbank.md) mit einem ER-Diagramm.
 
 Regeln:
 
@@ -301,7 +303,7 @@ Endpunkte je Modul. Umgesetzt sind bisher `auth`, `user`, `catalog` und `group` 
 | catalog | `GET` | `/api/collections/{id}` | Filmreihe mit allen Teilen |
 | catalog | `GET` | `/api/providers?country=` | Alle Streamingdienste eines Landes, z. B. für die Auswahl im Profil |
 | entry | `GET` | `/api/me/entries?status=&tmdbId=&page=&size=` | Eigene Einträge, neueste zuerst; mit `tmdbId` höchstens einer (zeigt in den Filmdetails, ob der Film schon in der Liste ist) |
-| entry | `POST` | `/api/me/entries` | Film eintragen (gesehen mit Datum, Watchlist, abgebrochen); schon vorhanden `409` |
+| entry | `POST` | `/api/me/entries` | Film eintragen (gesehen mit Datum oder Watchlist); schon vorhanden `409` |
 | entry | `GET`, `PUT`, `DELETE` | `/api/me/entries/{id}` | Eintrag lesen, ändern (mit `version`, sonst `409`) oder löschen; fremde Einträge `404` |
 | entry | `POST` | `/api/me/entries/{id}/rewatch` | Film nochmal gesehen: `rewatchCount` + 1 und 3 XP, `watchedOn` wird das letzte Schauen (mit `version`); nur bei `WATCHED` |
 | entry | `POST` | `/api/me/import?source=letterboxd\|imdb\|netflix` | CSV-Datei importieren |

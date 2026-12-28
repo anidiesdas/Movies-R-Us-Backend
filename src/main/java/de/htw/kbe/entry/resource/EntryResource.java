@@ -39,7 +39,7 @@ import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
 @Authenticated
-@Tag(name = "entry", description = "Eigene Filmliste: gesehen, Watchlist, abgebrochen")
+@Tag(name = "entry", description = "Eigene Filmliste: gesehen und Watchlist")
 public class EntryResource {
 
     private final EntryService entries;
@@ -99,7 +99,7 @@ public class EntryResource {
      */
     @POST
     @Operation(summary = "Film eintragen",
-            description = "Als gesehen, auf die Watchlist oder abgebrochen. Ohne watchedOn gilt bei gesehenen Filmen "
+            description = "Als gesehen oder auf die Watchlist. Ohne watchedOn gilt bei gesehenen Filmen "
                     + "der Tag des Speicherns.")
     @APIResponse(responseCode = "201", description = "Eingetragen",
             content = @Content(schema = @Schema(implementation = EntryResponse.class)))
