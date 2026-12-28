@@ -22,6 +22,8 @@ import org.hibernate.type.SqlTypes;
 /**
  * Avatar einer Person: nur die Auswahl der Teile je Kategorie und die Haut- und Haarfarbe, gezeichnet und
  * gefärbt wird im Frontend.
+ *
+ * <p>Eine Person kann mehrere Avatare speichern; genau einer ist aktiv und ihr Profilbild.
  */
 @Entity
 @Table(name = "avatars")
@@ -86,6 +88,9 @@ public class Avatar {
     @Column(name = "glasses_size", nullable = false)
     private int glassesSize;
 
+    @Column(nullable = false)
+    private boolean active;
+
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
@@ -107,6 +112,42 @@ public class Avatar {
      */
     public Avatar(long userId) {
         this.userId = userId;
+    }
+
+    /**
+     * ID des Avatars.
+     *
+     * @return ID, {@code null} vor dem ersten Speichern
+     */
+    public Long getId() {
+        return id;
+    }
+
+    /**
+     * Person, der der Avatar gehört.
+     *
+     * @return ID der Person
+     */
+    public long getUserId() {
+        return userId;
+    }
+
+    /**
+     * Ob der Avatar das Profilbild ist.
+     *
+     * @return {@code true} für den aktiven Avatar
+     */
+    public boolean isActive() {
+        return active;
+    }
+
+    /**
+     * Macht den Avatar zum Profilbild oder nimmt ihm diese Rolle.
+     *
+     * @param active {@code true} für das Profilbild
+     */
+    public void setActive(boolean active) {
+        this.active = active;
     }
 
     /**

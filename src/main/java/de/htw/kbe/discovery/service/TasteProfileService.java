@@ -81,10 +81,7 @@ public class TasteProfileService {
     @Transactional
     public TasteProfileResponse profile(long userId) {
         users.requireExisting(userId);
-        // Abgebrochene Filme werden nicht getrackt; sie zählen weder im Profil noch in basedOn
-        List<ListedMovie> facts = entries.listedMovies(userId).stream()
-                .filter(entry -> entry.status() != EntryStatus.DROPPED)
-                .toList();
+        List<ListedMovie> facts = entries.listedMovies(userId);
         MoviesRusConfig.Taste taste = config.taste();
         Map<Long, MovieFeatures> features = catalog.movieFeatures(
                 facts.stream().map(ListedMovie::tmdbId).toList(), taste.keywordsPerMovie(), taste.castPerMovie())
@@ -113,14 +110,13 @@ public class TasteProfileService {
                 TasteMath.top(weights.get(TasteCategory.ACTOR), MAX_PEOPLE));
     }
 
-    /** Beitrag eines Eintrags; erneutes Sehen bringt etwas dazu, abgebrochene Filme zählen nicht. */
+    /** Beitrag eines Eintrags; erneutes Sehen bringt etwas dazu. */
     static double value(ListedMovie entry, MoviesRusConfig.Taste taste) {
         return switch (entry.status()) {
             case WATCHED -> (entry.rating() == null ? taste.watchedUnrated()
                     : TasteMath.ratingValue(entry.rating(), taste.ratingNeutral(), taste.ratingDivisor()))
                     + taste.rewatchBonus() * Math.min(entry.rewatchCount(), taste.maxRewatches());
             case WATCHLIST -> taste.watchlist();
-            case DROPPED -> 0;
         };
     }
 

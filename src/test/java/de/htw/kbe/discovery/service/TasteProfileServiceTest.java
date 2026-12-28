@@ -115,21 +115,6 @@ class TasteProfileServiceTest {
     }
 
     @Test
-    void value_dropped_countsNothing() {
-        assertEquals(0, TasteProfileService.value(entry(CACHED_ID, EntryStatus.DROPPED, NOW), TASTE), DELTA);
-    }
-
-    @Test
-    void profile_droppedMovie_isIgnoredEverywhere() {
-        when(entries.listedMovies(USER_ID)).thenReturn(List.of(entry(CACHED_ID, EntryStatus.DROPPED, NOW)));
-
-        TasteProfileResponse response = service.profile(USER_ID);
-
-        assertEquals(new TasteProfileResponse.Basis(0, 0, 0), response.basedOn());
-        assertTrue(response.genres().isEmpty());
-    }
-
-    @Test
     void profile_movieNotInCache_isSkippedButCounted() {
         when(entries.listedMovies(USER_ID)).thenReturn(List.of(
                 entry(CACHED_ID, EntryStatus.WATCHLIST, NOW),

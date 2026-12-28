@@ -5,8 +5,6 @@ import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
-import static org.hamcrest.Matchers.hasKey;
-import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -123,18 +121,6 @@ class TasteProfileResourceTest {
                 .body(FIRST_GENRE_WEIGHT, equalTo(0.5f))
                 .body(LAST_GENRE_WEIGHT, equalTo(0.3f))
                 .body("genres[4].affinity", equalTo(0.6f));
-    }
-
-    @Test
-    void taste_droppedMovie_isIgnored() {
-        add(Map.of(TMDB_ID, TmdbWireMock.HORROR_ID, STATUS, "DROPPED"));
-
-        taste().statusCode(200)
-                .body("basedOn", not(hasKey("dropped")))
-                .body(BASED_ON_RATED, equalTo(0))
-                .body(BASED_ON_UNRATED, equalTo(0))
-                .body(BASED_ON_WATCHLIST, equalTo(0))
-                .body(GENRES, empty());
     }
 
     @Test

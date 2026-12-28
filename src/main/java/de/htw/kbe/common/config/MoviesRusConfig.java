@@ -157,6 +157,14 @@ public interface MoviesRusConfig {
          */
         @WithDefault("30")
         int refreshReuseGraceSeconds();
+
+        /**
+         * Mindestalter bei der Registrierung, wie bei der Einwilligung nach Art. 8 DSGVO in Deutschland.
+         *
+         * @return Jahre
+         */
+        @WithDefault("16")
+        int minAge();
     }
 
     /**
@@ -404,12 +412,12 @@ public interface MoviesRusConfig {
     interface Avatar {
 
         /**
-         * Höchstzahl gespeicherter Outfits je Person.
+         * Höchstzahl gespeicherter Avatare je Person.
          *
          * @return Anzahl
          */
         @WithDefault("20")
-        int maxLooks();
+        int maxAvatars();
     }
 
     /** Zugangsdaten für Google Calendar und Microsoft Graph. */

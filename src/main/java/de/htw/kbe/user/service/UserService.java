@@ -19,6 +19,7 @@ import jakarta.transaction.Transactional;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
@@ -81,14 +82,20 @@ public class UserService {
     /**
      * Legt ein Konto an. Die E-Mail-Adresse wird klein geschrieben, das Passwort nur als Hash gespeichert.
      *
-     * @param email       E-Mail-Adresse
-     * @param password    Passwort im Klartext
-     * @param username    Nutzername, wird klein geschrieben
+     * <p>Vor- und Nachname werden getrimmt.
+     *
+     * @param email     E-Mail-Adresse
+     * @param password  Passwort im Klartext
+     * @param username  Nutzername, wird klein geschrieben
+     * @param firstName Vorname
+     * @param lastName  Nachname
+     * @param birthDate Geburtsdatum
      * @return das neue Profil
      * @throws ConflictException wenn es die E-Mail-Adresse oder den Nutzernamen schon gibt
      */
     @Transactional
-    public UserResponse register(String email, String password, String username) {
+    public UserResponse register(String email, String password, String username, String firstName,
+            String lastName, LocalDate birthDate) {
         String normalized = normalizeEmail(email);
         if (users.findByEmail(normalized).isPresent()) {
             throw new ConflictException("Mit dieser E-Mail-Adresse gibt es schon ein Konto.");
@@ -98,6 +105,9 @@ public class UserService {
             throw new ConflictException(AccountRules.USERNAME_TAKEN_MESSAGE);
         }
         User user = new User(normalized, hasher.hash(password), name, defaultCountry);
+        user.setFirstName(firstName.trim());
+        user.setLastName(lastName.trim());
+        user.setBirthDate(birthDate);
         users.persist(user);
         users.flush();
         LOG.infof("Registered user %d", user.getId());
@@ -157,7 +167,7 @@ public class UserService {
     }
 
     /**
-     * Ändert Nutzername, Land und eigene Streamingdienste.
+     * Ändert Nutzername, Land, eigene Streamingdienste, Vor- und Nachname und Geburtsdatum.
      *
      * @param userId  Nutzer-ID
      * @param request neue Werte
@@ -174,6 +184,9 @@ public class UserService {
         user.setUsername(name);
         user.setCountry(request.country());
         user.setStreamingServices(request.streamingServices().stream().distinct().sorted().toArray(Integer[]::new));
+        user.setFirstName(request.firstName().trim());
+        user.setLastName(request.lastName().trim());
+        user.setBirthDate(request.birthDate());
         return toResponse(user);
     }
 
@@ -296,6 +309,7 @@ public class UserService {
         List<Integer> services = user.getStreamingServices() == null ? List.of()
                 : Arrays.asList(user.getStreamingServices());
         return new UserResponse(user.getId(), user.getEmail(), user.getUsername(), user.getCountry(),
-                List.copyOf(services), user.getCreatedAt());
+                List.copyOf(services), user.getCreatedAt(), user.getFirstName(), user.getLastName(),
+                user.getBirthDate());
     }
 }

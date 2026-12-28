@@ -27,7 +27,7 @@ Die Datenbank im Dev-Modus lässt sich in der Dev UI unter `http://localhost:808
 
 | Tabelle | Inhalt | Wichtige Regeln |
 |---|---|---|
-| `users` | Konto, eindeutiger Nutzername (`username`, klein, nur `a–z`, `0–9`, `.`, `_`), Land, eigene Streamingdienste (`integer[]` mit TMDB-Provider-IDs), Fehlversuche, Sperre | `email` eindeutig und klein geschrieben; `password_hash` nur BCrypt (Kosten 12); `username` eindeutig, 3–30 Zeichen, kein Punkt am Rand und keine zwei Punkte hintereinander (`check`); `country` zwei Großbuchstaben |
+| `users` | Konto, eindeutiger Nutzername (`username`, klein, nur `a–z`, `0–9`, `.`, `_`), Vor- und Nachname (`first_name`, `last_name`), Geburtsdatum (`birth_date`), Land, eigene Streamingdienste (`integer[]` mit TMDB-Provider-IDs), Fehlversuche, Sperre | `email` eindeutig und klein geschrieben; `password_hash` nur BCrypt (Kosten 12); `username` eindeutig, 3–30 Zeichen, kein Punkt am Rand und keine zwei Punkte hintereinander (`check`); `country` zwei Großbuchstaben; Vor- und Nachname 1–50 Zeichen, Geburtsdatum ab 1900 (`check`, `V36`); bei Konten von vor `V36` sind sie leer |
 | `refresh_tokens` | Refresh-Tokens je Gerät | nur SHA-256-Hash gespeichert; `replaced_by_id` zeigt auf den Nachfolger nach einer Erneuerung |
 
 ### V2 – Katalog und Einträge
@@ -37,7 +37,7 @@ Die Datenbank im Dev-Modus lässt sich in der Dev UI unter `http://localhost:808
 | `movies` | Zwischenspeicher der Filmdetails von TMDB, 7 Tage gültig | `tmdb_id` eindeutig; `payload` ist die Roh-Antwort, damit bei einem Ausfall von TMDB der letzte Stand gezeigt werden kann |
 | `genres`, `keywords` | Genres und Stichwörter von TMDB | `tmdb_id` eindeutig; Grundlage für Geschmacksprofil und Statistiken |
 | `movie_genres`, `movie_keywords` | Zuordnung Film ↔ Genre bzw. Stichwort | Paar eindeutig |
-| `entries` | Filmliste einer Person (gesehen, Watchlist, abgebrochen) | eindeutig je `user_id` + `tmdb_id`; Bewertung 0–10 Punkte in 0,5er-Schritten und nur bei `WATCHED`; höchstens 10 Tags; `version` für Optimistic Locking; `watched_on` (`date`, seit `V6` wieder ohne Uhrzeit), `created_at` ist der Zeitpunkt des Speicherns. Endpunkte unter `/api/me/entries` |
+| `entries` | Filmliste einer Person (gesehen oder Watchlist; abgebrochene Filme werden seit `V34` nicht getrackt) | eindeutig je `user_id` + `tmdb_id`; Bewertung 0–10 Punkte in 0,5er-Schritten und nur bei `WATCHED`; höchstens 10 Tags; `version` für Optimistic Locking; `watched_on` (`date`, seit `V6` wieder ohne Uhrzeit), `created_at` ist der Zeitpunkt des Speicherns. Endpunkte unter `/api/me/entries` |
 
 ### V3 – Gruppen
 
@@ -54,7 +54,7 @@ Die Datenbank im Dev-Modus lässt sich in der Dev UI unter `http://localhost:808
 |---|---|---|
 | `xp_events` | Jede Gutschrift von Erfahrungspunkten mit Quelle (`ENTRY_WATCHED`, `ENTRY_RATED`, `ENTRY_REWATCHED`) und Referenz (ID des Eintrags, beim erneuten Sehen `ID:Nummer`) | eindeutig je `user_id` + `source` + `source_ref`, so zählt jede Quelle nur einmal; `points` ≥ 0; wird ein Eintrag gelöscht, verschwinden seine Gutschriften. Summe und Level unter `/api/me/progress`. `AVATAR_CREATED` (Referenz `avatar`) gibt es einmal für den ersten Avatar |
 | `cosmetics` | Teile für den Avatar mit Kategorie, Seltenheit und Art der Freischaltung (`STARTER`, `LEVEL`, `BADGE`, `CHALLENGE`) | Seed in `V7`: Starter-Set mit 22 Teilen und erste Level-Belohnungen; `key` eindeutig; wird nur gelesen |
-| `avatars` | Auswahl der Teile je Kategorie als JSON (`parts`), Hautfarbe (`skin_tone`), Haarfarbe (`hair_color`) und Augenfarbe (`eye_color`) | eindeutig je `user_id`; nur freigeschaltete Teile; wird mit dem Konto gelöscht |
+| `avatars` | Auswahl der Teile je Kategorie als JSON (`parts`), Hautfarbe (`skin_tone`), Haarfarbe (`hair_color`) und Augenfarbe (`eye_color`) | seit `V37` mehrere je `user_id`, höchstens einer `active` (Profilbild); nur freigeschaltete Teile; wird mit dem Konto gelöscht |
 
 ### V9 – Abzeichen
 
@@ -222,6 +222,42 @@ Die Datenbank im Dev-Modus lässt sich in der Dev UI unter `http://localhost:808
 |---|---|---|
 | `cosmetics` (Hand-Items) | `hand_boombox` und `hand_bubble_tea` werden gelöscht, `hand_coffee` kommt ins Starter-Set | hochgeladene Bilder in `cosmetic_images` fallen per `on delete cascade` mit weg |
 | `avatars`, `avatar_looks` | wer Boombox oder Bubble Tea trägt, verliert das Hand-Item (`parts - 'HAND_ITEM'`) | das Hand-Item ist freiwillig |
+
+### V33 – Elf neue Hintergründe
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `cosmetics` (Hintergründe) | `background_jungle_gate`, `background_city_rooftop`, `background_city_corner`, `background_classroom`, `background_park`, `background_beach`, `background_space_station`, `background_enchanted_forest`, `background_candy_land`, `background_neon_alley` und `background_underwater` im Starter-Set, `sort_order` 160 bis 260 | die ersten beiden sind Hommagen ohne geschützte Logos; Namen nennen keine Filmreihe |
+
+### V34 – Status „abgebrochen“ entfernt
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `entries` | abgebrochene Einträge (`DROPPED`) kommen auf die Watchlist, ohne Gesehen-Datum, `version` zählt hoch | `entries_status_check` erlaubt nur noch `WATCHED` und `WATCHLIST` |
+
+### V35 – Haustiere, Farbvarianten und aufgeräumte Ebenen
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `cosmetics` (gelöscht) | alle Teile der Ebenen `AURA`, `FRAME` und `STATUS`, die Hintergründe Kinosaal, Nachthimmel, Pastell-Bühne, Autokino, Retro-Kino und Sternennacht, der Mund `mouth_dimple` | hochgeladene Bilder in `cosmetic_images` fallen per `on delete cascade` mit weg |
+| `cosmetics` (ausgeschaltet) | alle Gegenstände der Ebene `HAND_ITEM` | die Verwaltung kann sie wieder einschalten |
+| `cosmetics` (neu) | 20 Farben der fünf Kopfbedeckungen, 5 weitere Farben des Studios mit Raster, 5 Haustiere, `outfit_tshirt_logo_blue_jeans`, `shoes_trainer_black` | alle `STARTER`; die bisherigen Kopfbedeckungen werden `STARTER` ohne Meilenstein und heißen nach ihrer ersten Farbe |
+| `cosmetics` (Feinjustierung) | Basecaps `placement_height` 25, Kronen −15, Fischerhüte 0; `nose_hook` `placement_size` 81, `nose_u` `placement_height` −4 | |
+| `avatars` | Aura, Rahmen, Status und Hand-Item entfernt; entfallene Hintergründe werden `background_grid_studio`, `mouth_dimple` wird `mouth_smile` | `updated_at` wird gesetzt |
+| `avatar_looks` | Aura, Rahmen, Status und Hand-Item entfernt | |
+
+### V36 – Vorname, Nachname und Geburtsdatum
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `users` | neue Spalten `first_name`, `last_name` (je bis 50 Zeichen) und `birth_date` | bei neuen Konten Pflicht, bestehende Konten dürfen `null` haben, bis sie sie im Profil eintragen; `check`: Namen nach dem Trimmen 1 bis 50 Zeichen, Geburtsdatum ab 1900-01-01 |
+
+### V37 – Mehrere Avatare
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `avatars` | `avatars_user_unique` entfällt, neue Spalte `active` (bestehende Avatare `true`, neue standardmäßig `false`); Index `avatars_user_idx` auf `user_id` | höchstens ein aktiver je Person (eindeutiger Teilindex `avatars_one_active_per_user`); höchstens 20 je Person (`moviesrus.avatar.max-avatars`, geprüft im Service unter einer Sperre je Person) |
+| `avatar_looks` (gelöscht) | gespeicherte Outfits entfallen; wer eine Zusammenstellung behalten will, speichert einen weiteren Avatar | |
 
 ### V38 – Geschmacksprofil
 
