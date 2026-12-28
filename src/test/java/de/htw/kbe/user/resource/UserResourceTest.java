@@ -42,6 +42,7 @@ class UserResourceTest {
     private static final String USER_ID = "user.id";
     private static final String FIELD = "fields.field";
     private static final String TOO_LONG_PASSWORD = "p".repeat(129);
+    private static final String NAME = "name";
 
     @Inject
     EntityManager entityManager;
@@ -167,7 +168,7 @@ class UserResourceTest {
                 .when().put(ME)
                 .then().statusCode(401);
         given().header(AUTHORIZATION, BEARER + token).contentType(ContentType.JSON)
-                .body(Map.of("name", "Filmclub"))
+                .body(Map.of(NAME, "Filmclub"))
                 .when().post("/api/groups")
                 .then().statusCode(401);
     }
@@ -185,8 +186,13 @@ class UserResourceTest {
     void delete_withPassword_removesAllPersonalData() {
         long userId = ((Number) account.path(USER_ID)).longValue();
         given().header(AUTHORIZATION, BEARER + token).contentType(ContentType.JSON)
-                .body(Map.of("name", "Filmclub"))
+                .body(Map.of(NAME, "Filmclub"))
                 .when().post("/api/groups").then().statusCode(201);
+        given().header(AUTHORIZATION, BEARER + token).contentType(ContentType.JSON)
+                .body(Map.of(NAME, "Kinoabend", "parts", Map.of("OUTFIT", "outfit_dress_red"),
+                        "hairColor", "CHESTNUT"))
+                .when().post("/api/me/avatar/looks").then().statusCode(201);
+        assertEquals(1L, count("select count(*) from avatar_looks where user_id = :id", userId));
 
         given().header(AUTHORIZATION, BEARER + token).contentType(ContentType.JSON)
                 .body(Map.of(PASSWORD, TestAccounts.PASSWORD))
@@ -196,6 +202,7 @@ class UserResourceTest {
         assertEquals(0L, count("select count(*) from users where id = :id", userId));
         assertEquals(0L, count("select count(*) from refresh_tokens where user_id = :id", userId));
         assertEquals(0L, count("select count(*) from group_members where user_id = :id", userId));
+        assertEquals(0L, count("select count(*) from avatar_looks where user_id = :id", userId));
         given().contentType(ContentType.JSON).body(Map.of(REFRESH_TOKEN, account.path(REFRESH_TOKEN)))
                 .when().post("/api/auth/refresh")
                 .then().statusCode(401);

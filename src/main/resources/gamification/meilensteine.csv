@@ -1,83 +1,83 @@
-Titel,Voraussetzung,Hidden
-"Klappe, die Erste!",Den ersten Film als gesehen eintragen,Nein
-Vorspann vorbei,Das Onboarding abschließen,Nein
-Mein erstes Urteil,Den ersten Film bewerten,Nein
-Kommt noch dran,10 Filme gleichzeitig auf der Watchlist haben,Nein
-"Einmal abscannen, bitte",Einen Film über den Scan zur eigenen Liste hinzufügen,
-Zurückspulen,Einen Film zum zweiten Mal sehen,Nein
-Kleine Tüte Popcorn,10 Filme gesehen,Nein
-Mittlere Tüte Popcorn,50 Filme gesehen,Nein
-Großer Eimer Popcorn,100 Filme gesehen,Nein
-Popcornmaschine,250 Filme gesehen,Nein
-Kinobesitzer,500 Filme gesehen,Nein
-Tausendundein Film,1001 Filme gesehen,Nein
-Stammplatz,Level 5 erreicht,Nein
-Erste Reihe,Level 10 erreicht,Nein
-Scheinwerfer aus,Level 25 erreicht,Nein
-Stern auf dem Gehweg,Level 50 erreicht,Ja
-Und der Oscar geht an …,Level 100 erreicht,Ja
-Ein Tag im Dunkeln,Insgesamt 24 Stunden Laufzeit gesehen,Nein
-Eine Woche ohne Tageslicht,Insgesamt 168 Stunden Laufzeit gesehen,Nein
-Marathon,3 Filme an einem Tag gesehen,Nein
-Wochenende ausgebucht,5 Filme an einem Wochenende gesehen ,Nein
-Zwölf Klappen,In jedem Monat eines Kalenderjahres mindestens einen Film gesehen,Nein
-Kurz und schmerzlos,Einen Film unter 20 Minuten Laufzeit gesehen,Nein
-Sitzfleisch,Einen Film mit mindestens 180 Minuten Laufzeit gesehen,Nein
-Premierenfieber,Einen Film am Tag seines Kinostarts gesehen,Nein
-Farblos,"Einen Film gesehen, der vor 1930 erschienen ist",Nein
-Jahrhundertwerk,"Einen Film gesehen, der mindestens 100 Jahre alt ist",Ja
-Neonlicht und Synthesizer,20 Filme aus den 1980ern gesehen,Nein
-Videothek um die Ecke,20 Filme aus den 1990ern gesehen,Nein
-Zeitreise,Filme aus 6 verschiedenen Jahrzehnten gesehen,Nein
-"Einmal alles, bitte",Aus jedem Genre mindestens einen Film gesehen,Nein
-Lachmuskeltraining,25 Komödien gesehen,Nein
-Explosionsgefahr,25 Actionfilme gesehen,Nein
-Taschentücher bereit,25 Dramen gesehen,Nein
-Licht bleibt an,25 Horrorfilme gesehen,Nein
-Unendliche Weiten,25 Science-Fiction-Filme gesehen,Nein
-Der Gärtner war's,25 Krimis gesehen,Nein
-Nägel ab,25 Thriller gesehen,Nein
-Zwölf Uhr mittags,25 Western gesehen,Nein
-Schmetterlinge im Bauch,25 Liebesfilme gesehen,Nein
-Nie zu alt dafür,25 Animationsfilme gesehen,Nein
-Drachenzähmen für Fortgeschrittene,25 Fantasyfilme gesehen,Nein
-Wieder was gelernt,25 Dokumentarfilme gesehen,Nein
-Wechselbad der Gefühle,"Die Genre Romanze, Horror und Komödie am selben Tag gesehen",Ja
-"Ein Ring, sie zu binden",Alle Teile der Reihe „Der Herr der Ringe“ gesehen,Nein
-Hin und zurück,Alle Teile von „Der Hobbit“ und „Der Herr der Ringe“ gesehen,Nein
-Post von der Eule,Alle Teile der Reihe „Harry Potter“ gesehen,Nein
-Möge das Popcorn mit dir sein,Alle Teile der Star-Wars-Hauptreihe gesehen,Nein
-Fluxkompensator,Alle Teile der Reihe „Zurück in die Zukunft“ gesehen,Nein
-"Ein Angebot, das man nicht ablehnt",Alle Teile der Reihe „Der Pate“ gesehen,Nein
-Rote oder blaue Pille,Alle erschienenen Teile der Reihe „Matrix“ gesehen,Nein
-Versammelt euch,Alle erschienenen Teile der Reihe „Avengers“ gesehen,
-Die Spinne aus der Nachbarschaft,"Die 3 Spider-Man-Filme mit Tobey Maguire, 2 mit Andrew Garfield, die ersten 3 mit Tom Holland und „Spider-Man: A New Universe“ gesehen",Nein
-Das Leben findet einen Weg,Alle erschienenen Teile der Reihe „Jurassic Park“ gesehen,Nein
-Bis zur Unendlichkeit,Alle erschienenen Teile der Reihe „Toy Story“ gesehen,
-"Geschüttelt, nicht gerührt",10 Filme der Reihe „James Bond“ gesehen,Nein
-In einem Rutsch,3 Teile derselben Filmreihe an einem Tag gesehen,Ja
-Handschrift erkannt,10 Filme derselben Regieperson gesehen,Nein
-Lieblingsgesicht,10 Filme mit derselben Person in der Besetzung gesehen,Nein
-Regie: Frauen,"10 Filme gesehen, bei denen eine Frau Regie geführt hat",Ja
-Untertitel an,"5 Film gesehen, dessen Originalsprache weder Deutsch noch Englisch ist",Ja
-Weltreise,Filme aus 10 verschiedenen Produktionsländern gesehen,Nein
-Strenge Jury,50 Filme bewertet,Nein
-Fünf Sterne Deluxe,10 Filme mit 10 Punkten bewertet,Nein
-Reine Zeitverschwendung,Einen Film mit 0 Punkten bewertet,Ja
-Gegen den Strom,"Einen Film mit mindestens 8,5 bewertet, dessen TMDB-Wertung unter 5 liegt",Ja
-Filmclub gegründet,"Eine Gruppe erstellen, der mindestens eine weitere Person beitritt",Nein
-Volles Haus,In einer Gruppe mit mindestens 5 Mitgliedern sein,Nein
-Gemeinsamer Nenner,Den ersten Film im Gruppen-Match finden,Nein
-Seelenverwandt,Mindestens 90 % Geschmacks-Match mit einer Person aus einer eigenen Gruppe,Nein
-Hitzige Diskussion,"Einen Film mit 10 Punkten bewertet, den jemand aus der Gruppe mit höchstens 4 Punkte bewertet hat",Ja
-"Licht aus, Film ab",Am ersten Filmabend teilnehmen,Nein
-Fester Termin,An 10 Filmabenden teilnehmen,Nein
-Pixel-Orakel,Das erste Poster-Quiz gewinnen,Nein
-Fotografisches Gedächtnis,In einem Poster-Quiz alle 10 Runden richtig beantworten,Ja
-"Freitag, der 13.","An einem Freitag, dem 13., einen Horrorfilm gesehen",Ja
-Süßes oder Saures,An Halloween einen Horrorfilm gesehen,Ja
-"Yippie-Ya-Yeah, du Weihnachtsmann",„Stirb langsam“ zwischen dem 24. und 26. Dezember gesehen,Ja
-Täglich grüßt das Murmeltier,„Und täglich grüßt das Murmeltier“ am 2. Februar gesehen,Ja
-Die erste Regel,"„Fight Club“ als gesehen eintragen, ohne ihn zu bewerten",Ja
-Tür an Tür mit dem Eisberg,„Titanic“ gesehen,Ja
-Abspann,Alle anderen Meilensteine freischalten,Ja
+Titel,Voraussetzung,Hidden,Kategorie
+"Klappe, die Erste!",Den ersten Film als gesehen eintragen,Nein,Filme sammeln
+Vorspann vorbei,Das Onboarding abschließen,Nein,Dein Weg
+Mein erstes Urteil,Den ersten Film bewerten,Nein,Bewertungen
+Kommt noch dran,10 Filme gleichzeitig auf der Watchlist haben,Nein,Filme sammeln
+"Einmal abscannen, bitte",Einen Film über den Scan zur eigenen Liste hinzufügen,,Filme sammeln
+Zurückspulen,Einen Film zum zweiten Mal sehen,Nein,Filme sammeln
+Kleine Tüte Popcorn,10 Filme gesehen,Nein,Filme sammeln
+Mittlere Tüte Popcorn,50 Filme gesehen,Nein,Filme sammeln
+Großer Eimer Popcorn,100 Filme gesehen,Nein,Filme sammeln
+Popcornmaschine,250 Filme gesehen,Nein,Filme sammeln
+Kinobesitzer,500 Filme gesehen,Nein,Filme sammeln
+Tausendundein Film,1001 Filme gesehen,Nein,Filme sammeln
+Stammplatz,Level 5 erreicht,Nein,Dein Weg
+Erste Reihe,Level 10 erreicht,Nein,Dein Weg
+Scheinwerfer aus,Level 25 erreicht,Nein,Dein Weg
+Stern auf dem Gehweg,Level 50 erreicht,Nein,Dein Weg
+Und der Oscar geht an …,Level 100 erreicht,Ja,Dein Weg
+Ein Tag im Dunkeln,Insgesamt 24 Stunden Laufzeit gesehen,Nein,Filme sammeln
+Eine Woche ohne Tageslicht,Insgesamt 168 Stunden Laufzeit gesehen,Nein,Filme sammeln
+Marathon,3 Filme an einem Tag gesehen,Nein,Besondere Momente
+Wochenende ausgebucht,5 Filme an einem Wochenende gesehen ,Nein,Besondere Momente
+Zwölf Klappen,In jedem Monat eines Kalenderjahres mindestens einen Film gesehen,Nein,Besondere Momente
+Kurz und schmerzlos,Einen Film unter 20 Minuten Laufzeit gesehen,Nein,Vielfalt
+Sitzfleisch,Einen Film mit mindestens 180 Minuten Laufzeit gesehen,Nein,Vielfalt
+Premierenfieber,Einen Film am Tag seines Kinostarts gesehen,Nein,Besondere Momente
+Farblos,"Einen Film gesehen, der vor 1930 erschienen ist",Nein,Vielfalt
+Jahrhundertwerk,"Einen Film gesehen, der mindestens 100 Jahre alt ist",Ja,Vielfalt
+Neonlicht und Synthesizer,20 Filme aus den 1980ern gesehen,Nein,Vielfalt
+Videothek um die Ecke,20 Filme aus den 1990ern gesehen,Nein,Vielfalt
+Zeitreise,Filme aus 6 verschiedenen Jahrzehnten gesehen,Nein,Vielfalt
+"Einmal alles, bitte",Aus jedem Genre mindestens einen Film gesehen,Nein,Genres
+Lachmuskeltraining,25 Komödien gesehen,Nein,Genres
+Explosionsgefahr,25 Actionfilme gesehen,Nein,Genres
+Taschentücher bereit,25 Dramen gesehen,Nein,Genres
+Licht bleibt an,25 Horrorfilme gesehen,Nein,Genres
+Unendliche Weiten,25 Science-Fiction-Filme gesehen,Nein,Genres
+Der Gärtner war's,25 Krimis gesehen,Nein,Genres
+Nägel ab,25 Thriller gesehen,Nein,Genres
+Zwölf Uhr mittags,25 Western gesehen,Nein,Genres
+Schmetterlinge im Bauch,25 Liebesfilme gesehen,Nein,Genres
+Nie zu alt dafür,25 Animationsfilme gesehen,Nein,Genres
+Drachenzähmen für Fortgeschrittene,25 Fantasyfilme gesehen,Nein,Genres
+Wieder was gelernt,25 Dokumentarfilme gesehen,Nein,Genres
+Wechselbad der Gefühle,"Die Genre Romanze, Horror und Komödie am selben Tag gesehen",Ja,Besondere Momente
+"Ein Ring, sie zu binden",Alle Teile der Reihe „Der Herr der Ringe“ gesehen,Nein,Filmreihen
+Hin und zurück,Alle Teile von „Der Hobbit“ und „Der Herr der Ringe“ gesehen,Nein,Filmreihen
+Post von der Eule,Alle Teile der Reihe „Harry Potter“ gesehen,Nein,Filmreihen
+Möge das Popcorn mit dir sein,Alle Teile der Star-Wars-Hauptreihe gesehen,Nein,Filmreihen
+Fluxkompensator,Alle Teile der Reihe „Zurück in die Zukunft“ gesehen,Nein,Filmreihen
+"Ein Angebot, das man nicht ablehnt",Alle Teile der Reihe „Der Pate“ gesehen,Nein,Filmreihen
+Rote oder blaue Pille,Alle erschienenen Teile der Reihe „Matrix“ gesehen,Nein,Filmreihen
+Versammelt euch,Alle erschienenen Teile der Reihe „Avengers“ gesehen,,Filmreihen
+Die Spinne aus der Nachbarschaft,"Die 3 Spider-Man-Filme mit Tobey Maguire, 2 mit Andrew Garfield, die ersten 3 mit Tom Holland und „Spider-Man: A New Universe“ gesehen",Nein,Filmreihen
+Das Leben findet einen Weg,Alle erschienenen Teile der Reihe „Jurassic Park“ gesehen,Nein,Filmreihen
+Bis zur Unendlichkeit,Alle erschienenen Teile der Reihe „Toy Story“ gesehen,,Filmreihen
+"Geschüttelt, nicht gerührt",10 Filme der Reihe „James Bond“ gesehen,Nein,Filmreihen
+In einem Rutsch,3 Teile derselben Filmreihe an einem Tag gesehen,Ja,Filmreihen
+Handschrift erkannt,10 Filme derselben Regieperson gesehen,Nein,Vielfalt
+Lieblingsgesicht,10 Filme mit derselben Person in der Besetzung gesehen,Nein,Vielfalt
+Regie: Frauen,"10 Filme gesehen, bei denen eine Frau Regie geführt hat",Ja,Vielfalt
+Untertitel an,"5 Film gesehen, dessen Originalsprache weder Deutsch noch Englisch ist",Ja,Vielfalt
+Weltreise,Filme aus 10 verschiedenen Produktionsländern gesehen,Nein,Vielfalt
+Strenge Jury,50 Filme bewertet,Nein,Bewertungen
+Fünf Sterne Deluxe,10 Filme mit 10 Punkten bewertet,Nein,Bewertungen
+Reine Zeitverschwendung,Einen Film mit 0 Punkten bewertet,Ja,Bewertungen
+Gegen den Strom,"Einen Film mit mindestens 8,5 bewertet, dessen TMDB-Wertung unter 5 liegt",Ja,Bewertungen
+Filmclub gegründet,"Eine Gruppe erstellen, der mindestens eine weitere Person beitritt",Nein,Gemeinsam
+Volles Haus,In einer Gruppe mit mindestens 5 Mitgliedern sein,Nein,Gemeinsam
+Gemeinsamer Nenner,Den ersten Film im Gruppen-Match finden,Nein,Gemeinsam
+Seelenverwandt,Mindestens 90 % Geschmacks-Match mit einer Person aus einer eigenen Gruppe,Nein,Gemeinsam
+Hitzige Diskussion,"Einen Film mit 10 Punkten bewertet, den jemand aus der Gruppe mit höchstens 4 Punkte bewertet hat",Ja,Gemeinsam
+"Licht aus, Film ab",Am ersten Filmabend teilnehmen,Nein,Gemeinsam
+Fester Termin,An 10 Filmabenden teilnehmen,Nein,Gemeinsam
+Pixel-Orakel,Das erste Poster-Quiz gewinnen,Nein,Gemeinsam
+Fotografisches Gedächtnis,In einem Poster-Quiz alle 10 Runden richtig beantworten,Ja,Gemeinsam
+"Freitag, der 13.","An einem Freitag, dem 13., einen Horrorfilm gesehen",Ja,Besondere Momente
+Süßes oder Saures,An Halloween einen Horrorfilm gesehen,Ja,Besondere Momente
+"Yippie-Ya-Yeah, du Weihnachtsmann",„Stirb langsam“ zwischen dem 24. und 26. Dezember gesehen,Ja,Besondere Momente
+Täglich grüßt das Murmeltier,„Und täglich grüßt das Murmeltier“ am 2. Februar gesehen,Ja,Besondere Momente
+Die erste Regel,"„Fight Club“ als gesehen eintragen, ohne ihn zu bewerten",Ja,Besondere Momente
+Tür an Tür mit dem Eisberg,„Titanic“ gesehen,Ja,Besondere Momente
+Abspann,Alle anderen Meilensteine freischalten,Ja,Dein Weg

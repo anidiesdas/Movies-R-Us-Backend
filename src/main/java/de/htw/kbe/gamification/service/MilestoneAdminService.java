@@ -3,7 +3,6 @@ package de.htw.kbe.gamification.service;
 import de.htw.kbe.common.ConflictException;
 import de.htw.kbe.common.InvalidInputException;
 import de.htw.kbe.common.ResourceNotFoundException;
-import de.htw.kbe.gamification.dto.BadgeCategory;
 import de.htw.kbe.gamification.dto.MilestoneAdminResponse;
 import de.htw.kbe.gamification.dto.MilestoneCreateRequest;
 import de.htw.kbe.gamification.dto.MilestoneOrderRequest;
@@ -49,12 +48,15 @@ public class MilestoneAdminService {
             "Eigene Regeln gibt es nur für Meilensteine aus dem Google Sheet.";
     private static final String RULE_FROM_SHEET =
             "Regel und Zielwert dieses Meilensteins kommen aus dem Google Sheet.";
+    private static final String DESCRIPTION_MISSING =
+            "Dieser Meilenstein braucht eine Voraussetzung auf Deutsch und Englisch.";
     private static final String ORDER_INCOMPLETE = "Bitte jeden Meilenstein genau einmal angeben.";
 
     private final MilestoneRepository milestones;
     private final CosmeticRepository cosmetics;
     private final BadgeRepository badges;
     private final MilestoneImageRepository images;
+    private final BadgeCategoryService categories;
     private final Clock clock;
 
     /**
@@ -64,14 +66,17 @@ public class MilestoneAdminService {
      * @param cosmetics  Cosmetics (Belohnungen)
      * @param badges     erreichte Meilensteine
      * @param images     hochgeladene Icons
+     * @param categories Kategorien der Abzeichen
      * @param clock      Uhr
      */
     public MilestoneAdminService(MilestoneRepository milestones, CosmeticRepository cosmetics,
-            BadgeRepository badges, MilestoneImageRepository images, Clock clock) {
+            BadgeRepository badges, MilestoneImageRepository images, BadgeCategoryService categories,
+            Clock clock) {
         this.milestones = milestones;
         this.cosmetics = cosmetics;
         this.badges = badges;
         this.images = images;
+        this.categories = categories;
         this.clock = clock;
     }
 
@@ -106,6 +111,7 @@ public class MilestoneAdminService {
         Milestone milestone = new Milestone(request.key(), milestones.maxSortOrder() + SortOrder.STEP, now);
         apply(milestone, request.type(), request.target(), request.badgeCategory(), request.nameDe(),
                 request.nameEn(), request.enabled(), now);
+        describe(milestone, request.descriptionDe(), request.descriptionEn());
         milestones.persist(milestone);
         LOG.infof("Created milestone %s", milestone.getKey());
         return toResponse(milestone, images.versions());
@@ -127,11 +133,15 @@ public class MilestoneAdminService {
         if (ruleChanged && milestone.isFromSheet()) {
             throw new InvalidInputException(RULE_FROM_SHEET);
         }
+        if (milestone.isFromSheet() && request.badgeCategory() == null) {
+            throw new InvalidInputException("Meilensteine aus dem Google Sheet brauchen eine Kategorie.");
+        }
         if (ruleChanged && request.type() == MilestoneType.SPECIAL) {
             throw new InvalidInputException(SPECIAL_ONLY_FROM_SHEET);
         }
         apply(milestone, request.type(), request.target(), request.badgeCategory(), request.nameDe(),
                 request.nameEn(), request.enabled(), clock.instant());
+        describe(milestone, request.descriptionDe(), request.descriptionEn());
         LOG.infof("Updated milestone %s", key);
         return toResponse(milestone, images.versions());
     }
@@ -237,14 +247,26 @@ public class MilestoneAdminService {
         return milestones.findByKey(key).orElseThrow(() -> new ResourceNotFoundException(NOT_FOUND));
     }
 
-    private static void apply(Milestone milestone, MilestoneType type, int target, BadgeCategory category,
+    private void apply(Milestone milestone, MilestoneType type, int target, String category,
             String nameDe, String nameEn, boolean enabled, Instant now) {
         String de = blankToNull(nameDe);
         String en = blankToNull(nameEn);
         if (category != null && (de == null || en == null)) {
             throw new InvalidInputException(NAMES_MISSING);
         }
+        if (category != null && !categories.exists(category)) {
+            throw new InvalidInputException("Diese Kategorie gibt es nicht.");
+        }
         milestone.update(type, target, category, de, en, enabled, now);
+    }
+
+    private static void describe(Milestone milestone, String descriptionDe, String descriptionEn) {
+        String de = blankToNull(descriptionDe);
+        String en = blankToNull(descriptionEn);
+        if (milestone.isFromSheet() && (de == null || en == null)) {
+            throw new InvalidInputException(DESCRIPTION_MISSING);
+        }
+        milestone.describe(de, en);
     }
 
     private static String blankToNull(String value) {
@@ -258,6 +280,6 @@ public class MilestoneAdminService {
                 MilestoneRules.available(milestone.getType(), milestone.getKey()), milestone.getSortOrder(),
                 badges.countByKey(milestone.getKey()), rewards, milestone.isHidden(),
                 milestone.getDescriptionDe(), milestone.getDescriptionEn(),
-                imageUrl(milestone.getKey(), versions.get(milestone.getId())));
+                imageUrl(milestone.getKey(), versions.get(milestone.getId())), milestone.isFromSheet());
     }
 }

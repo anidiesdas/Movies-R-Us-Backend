@@ -12,5 +12,7 @@ public enum XpSource {
     /** Film erneut gesehen; Referenz ist die ID des Eintrags und die Nummer des erneuten Sehens, z. B. {@code 12:2}. */
     ENTRY_REWATCHED,
     /** Ersten Avatar gespeichert (Onboarding); Referenz ist immer {@code avatar}. */
-    AVATAR_CREATED
+    AVATAR_CREATED,
+    /** Meilenstein mit Abzeichen erreicht (außer für Level); Referenz ist sein Schlüssel, z. B. {@code MOVIES_10}. */
+    MILESTONE_REACHED
 }

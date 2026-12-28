@@ -40,10 +40,13 @@ class MilestoneAdminResourceTest {
     private static final String CATEGORY = "badgeCategory";
     private static final String NAME_DE = "nameDe";
     private static final String NAME_EN = "nameEn";
+    private static final String DESCRIPTION_DE = "descriptionDe";
+    private static final String DESCRIPTION_EN = "descriptionEn";
     private static final String ENABLED = "enabled";
     private static final String MESSAGE = "message";
     private static final String WATCHED = "MOVIES_WATCHED";
     private static final String FIRST_MOVIE = "FIRST_MOVIE";
+    private static final String VARIETY = "VARIETY";
     private static final String IMAGE = ONE + "/image";
     private static final String IMAGE_URL = "imageUrl";
     private static final String PNG_TYPE = "image/png";
@@ -65,7 +68,7 @@ class MilestoneAdminResourceTest {
                 .body(FIRST + ".type", equalTo(WATCHED))
                 .body(FIRST + ".badgeCategory", equalTo("MOVIES"))
                 .body("find { it.key == 'LEVEL_5' }.type", equalTo("LEVEL_REACHED"))
-                .body("find { it.key == 'LEVEL_5' }.badgeCategory", equalTo("MOMENTS"))
+                .body("find { it.key == 'LEVEL_5' }.badgeCategory", equalTo("PROGRESS"))
                 .body("find { it.key == 'LEVEL_11' }.badgeCategory", nullValue())
                 .body("find { it.key == 'FIRST_QUIZ_WIN' }.available", equalTo(false));
     }
@@ -116,7 +119,7 @@ class MilestoneAdminResourceTest {
     void update_changesRuleTargetAndBadge() {
         String key = uniqueKey();
         create(milestone(key, null)).statusCode(201);
-        Map<String, Object> body = milestone(key, "VARIETY");
+        Map<String, Object> body = milestone(key, VARIETY);
         body.remove(KEY);
         body.put(TYPE, "GENRES_WATCHED");
         body.put(TARGET, 15);
@@ -126,7 +129,7 @@ class MilestoneAdminResourceTest {
                 .then().statusCode(200)
                 .body(TYPE, equalTo("GENRES_WATCHED"))
                 .body(TARGET, equalTo(15))
-                .body(CATEGORY, equalTo("VARIETY"))
+                .body(CATEGORY, equalTo(VARIETY))
                 .body(ENABLED, equalTo(false));
     }
 
@@ -147,6 +150,45 @@ class MilestoneAdminResourceTest {
         as(admin).contentType(ContentType.JSON).body(body).when().put(ONE, FIRST_MOVIE)
                 .then().statusCode(400)
                 .body(MESSAGE, equalTo("Regel und Zielwert dieses Meilensteins kommen aus dem Google Sheet."));
+    }
+
+    @Test
+    void update_sheetMilestone_changesTextsAndCategory() {
+        Map<String, Object> original = as(admin).when().get(MILESTONES).then()
+                .extract().path("find { it.key == 'MOVIES_1001' }");
+        Map<String, Object> body = new HashMap<>(original);
+        body.keySet().retainAll(List.of(TYPE, TARGET, CATEGORY, NAME_DE, NAME_EN, DESCRIPTION_DE, DESCRIPTION_EN,
+                ENABLED));
+        Map<String, Object> changed = new HashMap<>(body);
+        changed.put(CATEGORY, VARIETY);
+        changed.put(NAME_DE, "Neuer Titel");
+        changed.put(DESCRIPTION_DE, " Neue Voraussetzung ");
+        String key = (String) original.get(KEY);
+
+        try {
+            update(key, changed).statusCode(200)
+                    .body(CATEGORY, equalTo(VARIETY))
+                    .body(NAME_DE, equalTo("Neuer Titel"))
+                    .body(DESCRIPTION_DE, equalTo("Neue Voraussetzung"))
+                    .body("fromSheet", equalTo(true));
+            changed.put(DESCRIPTION_EN, "");
+            update(key, changed).statusCode(400).body(MESSAGE,
+                    equalTo("Dieser Meilenstein braucht eine Voraussetzung auf Deutsch und Englisch."));
+            changed.remove(CATEGORY);
+            update(key, changed).statusCode(400)
+                    .body(MESSAGE, equalTo("Meilensteine aus dem Google Sheet brauchen eine Kategorie."));
+            changed.put(DESCRIPTION_EN, "x".repeat(201));
+            update(key, changed).statusCode(400)
+                    .body("fields[0].message", equalTo("Eine Voraussetzung darf höchstens 200 Zeichen lang sein."));
+        } finally {
+            update(key, body).statusCode(200);
+        }
+    }
+
+    @Test
+    void create_unknownCategory_isRejected() {
+        create(milestone(uniqueKey(), "GIBT_ES_NICHT")).statusCode(400)
+                .body(MESSAGE, equalTo("Diese Kategorie gibt es nicht."));
     }
 
     @Test
@@ -244,6 +286,10 @@ class MilestoneAdminResourceTest {
     void image_withUserToken_isForbidden() {
         as(TestAccounts.accessToken()).contentType(PNG_TYPE).body(PNG).when().put(IMAGE, FIRST_MOVIE)
                 .then().statusCode(403);
+    }
+
+    private ValidatableResponse update(String key, Map<String, Object> body) {
+        return as(admin).contentType(ContentType.JSON).body(body).when().put(ONE, key).then();
     }
 
     private ValidatableResponse putImage(String key, byte[] data) {
