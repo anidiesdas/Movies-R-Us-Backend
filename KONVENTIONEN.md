@@ -131,7 +131,7 @@ Dazu kommen unsere Regeln:
 - Jede Tabelle hat `id bigint generated always as identity primary key` und `created_at timestamptz not null default now()`; veränderliche Tabellen zusätzlich `updated_at`.
 - Fremdschlüssel immer mit `references` und passender `on delete`-Regel; Indizes auf allen Fremdschlüsseln.
 - Eindeutigkeit über `unique`-Constraints in der Datenbank, nicht nur im Code.
-- Aufzählungen als `text` mit `check`-Constraint, z. B. `check (status in ('WATCHED','WATCHLIST','DROPPED'))`.
+- Aufzählungen als `text` mit `check`-Constraint, z. B. `check (status in ('WATCHED','WATCHLIST'))`.
 - JSON-Daten als `jsonb`.
 
 ## 7. Tests

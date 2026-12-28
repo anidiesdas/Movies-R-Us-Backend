@@ -116,6 +116,14 @@ class EntryResourceTest {
     }
 
     @Test
+    void create_droppedStatus_returnsBadRequest() {
+        // Abgebrochene Filme werden seit V34 nicht mehr getrackt
+        createWith(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, "DROPPED"))
+
+                .then().statusCode(400);
+    }
+
+    @Test
     void create_watchedInFuture_returnsBadRequest() {
         String tomorrow = LocalDate.now(BERLIN).plusDays(1).toString();
 

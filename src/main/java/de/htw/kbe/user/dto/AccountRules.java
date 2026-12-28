@@ -35,6 +35,28 @@ public final class AccountRules {
     /** Meldung für einen Nutzernamen, den schon jemand hat. */
     public static final String USERNAME_TAKEN_MESSAGE = "Dieser Nutzername ist schon vergeben.";
 
+    /** Höchstlänge von Vor- und Nachname. */
+    public static final int NAME_MAX = 50;
+
+    /**
+     * Erlaubter Vor- oder Nachname: beginnt mit einem Buchstaben (auch mit Umlaut oder Akzent), danach Buchstaben,
+     * Leerzeichen, Bindestriche, Punkte und Apostrophe; Leerzeichen am Rand entfernt der Service.
+     */
+    public static final String NAME_PATTERN = "^\\s*[\\p{L}][\\p{L}\\p{M} .'\\-]*$";
+
+    /** Meldung für einen ungültigen Vor- oder Nachnamen. */
+    public static final String NAME_MESSAGE = "Der Name darf nur Buchstaben, Leerzeichen, Bindestriche, Punkte "
+            + "und Apostrophe enthalten und muss mit einem Buchstaben beginnen (höchstens 50 Zeichen).";
+
+    /** Meldung für ein Geburtsdatum in der Zukunft. */
+    public static final String BIRTH_DATE_FUTURE_MESSAGE = "Das Geburtsdatum darf nicht in der Zukunft liegen.";
+
+    /** Meldung für ein Geburtsdatum vor 1900. */
+    public static final String BIRTH_DATE_INVALID_MESSAGE = "Bitte gib ein gültiges Geburtsdatum an.";
+
+    /** Meldung für ein Geburtsdatum unter dem Mindestalter; {@code %d} ist das Alter in Jahren. */
+    public static final String TOO_YOUNG_MESSAGE = "Du musst mindestens %d Jahre alt sein.";
+
     /** Meldung für ein fehlendes Pflichtfeld. */
     public static final String REQUIRED_MESSAGE = "Bitte ausfüllen.";
 

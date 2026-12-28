@@ -1,5 +1,6 @@
 package de.htw.kbe.gamification.service;
 
+import de.htw.kbe.common.ConflictException;
 import de.htw.kbe.common.InvalidInputException;
 import de.htw.kbe.common.ResourceNotFoundException;
 import de.htw.kbe.common.config.MoviesRusConfig;
@@ -22,8 +23,10 @@ import jakarta.transaction.Transactional;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -32,7 +35,11 @@ import java.util.stream.Collectors;
 import org.jboss.logging.Logger;
 
 /**
- * Avatar zusammenstellen und Cosmetics mit Freischaltstatus.
+ * Avatare zusammenstellen und Cosmetics mit Freischaltstatus.
+ *
+ * <p>Eine Person kann mehrere Avatare speichern. Genau einer ist aktiv und ist ihr Profilbild; wer einen Avatar
+ * speichert, macht ihn damit zum Profilbild. Den aktiven Avatar kann man nicht löschen. Änderungen derselben Person
+ * laufen nacheinander, damit Höchstzahl und „genau ein aktiver“ auch bei doppelten Klicks gelten.
  *
  * <p>Gespeichert werden nur die Auswahl je Kategorie und die Haut- und Haarfarbe, mit denen die App die
  * Teile färbt. Erlaubt sind eingeschaltete Teile des Starter-Sets und
@@ -51,6 +58,11 @@ public class AvatarService {
     private static final String LOCKED_PART = "Dieses Teil ist noch nicht freigeschaltet.";
     private static final String MISSING_PART = "Bitte wähle für jede Kategorie ein Teil.";
     private static final String NO_HAIR_BACK = "Zu dieser Frisur passen keine Haare hinten.";
+    private static final String NOT_FOUND = "Diesen Avatar gibt es nicht.";
+    private static final String TOO_MANY = "Du kannst höchstens %d Avatare speichern.";
+    private static final String ACTIVE_NOT_DELETABLE =
+            "Deinen aktiven Avatar kannst du nicht löschen. Wähle vorher einen anderen als Profilbild.";
+    private static final String NOTHING_SELECTED = "Bitte wähle mindestens einen Avatar aus.";
 
     private final AvatarRepository avatars;
     private final CosmeticRepository cosmetics;
@@ -96,7 +108,8 @@ public class AvatarService {
     }
 
     /**
-     * Speichert den Avatar. Der erste Avatar bringt einmalig Erfahrungspunkte.
+     * Speichert den aktiven Avatar; ohne Avatar entsteht der erste. Der erste Avatar bringt einmalig
+     * Erfahrungspunkte.
      *
      * @param userId  angemeldete Person
      * @param request Teile je Kategorie, Haut- und Haarfarbe
@@ -106,15 +119,135 @@ public class AvatarService {
      */
     @Transactional
     public AvatarResponse save(long userId, AvatarRequest request) {
-        Map<CosmeticCategory, String> parts = request.parts();
-        boolean complete = Arrays.stream(CosmeticCategory.values())
-                .filter(CosmeticCategory::required)
-                .allMatch(parts::containsKey);
-        if (!complete) {
-            throw new InvalidInputException(MISSING_PART);
+        avatars.lockForUser(userId);
+        Avatar avatar = avatars.findByUser(userId).orElseGet(() -> {
+            Avatar first = new Avatar(userId);
+            first.setActive(true);
+            return first;
+        });
+        return store(userId, avatar, request);
+    }
+
+    /**
+     * Alle eigenen Avatare.
+     *
+     * @param userId angemeldete Person
+     * @return Avatare in der Reihenfolge, in der sie entstanden sind
+     */
+    @Transactional
+    public List<AvatarResponse> list(long userId) {
+        return avatars.listByUser(userId).stream().map(avatar -> toResponse(avatar, 0)).toList();
+    }
+
+    /**
+     * Speichert einen weiteren Avatar und macht ihn zum Profilbild.
+     *
+     * @param userId  angemeldete Person
+     * @param request Teile je Kategorie, Haut- und Haarfarbe
+     * @return neuer Avatar mit den gutgeschriebenen Punkten (nur beim allerersten)
+     * @throws InvalidInputException wenn ein Teil fehlt, unbekannt, falsch einsortiert oder gesperrt ist
+     * @throws ConflictException     wenn schon die Höchstzahl an Avataren gespeichert ist
+     */
+    @Transactional
+    public AvatarResponse create(long userId, AvatarRequest request) {
+        avatars.lockForUser(userId);
+        int max = config.avatar().maxAvatars();
+        if (avatars.countByUser(userId) >= max) {
+            throw new ConflictException(TOO_MANY.formatted(max));
         }
-        Avatar avatar = avatars.findByUser(userId).orElseGet(() -> new Avatar(userId));
-        Map<String, String> stored = checkedParts(userId, parts, avatar.getParts());
+        Avatar avatar = new Avatar(userId);
+        checkComplete(request.parts());
+        Map<String, String> stored = checkedParts(userId, request.parts(), Map.of());
+        makeActive(userId, avatar);
+        return store(userId, avatar, request, stored);
+    }
+
+    /**
+     * Ändert einen eigenen Avatar und macht ihn zum Profilbild.
+     *
+     * @param userId  angemeldete Person
+     * @param id      ID des Avatars
+     * @param request Teile je Kategorie, Haut- und Haarfarbe
+     * @return gespeicherter Avatar
+     * @throws ResourceNotFoundException wenn es den Avatar nicht gibt oder er jemand anderem gehört
+     * @throws InvalidInputException     wenn ein Teil fehlt, unbekannt, falsch einsortiert oder gesperrt ist
+     */
+    @Transactional
+    public AvatarResponse update(long userId, long id, AvatarRequest request) {
+        avatars.lockForUser(userId);
+        Avatar avatar = own(userId, id);
+        checkComplete(request.parts());
+        Map<String, String> stored = checkedParts(userId, request.parts(), avatar.getParts());
+        makeActive(userId, avatar);
+        return store(userId, avatar, request, stored);
+    }
+
+    /**
+     * Macht einen eigenen Avatar zum Profilbild.
+     *
+     * @param userId angemeldete Person
+     * @param id     ID des Avatars
+     * @return jetzt aktiver Avatar
+     * @throws ResourceNotFoundException wenn es den Avatar nicht gibt oder er jemand anderem gehört
+     */
+    @Transactional
+    public AvatarResponse activate(long userId, long id) {
+        avatars.lockForUser(userId);
+        Avatar avatar = own(userId, id);
+        makeActive(userId, avatar);
+        return toResponse(avatar, 0);
+    }
+
+    /**
+     * Löscht eigene Avatare: alle oder keinen. Der aktive Avatar bleibt immer.
+     *
+     * @param userId angemeldete Person
+     * @param ids    IDs der Avatare, mindestens eine
+     * @throws InvalidInputException     wenn keine ID angegeben ist
+     * @throws ResourceNotFoundException wenn ein Avatar nicht existiert oder jemand anderem gehört
+     * @throws ConflictException         wenn der aktive Avatar dabei ist
+     */
+    @Transactional
+    public void delete(long userId, Collection<Long> ids) {
+        Set<Long> wanted = new HashSet<>(ids);
+        wanted.remove(null);
+        if (wanted.isEmpty()) {
+            throw new InvalidInputException(NOTHING_SELECTED);
+        }
+        avatars.lockForUser(userId);
+        List<Avatar> found = avatars.findOwn(userId, wanted);
+        if (found.size() != wanted.size()) {
+            throw new ResourceNotFoundException(NOT_FOUND);
+        }
+        if (found.stream().anyMatch(Avatar::isActive)) {
+            throw new ConflictException(ACTIVE_NOT_DELETABLE);
+        }
+        found.forEach(avatars::delete);
+        LOG.debugf("Deleted %d avatars of user %d", found.size(), userId);
+    }
+
+    private Avatar own(long userId, long id) {
+        return avatars.findOwn(userId, id).orElseThrow(() -> new ResourceNotFoundException(NOT_FOUND));
+    }
+
+    /**
+     * Macht einen Avatar zum einzigen aktiven. Der bisher aktive verliert die Rolle zuerst und wird sofort
+     * geschrieben, weil die Datenbank nie zwei aktive Avatare derselben Person zulässt.
+     */
+    private void makeActive(long userId, Avatar avatar) {
+        avatars.findByUser(userId).filter(current -> !current.getId().equals(avatar.getId())).ifPresent(current -> {
+            current.setActive(false);
+            avatars.flush();
+        });
+        avatar.setActive(true);
+    }
+
+    private AvatarResponse store(long userId, Avatar avatar, AvatarRequest request) {
+        checkComplete(request.parts());
+        return store(userId, avatar, request, checkedParts(userId, request.parts(), avatar.getParts()));
+    }
+
+    private AvatarResponse store(long userId, Avatar avatar, AvatarRequest request, Map<String, String> stored) {
         avatar.replaceParts(stored, clock.instant());
         avatar.color(request.skinTone(), request.hairColor(), request.eyeColor());
         avatar.adjustFace(AvatarFace.complete(request.face()));
@@ -122,6 +255,15 @@ public class AvatarService {
         int awarded = xp.awardOnce(userId, XpSource.AVATAR_CREATED, XP_REF, config.xp().avatarCreated());
         LOG.debugf("Saved avatar of user %d", userId);
         return toResponse(avatar, awarded);
+    }
+
+    private static void checkComplete(Map<CosmeticCategory, String> parts) {
+        boolean complete = Arrays.stream(CosmeticCategory.values())
+                .filter(CosmeticCategory::required)
+                .allMatch(parts::containsKey);
+        if (!complete) {
+            throw new InvalidInputException(MISSING_PART);
+        }
     }
 
     /**
@@ -161,16 +303,6 @@ public class AvatarService {
             throw new InvalidInputException(NO_HAIR_BACK);
         }
         return stored;
-    }
-
-    /**
-     * Teile des gespeicherten Avatars.
-     *
-     * @param userId angemeldete Person
-     * @return Schlüssel je Name der Kategorie, leer ohne Avatar
-     */
-    Map<String, String> wornParts(long userId) {
-        return avatars.findByUser(userId).map(Avatar::getParts).orElse(Map.of());
     }
 
     /**
@@ -240,7 +372,8 @@ public class AvatarService {
     private static AvatarResponse toResponse(Avatar avatar, int xpAwarded) {
         Map<CosmeticCategory, String> parts = new EnumMap<>(CosmeticCategory.class);
         avatar.getParts().forEach((category, key) -> parts.put(CosmeticCategory.valueOf(category), key));
-        return new AvatarResponse(parts, avatar.getSkinTone(), avatar.getHairColor(), avatar.getEyeColor(),
+        return new AvatarResponse(avatar.getId(), avatar.isActive(), parts, avatar.getSkinTone(),
+                avatar.getHairColor(), avatar.getEyeColor(),
                 avatar.getFace(), avatar.getUpdatedAt(), xpAwarded);
     }
 }

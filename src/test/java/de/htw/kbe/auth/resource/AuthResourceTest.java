@@ -24,6 +24,8 @@ import io.restassured.http.ContentType;
 import io.restassured.response.ValidatableResponse;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -46,6 +48,10 @@ import org.junit.jupiter.api.Test;
 class AuthResourceTest {
 
     private static final String USERNAME = "username";
+    private static final String USER = "user.";
+    private static final String FIRST_NAME = "firstName";
+    private static final String LAST_NAME = "lastName";
+    private static final String BIRTH_DATE = "birthDate";
     private static final String REGISTER = "/api/auth/register";
     private static final String AVAILABLE = "/api/users/username-available";
     private static final String AVAILABLE_FIELD = "available";
@@ -77,8 +83,7 @@ class AuthResourceTest {
         String email = TestAccounts.uniqueEmail();
 
         String accessToken = given().contentType(ContentType.JSON)
-                .body(Map.of(EMAIL, email.toUpperCase(Locale.ROOT),
-                        PASSWORD, TestAccounts.PASSWORD, USERNAME, TestAccounts.uniqueUsername()))
+                .body(TestAccounts.registration(email.toUpperCase(Locale.ROOT), TestAccounts.uniqueUsername()))
                 .when().post(REGISTER)
                 .then().statusCode(201)
                 .header("Location", startsWith("http"))
@@ -102,7 +107,7 @@ class AuthResourceTest {
         TestAccounts.register(email);
 
         given().contentType(ContentType.JSON)
-                .body(Map.of(EMAIL, email, PASSWORD, TestAccounts.PASSWORD, USERNAME, TestAccounts.uniqueUsername()))
+                .body(TestAccounts.registration(email, TestAccounts.uniqueUsername()))
                 .when().post(REGISTER)
                 .then().statusCode(409);
     }
@@ -123,7 +128,7 @@ class AuthResourceTest {
 
         register(TestAccounts.uniqueEmail(), username.toUpperCase(Locale.ROOT))
                 .statusCode(201)
-                .body("user." + USERNAME, equalTo(username));
+                .body(USER + USERNAME, equalTo(username));
     }
 
     @Test
@@ -408,9 +413,87 @@ class AuthResourceTest {
                 .when().post(REFRESH);
     }
 
+    @Test
+    void register_storesTrimmedNamesAndBirthDate() {
+        Map<String, Object> body = TestAccounts.registration(TestAccounts.uniqueEmail(),
+                TestAccounts.uniqueUsername());
+        body.put(FIRST_NAME, "  Zoë Ann ");
+        body.put(LAST_NAME, " O'Neill-Müller ");
+
+        given().contentType(ContentType.JSON).body(body).when().post(REGISTER)
+                .then().statusCode(201)
+                .body(USER + FIRST_NAME, equalTo("Zoë Ann"))
+                .body(USER + LAST_NAME, equalTo("O'Neill-Müller"))
+                .body(USER + BIRTH_DATE, equalTo(TestAccounts.BIRTH_DATE));
+    }
+
+    @Test
+    void register_withoutNamesAndBirthDate_returnsFieldErrors() {
+        Map<String, Object> body = TestAccounts.registration(TestAccounts.uniqueEmail(),
+                TestAccounts.uniqueUsername());
+        body.remove(FIRST_NAME);
+        body.put(LAST_NAME, "   ");
+        body.remove(BIRTH_DATE);
+
+        given().contentType(ContentType.JSON).body(body).when().post(REGISTER)
+                .then().statusCode(400)
+                .body(FIELDS, hasItem(FIRST_NAME))
+                .body(FIELDS, hasItem(LAST_NAME))
+                .body(FIELDS, hasItem(BIRTH_DATE));
+    }
+
+    @Test
+    void register_withEmptyBirthDate_returnsFieldError() {
+        // Das Formular schickt ein leeres Feld als leeren Text
+        Map<String, Object> body = TestAccounts.registration(TestAccounts.uniqueEmail(),
+                TestAccounts.uniqueUsername());
+        body.put(BIRTH_DATE, "");
+
+        given().contentType(ContentType.JSON).body(body).when().post(REGISTER)
+                .then().statusCode(400).body(FIELDS, hasItem(BIRTH_DATE));
+    }
+
+    @Test
+    void register_withDigitsOrTooLongName_returnsFieldError() {
+        for (String invalid : List.of("Ani2", "-Ani", "<script>", "a".repeat(51))) {
+            Map<String, Object> body = TestAccounts.registration(TestAccounts.uniqueEmail(),
+                    TestAccounts.uniqueUsername());
+            body.put(FIRST_NAME, invalid);
+            given().contentType(ContentType.JSON).body(body).when().post(REGISTER)
+                    .then().statusCode(400).body(FIELDS, hasItem(FIRST_NAME));
+        }
+    }
+
+    @Test
+    void register_withBirthDateInFutureOrTooYoung_returnsFieldError() {
+        LocalDate today = LocalDate.now(ZoneId.of("Europe/Berlin"));
+        Map<String, String> cases = Map.of(
+                today.plusDays(1).toString(), "Das Geburtsdatum darf nicht in der Zukunft liegen.",
+                today.minusYears(16).plusDays(1).toString(), "Du musst mindestens 16 Jahre alt sein.",
+                "1899-12-31", "Bitte gib ein gültiges Geburtsdatum an.");
+        cases.forEach((date, message) -> {
+            Map<String, Object> body = TestAccounts.registration(TestAccounts.uniqueEmail(),
+                    TestAccounts.uniqueUsername());
+            body.put(BIRTH_DATE, date);
+            given().contentType(ContentType.JSON).body(body).when().post(REGISTER)
+                    .then().statusCode(400)
+                    .body(FIELDS, hasItem(BIRTH_DATE))
+                    .body("fields.message", hasItem(message));
+        });
+    }
+
+    @Test
+    void register_withImpossibleBirthDate_returnsBadRequest() {
+        Map<String, Object> body = TestAccounts.registration(TestAccounts.uniqueEmail(),
+                TestAccounts.uniqueUsername());
+        body.put(BIRTH_DATE, "2002-02-30");
+
+        given().contentType(ContentType.JSON).body(body).when().post(REGISTER).then().statusCode(400);
+    }
+
     private static ValidatableResponse register(String email, String username) {
         return given().contentType(ContentType.JSON)
-                .body(Map.of(EMAIL, email, PASSWORD, TestAccounts.PASSWORD, USERNAME, username))
+                .body(TestAccounts.registration(email, username))
                 .when().post(REGISTER)
                 .then();
     }
