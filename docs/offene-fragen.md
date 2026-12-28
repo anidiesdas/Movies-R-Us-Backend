@@ -19,6 +19,16 @@ Neue Fragen kommen unten dazu. Beantwortete Fragen wandern mit Antwort und Datum
 - **Vorläufig entschieden:** hoch (auf die Watchlist) `+0,5` wie die Watchlist, runter (kein Interesse) `−0,3` wie bisher.
 - **Zu klären:** ob das so passt.
 
+### 30. Mindestalter bei der Registrierung
+
+- **Vorläufig entschieden:** mindestens 16 Jahre, weil Art. 8 DSGVO für Kinder unter 16 die Einwilligung der Eltern verlangt. Jüngere bekommen „Du musst mindestens 16 Jahre alt sein.“ Der Wert steht in `moviesrus.auth.min-age` und gilt auch beim Ändern des Geburtsdatums (Branches `feature/vorname-nachname-und-geburtsdatum` und im Frontend `feature/mein-profil-mit-reitern`).
+- **Alternative:** 13 Jahre wie in Ländern, die Art. 8 abgesenkt haben (Deutschland hat das nicht), oder gar keine Grenze.
+
+### 31. Privatsphäre und App-Einstellungen als Reiter in „Profil bearbeiten“
+
+- **Vorläufig entschieden:** Weil das Profilmenü nur noch „Profil bearbeiten“ zeigt, stehen Privatsphäre (Sitzungen, Konto löschen) und App-Einstellungen als Reiter neben „Stammdaten“ unter `/profile/edit`. Design und Sprache lassen sich zusätzlich direkt im Profilmenü umschalten.
+- **Alternative:** eigene Seite „Einstellungen“ über ein Zahnrad im Kopf von „Mein Profil“.
+
 ## Geklärt
 
 | # | Frage | Antwort | Datum |
