@@ -238,6 +238,7 @@ src/main/resources/db/migration/
 ├── V30__xp_fuer_meilensteine.sql   xp_events: Punkte für erreichte Meilensteine              (umgesetzt)
 ├── V31__abzeichen_kategorien.sql   badge_categories; milestones gehören zu einer Kategorie   (umgesetzt)
 ├── V32__kaffee_statt_boombox_und_bubble_tea.sql  Boombox und Bubble Tea gelöscht, Kaffeebecher neu  (umgesetzt)
+├── V33__elf_neue_hintergruende.sql             elf Hintergründe des Teams     (umgesetzt)
 ├── V34__status_abgebrochen_entfernt.sql   entries: abgebrochene Einträge auf die Watchlist     (umgesetzt)
 ├── V…__discovery.sql                swipes, taste_profiles, movie_comparisons, movie_ranks, tier_lists, trailer_signals, match_sessions
 ├── V…__gamification.sql             user_cosmetics, timeline_highlights, challenges, quiz_results
@@ -245,7 +246,7 @@ src/main/resources/db/migration/
 └── V…__events_und_kalender.sql      events, event_rsvps, availabilities, calendar_connections, calendar_feed_tokens
 ```
 
-`V1` bis `V32` und `V34` gibt es bereits; die übrigen folgen mit den jeweiligen Modulen und bekommen dann die nächste freie Nummer. Tabellen, Spalten, Schlüssel und Regeln beschreibt [`docs/datenbank.md`](docs/datenbank.md) mit einem ER-Diagramm.
+`V1` bis `V34` gibt es bereits; die übrigen folgen mit den jeweiligen Modulen und bekommen dann die nächste freie Nummer. Tabellen, Spalten, Schlüssel und Regeln beschreibt [`docs/datenbank.md`](docs/datenbank.md) mit einem ER-Diagramm.
 
 Regeln:
 
