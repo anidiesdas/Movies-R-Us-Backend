@@ -4,6 +4,8 @@ Fragen, die das Team nicht selbst entscheiden kann. Bis Ani antwortet, gilt die 
 
 Neue Fragen kommen unten dazu. Beantwortete Fragen wandern mit Antwort und Datum nach „Geklärt“.
 
+## Offen
+
 | # | Frage | Vorläufige Entscheidung (PO) | Betrifft |
 |---|---|---|---|
 | 9 | „Schuhe 1 löschen“ und „Lederschuhe durch Bild 3 ersetzen“ | Schuhe 1 = Laufschuhe (ausgeschaltet, Träger bekommen weiße Sneaker); Lederschuhe = bisherige Platzhalter, jetzt mit Bild in Braun und Schwarz. | Backend, Frontend |
