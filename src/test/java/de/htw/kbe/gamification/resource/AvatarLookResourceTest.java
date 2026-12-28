@@ -111,7 +111,7 @@ class AvatarLookResourceTest {
     @Test
     void create_withLockedPart_returnsBadRequest() {
         Map<String, String> parts = look();
-        parts.put("HEADWEAR", "headwear_crown");
+        parts.put(HAIR_FRONT, "hair_popcorn_bun");
 
         post(CINEMA_NIGHT, parts).statusCode(400)
                 .body(MESSAGE, equalTo("Dieses Teil ist noch nicht freigeschaltet."));

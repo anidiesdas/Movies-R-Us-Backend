@@ -37,7 +37,7 @@ Die Datenbank im Dev-Modus lässt sich in der Dev UI unter `http://localhost:808
 | `movies` | Zwischenspeicher der Filmdetails von TMDB, 7 Tage gültig | `tmdb_id` eindeutig; `payload` ist die Roh-Antwort, damit bei einem Ausfall von TMDB der letzte Stand gezeigt werden kann |
 | `genres`, `keywords` | Genres und Stichwörter von TMDB | `tmdb_id` eindeutig; Grundlage für Geschmacksprofil und Statistiken |
 | `movie_genres`, `movie_keywords` | Zuordnung Film ↔ Genre bzw. Stichwort | Paar eindeutig |
-| `entries` | Filmliste einer Person (gesehen, Watchlist, abgebrochen) | eindeutig je `user_id` + `tmdb_id`; Bewertung 0–10 Punkte in 0,5er-Schritten und nur bei `WATCHED`; höchstens 10 Tags; `version` für Optimistic Locking; `watched_on` (`date`, seit `V6` wieder ohne Uhrzeit), `created_at` ist der Zeitpunkt des Speicherns. Endpunkte unter `/api/me/entries` |
+| `entries` | Filmliste einer Person (gesehen oder Watchlist; abgebrochene Filme werden seit `V34` nicht getrackt) | eindeutig je `user_id` + `tmdb_id`; Bewertung 0–10 Punkte in 0,5er-Schritten und nur bei `WATCHED`; höchstens 10 Tags; `version` für Optimistic Locking; `watched_on` (`date`, seit `V6` wieder ohne Uhrzeit), `created_at` ist der Zeitpunkt des Speicherns. Endpunkte unter `/api/me/entries` |
 
 ### V3 – Gruppen
 
@@ -222,3 +222,26 @@ Die Datenbank im Dev-Modus lässt sich in der Dev UI unter `http://localhost:808
 |---|---|---|
 | `cosmetics` (Hand-Items) | `hand_boombox` und `hand_bubble_tea` werden gelöscht, `hand_coffee` kommt ins Starter-Set | hochgeladene Bilder in `cosmetic_images` fallen per `on delete cascade` mit weg |
 | `avatars`, `avatar_looks` | wer Boombox oder Bubble Tea trägt, verliert das Hand-Item (`parts - 'HAND_ITEM'`) | das Hand-Item ist freiwillig |
+
+### V33 – Elf neue Hintergründe
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `cosmetics` (Hintergründe) | `background_jungle_gate`, `background_city_rooftop`, `background_city_corner`, `background_classroom`, `background_park`, `background_beach`, `background_space_station`, `background_enchanted_forest`, `background_candy_land`, `background_neon_alley` und `background_underwater` im Starter-Set, `sort_order` 160 bis 260 | die ersten beiden sind Hommagen ohne geschützte Logos; Namen nennen keine Filmreihe |
+
+### V34 – Status „abgebrochen“ entfernt
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `entries` | abgebrochene Einträge (`DROPPED`) kommen auf die Watchlist, ohne Gesehen-Datum, `version` zählt hoch | `entries_status_check` erlaubt nur noch `WATCHED` und `WATCHLIST` |
+
+### V35 – Haustiere, Farbvarianten und aufgeräumte Ebenen
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `cosmetics` (gelöscht) | alle Teile der Ebenen `AURA`, `FRAME` und `STATUS`, die Hintergründe Kinosaal, Nachthimmel, Pastell-Bühne, Autokino, Retro-Kino und Sternennacht, der Mund `mouth_dimple` | hochgeladene Bilder in `cosmetic_images` fallen per `on delete cascade` mit weg |
+| `cosmetics` (ausgeschaltet) | alle Gegenstände der Ebene `HAND_ITEM` | die Verwaltung kann sie wieder einschalten |
+| `cosmetics` (neu) | 20 Farben der fünf Kopfbedeckungen, 5 weitere Farben des Studios mit Raster, 5 Haustiere, `outfit_tshirt_logo_blue_jeans`, `shoes_trainer_black` | alle `STARTER`; die bisherigen Kopfbedeckungen werden `STARTER` ohne Meilenstein und heißen nach ihrer ersten Farbe |
+| `cosmetics` (Feinjustierung) | Basecaps `placement_height` 25, Kronen −15, Fischerhüte 0; `nose_hook` `placement_size` 81, `nose_u` `placement_height` −4 | |
+| `avatars` | Aura, Rahmen, Status und Hand-Item entfernt; entfallene Hintergründe werden `background_grid_studio`, `mouth_dimple` wird `mouth_smile` | `updated_at` wird gesetzt |
+| `avatar_looks` | Aura, Rahmen, Status und Hand-Item entfernt | |
