@@ -222,3 +222,9 @@ Die Datenbank im Dev-Modus lässt sich in der Dev UI unter `http://localhost:808
 |---|---|---|
 | `cosmetics` (Hand-Items) | `hand_boombox` und `hand_bubble_tea` werden gelöscht, `hand_coffee` kommt ins Starter-Set | hochgeladene Bilder in `cosmetic_images` fallen per `on delete cascade` mit weg |
 | `avatars`, `avatar_looks` | wer Boombox oder Bubble Tea trägt, verliert das Hand-Item (`parts - 'HAND_ITEM'`) | das Hand-Item ist freiwillig |
+
+### V33 – Elf neue Hintergründe
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `cosmetics` (Hintergründe) | `background_jungle_gate`, `background_city_rooftop`, `background_city_corner`, `background_classroom`, `background_park`, `background_beach`, `background_space_station`, `background_enchanted_forest`, `background_candy_land`, `background_neon_alley` und `background_underwater` im Starter-Set, `sort_order` 160 bis 260 | die ersten beiden sind Hommagen ohne geschützte Logos; Namen nennen keine Filmreihe |
