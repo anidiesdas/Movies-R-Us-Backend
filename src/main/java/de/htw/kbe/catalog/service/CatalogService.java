@@ -6,6 +6,7 @@ import de.htw.kbe.catalog.dto.CollectionFacts;
 import de.htw.kbe.catalog.dto.CollectionResponse;
 import de.htw.kbe.catalog.dto.MovieDetailResponse;
 import de.htw.kbe.catalog.dto.MovieFacts;
+import de.htw.kbe.catalog.dto.MovieFeatures;
 import de.htw.kbe.catalog.dto.MovieListType;
 import de.htw.kbe.catalog.dto.MovieSummaryResponse;
 import de.htw.kbe.catalog.dto.PersonSummaryResponse;
@@ -236,6 +237,25 @@ public class CatalogService {
         }
         return movieRepository.findByTmdbIds(tmdbIds).stream()
                 .map(movie -> facts.toFacts(movie, readPayload(movie)))
+                .toList();
+    }
+
+    /**
+     * Merkmale gespeicherter Filme für das Geschmacksprofil, ohne TMDB aufzurufen. Filme, die noch nicht im
+     * Zwischenspeicher liegen, fehlen in der Antwort.
+     *
+     * @param tmdbIds     TMDB-IDs
+     * @param maxKeywords höchstens so viele Stichwörter je Film
+     * @param maxCast     höchstens so viele Hauptrollen je Film
+     * @return Merkmale der gespeicherten Filme
+     */
+    @Transactional
+    public List<MovieFeatures> movieFeatures(Collection<Long> tmdbIds, int maxKeywords, int maxCast) {
+        if (tmdbIds.isEmpty()) {
+            return List.of();
+        }
+        return movieRepository.findByTmdbIds(tmdbIds).stream()
+                .map(movie -> facts.toFeatures(movie, readPayload(movie), maxKeywords, maxCast))
                 .toList();
     }
 

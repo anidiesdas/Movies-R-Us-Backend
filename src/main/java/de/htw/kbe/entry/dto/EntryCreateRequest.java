@@ -14,7 +14,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
  * Film in die eigene Liste eintragen.
  *
  * @param tmdbId    TMDB-ID des Films
- * @param status    {@code WATCHED}, {@code WATCHLIST} oder {@code DROPPED}
+ * @param status    {@code WATCHED} oder {@code WATCHLIST}
  * @param rating    Punkte (0 bis 10 in halben Schritten), nur bei {@code WATCHED}
  * @param watchedOn Datum des Schauens, nur bei {@code WATCHED}; fehlt es, gilt der Tag des Speicherns
  * @param tags      eigene Schlagwörter, höchstens 10 mit je höchstens 30 Zeichen

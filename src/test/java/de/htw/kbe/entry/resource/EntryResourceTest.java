@@ -70,6 +70,13 @@ class EntryResourceTest {
     }
 
     @Test
+    void create_afterAccountDeleted_returnsUnauthorized() {
+        TestAccounts.deleteAccount(token);
+
+        createWith(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHLIST)).then().statusCode(401);
+    }
+
+    @Test
     void create_withoutToken_returnsUnauthorized() {
         given().contentType(ContentType.JSON).body(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHLIST))
                 .when().post(ENTRIES)
@@ -104,6 +111,14 @@ class EntryResourceTest {
     @Test
     void create_ratingOnWatchlist_returnsBadRequest() {
         createWith(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, WATCHLIST, RATING, 4))
+
+                .then().statusCode(400);
+    }
+
+    @Test
+    void create_droppedStatus_returnsBadRequest() {
+        // Abgebrochene Filme werden seit V34 nicht mehr getrackt
+        createWith(Map.of(TMDB_ID, TmdbWireMock.MOVIE_ID, STATUS, "DROPPED"))
 
                 .then().statusCode(400);
     }

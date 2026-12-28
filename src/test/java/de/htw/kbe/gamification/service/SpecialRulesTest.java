@@ -10,6 +10,7 @@ import de.htw.kbe.entry.dto.EntryStatus;
 import de.htw.kbe.entry.dto.ListedMovie;
 import de.htw.kbe.group.dto.GroupFacts;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -21,6 +22,7 @@ import org.junit.jupiter.api.Test;
 
 class SpecialRulesTest {
 
+    private static final Instant SAVED = Instant.EPOCH;
     private static final String PERFECT = "10";
     private static final String EVERY_MONTH = "EVERY_MONTH";
     private static final String WRONG_ORDER = "WRONG_ORDER";
@@ -51,8 +53,8 @@ class SpecialRulesTest {
     @Test
     void list_watchlistTagsAndRewatches_areCounted() {
         Person person = new Person()
-                .entry(new ListedMovie(1, EntryStatus.WATCHLIST, null, null, 0, List.of("sofa", "kino")))
-                .entry(new ListedMovie(2, EntryStatus.WATCHED, SATURDAY, null, 1, List.of("kino")));
+                .entry(new ListedMovie(1, EntryStatus.WATCHLIST, null, null, 0, List.of("sofa", "kino"), SAVED))
+                .entry(new ListedMovie(2, EntryStatus.WATCHED, SATURDAY, null, 1, List.of("kino"), SAVED));
 
         assertEquals(1, person.progress("WATCHLIST_10", 10));
         assertEquals(2, person.progress("TAGS_10", 10));
@@ -83,7 +85,8 @@ class SpecialRulesTest {
     @Test
     void runtime_countsRewatchesAndRespectsLimits() {
         Person person = new Person()
-                .entry(new ListedMovie(1, EntryStatus.WATCHED, SATURDAY, null, 1, List.of()), facts(1).runtime(180))
+                .entry(new ListedMovie(1, EntryStatus.WATCHED, SATURDAY, null, 1, List.of(), SAVED),
+                        facts(1).runtime(180))
                 .entry(watched(2, SATURDAY, null), facts(2).runtime(20))
                 .entry(watched(3, SATURDAY, null), facts(3).runtime(150));
 
@@ -165,7 +168,7 @@ class SpecialRulesTest {
         assertFalse(new Person().collection(series).movie(1, SATURDAY).movie(2, SATURDAY.plusDays(1))
                 .reached(WRONG_ORDER, 1));
         assertFalse(new Person().collection(series).movie(2, SATURDAY)
-                .entry(new ListedMovie(1, EntryStatus.WATCHED, TODAY, null, 1, List.of()))
+                .entry(new ListedMovie(1, EntryStatus.WATCHED, TODAY, null, 1, List.of(), SAVED))
                 .reached(WRONG_ORDER, 1));
     }
 
@@ -250,7 +253,7 @@ class SpecialRulesTest {
 
     private static ListedMovie watched(long tmdbId, LocalDate day, String rating) {
         return new ListedMovie(tmdbId, EntryStatus.WATCHED, day, rating == null ? null : new BigDecimal(rating), 0,
-                List.of());
+                List.of(), SAVED);
     }
 
     private static MovieFactsBuilder facts(long tmdbId) {
