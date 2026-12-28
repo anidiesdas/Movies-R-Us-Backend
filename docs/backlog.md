@@ -35,3 +35,22 @@ Extras zum Spaß, erreichbar über „Meine Filme“. Sie bringen keine XP und e
 **Technik:** Tabelle `tier_lists` (JSON: Stufe → Filme in Reihenfolge); `GET`, `POST /api/me/tier-lists` und `GET`, `PUT`, `DELETE /api/me/tier-lists/{id}`; Seite `/tier-list`.
 
 **Fertig, wenn:** Reihenfolge und Stufen nach dem Neuladen gleich bleiben, alles ohne Ziehen bedienbar ist und fremde Listen `404` ergeben.
+
+## Weitere Designs neben Hell und Dunkel
+
+Auftrag an die Rolle `ui-ux-experte`, danach Bau durch `frontend-entwickler`. Heute gibt es Hell, Dunkel und „wie das System“; im Profilmenü stehen sie als kompakte Umschaltleiste mit Sonne, Mond und Bildschirm.
+
+- **Idee:** einige weitere Designs zur Wahl, zum Beispiel ein Kino-Design (tiefes Rot, Samt), ein hoher Kontrast und ein Design in Pastell. Welche es werden, wie sie heißen und wie sie aussehen, entwirft die UI/UX-Rolle selbst, passend zur Design-Richtung „modern und lebendig“.
+- **Technik:** jedes Design ist ein eigener Satz Design-Tokens unter `:root[data-theme='…']` in `tokens.css`; der Store `settings` merkt sich die Wahl wie bisher auf dem Gerät. Posterfarben in Filmdetails und beim Swipen bleiben unabhängig davon.
+- **Bedienung:** Im Profilmenü bleiben nur Hell, Dunkel und System, damit es kompakt bleibt; alle Designs wählt man in den App-Einstellungen, mit kleiner Vorschau je Design.
+- **Fertig, wenn:** jedes Design auf allen Seiten WCAG AA erreicht (Text, Fokus, Ränder von Eingabefeldern mindestens 3:1), das gewählte Design vor dem ersten Zeichnen gesetzt ist (kein Aufblitzen) und die Content-Security-Policy unverändert gilt.
+
+## Serien
+
+Heute verfolgt die App nur Filme. Serien kommen dazu, getrennt von den Filmen.
+
+- **Einträge:** eine Serie als gesehen, angefangen oder auf der Watchlist, mit Staffeln und Folgen; TMDB liefert Serien, Staffeln und Folgen (`/tv/{id}`, `/tv/{id}/season/{n}`).
+- **Statistik getrennt:** eigene Zahlen für Filme und für Serien, dazu wie viele Serien und wie viele Folgen man gesehen hat.
+- **Watchlist als Kreisdiagramm:** Anteil von Filmen und Serien auf der Watchlist, mit Zahl und Anteil als Textalternative.
+- **Offen:** ob Serien XP, Abzeichen und Geschmacksprofil beeinflussen und wie der Netflix-Import Serienzeilen dann behandelt (heute übersprungen).
+- **Fertig, wenn:** Film- und Serienzahlen nie vermischt werden, jede Zahl mit einer Beispielliste genau stimmt und Suche und Detailseite Serien zeigen.
