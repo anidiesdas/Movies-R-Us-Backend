@@ -351,7 +351,10 @@ class AvatarResourceTest {
                         GRID_STUDIO, "background_grid_studio_mint", "background_grid_studio_lavender",
                         "background_grid_studio_rose", "background_grid_studio_peach", "background_grid_studio_grey",
                         "background_graffiti", "background_desert_suns", "background_server_room",
-                        "background_town_square_storm")));
+                        "background_town_square_storm", "background_jungle_gate", "background_city_rooftop",
+                        "background_city_corner", "background_classroom", "background_park", "background_beach",
+                        "background_space_station", "background_enchanted_forest", "background_candy_land",
+                        "background_neon_alley", "background_underwater")));
     }
 
     @Test
@@ -488,11 +491,11 @@ class AvatarResourceTest {
     @Test
     void cosmetics_newAccount_showsStarterSetUnlockedAndRewardsLocked() {
         List<Map<String, Object>> list = as(token).when().get(COSMETICS)
-                .then().statusCode(200).body("$", hasSize(139))
+                .then().statusCode(200).body("$", hasSize(150))
                 .extract().path("$");
 
         long unlocked = list.stream().filter(cosmetic -> Boolean.TRUE.equals(cosmetic.get("unlocked"))).count();
-        assertEquals(133, unlocked);
+        assertEquals(144, unlocked);
     }
 
     @Test

@@ -237,8 +237,12 @@ src/main/resources/db/migration/
 ├── V29__high_tops_entfernt.sql      High-Tops gelöscht, Träger bekommen weiße Sneaker        (umgesetzt)
 ├── V30__xp_fuer_meilensteine.sql   xp_events: Punkte für erreichte Meilensteine              (umgesetzt)
 ├── V31__abzeichen_kategorien.sql   badge_categories; milestones gehören zu einer Kategorie   (umgesetzt)
+├── V32__kaffee_statt_boombox_und_bubble_tea.sql  Boombox und Bubble Tea gelöscht, Kaffeebecher neu  (umgesetzt)
+├── V33__elf_neue_hintergruende.sql             elf Hintergründe des Teams     (umgesetzt)
+├── V34__status_abgebrochen_entfernt.sql   entries: abgebrochene Einträge auf die Watchlist     (umgesetzt)
 ├── V35__haustiere_farbvarianten_und_aufgeraeumte_ebenen.sql Haustiere, Kopfbedeckungen in
 │                                    Farben, Studio-Hintergründe, Ebenen aufgeräumt          (umgesetzt)
+├── V36__vorname_nachname_geburtsdatum.sql  users: Vor- und Nachname, Geburtsdatum   (umgesetzt)
 ├── V37__mehrere_avatare.sql         avatars: mehrere je Person, einer aktiv; avatar_looks entfällt (umgesetzt)
 ├── V…__discovery.sql                swipes, taste_profiles, movie_comparisons, movie_ranks, tier_lists, trailer_signals, match_sessions
 ├── V…__gamification.sql             user_cosmetics, timeline_highlights, challenges, quiz_results
@@ -246,7 +250,7 @@ src/main/resources/db/migration/
 └── V…__events_und_kalender.sql      events, event_rsvps, availabilities, calendar_connections, calendar_feed_tokens
 ```
 
-`V1` bis `V31`, `V35` und `V37` gibt es bereits (`V32` bis `V34` und `V36` gehören zu anderen offenen Branches, die Nummern rücken beim Zusammenführen auf die nächsten freien); die übrigen folgen mit den jeweiligen Modulen und bekommen dann die nächste freie Nummer. Tabellen, Spalten, Schlüssel und Regeln beschreibt [`docs/datenbank.md`](docs/datenbank.md) mit einem ER-Diagramm.
+`V1` bis `V37` gibt es bereits; die übrigen folgen mit den jeweiligen Modulen und bekommen dann die nächste freie Nummer. Tabellen, Spalten, Schlüssel und Regeln beschreibt [`docs/datenbank.md`](docs/datenbank.md) mit einem ER-Diagramm.
 
 Regeln:
 
@@ -283,11 +287,11 @@ Endpunkte je Modul. Umgesetzt sind bisher `auth`, `user`, `catalog` und `group` 
 
 | Modul | Methode | Pfad | Zweck |
 |---|---|---|---|
-| auth | `POST` | `/api/auth/register` | Konto anlegen |
+| auth | `POST` | `/api/auth/register` | Konto anlegen: E-Mail, Passwort, Nutzername, Vor- und Nachname, Geburtsdatum (mindestens 16 Jahre) |
 | auth | `POST` | `/api/auth/login` | Anmelden, JWT und Refresh-Token erhalten |
 | auth | `POST` | `/api/auth/refresh` | Neues JWT mit dem Refresh-Token |
 | auth | `POST` | `/api/auth/logout?all=` | Refresh-Token ungültig machen; mit `all=true` auf allen Geräten |
-| user | `GET`, `PUT` | `/api/me` | Profil: Nutzername, Land und eigene Streamingdienste |
+| user | `GET`, `PUT` | `/api/me` | Profil: Nutzername, Land, eigene Streamingdienste, Vor- und Nachname, Geburtsdatum; `PUT` ersetzt alle Felder |
 | user | `GET` | `/api/users/username-available?username=` | Prüfen, ob ein Nutzername frei ist (öffentlich, für die Registrierung) |
 | user | `GET` | `/api/users/search?q=` | Andere Personen nach Nutzernamen suchen (mit oder ohne `@`); bis zu 20 Treffer, Namen mit diesem Anfang zuerst; nur angemeldet, ohne E-Mail |
 | user | `PUT` | `/api/me/password` | Passwort ändern |
@@ -301,7 +305,7 @@ Endpunkte je Modul. Umgesetzt sind bisher `auth`, `user`, `catalog` und `group` 
 | catalog | `GET` | `/api/collections/{id}` | Filmreihe mit allen Teilen |
 | catalog | `GET` | `/api/providers?country=` | Alle Streamingdienste eines Landes, z. B. für die Auswahl im Profil |
 | entry | `GET` | `/api/me/entries?status=&tmdbId=&page=&size=` | Eigene Einträge, neueste zuerst; mit `tmdbId` höchstens einer (zeigt in den Filmdetails, ob der Film schon in der Liste ist) |
-| entry | `POST` | `/api/me/entries` | Film eintragen (gesehen mit Datum, Watchlist, abgebrochen); schon vorhanden `409` |
+| entry | `POST` | `/api/me/entries` | Film eintragen (gesehen mit Datum oder Watchlist); schon vorhanden `409` |
 | entry | `GET`, `PUT`, `DELETE` | `/api/me/entries/{id}` | Eintrag lesen, ändern (mit `version`, sonst `409`) oder löschen; fremde Einträge `404` |
 | entry | `POST` | `/api/me/entries/{id}/rewatch` | Film nochmal gesehen: `rewatchCount` + 1 und 3 XP, `watchedOn` wird das letzte Schauen (mit `version`); nur bei `WATCHED` |
 | entry | `POST` | `/api/me/import?source=letterboxd\|imdb\|netflix` | CSV-Datei importieren |
@@ -389,7 +393,8 @@ Fehler werden über `ExceptionMapper` einheitlich als JSON zurückgegeben (Statu
 - **Schutz vor Raten:** Nach 5 Fehlversuchen ist das Konto 15 Minuten gesperrt. Fehlermeldungen verraten nicht, ob es eine E-Mail-Adresse gibt.
 - **Kalender-Tokens** werden mit AES-GCM verschlüsselt gespeichert (`CALENDAR_TOKEN_ENCRYPTION_KEY`).
 - **Transport:** außerhalb der Entwicklung nur über HTTPS (nginx).
-- **Konto löschen** entfernt alle personenbezogenen Daten: Einträge, Swipes, Profil, Avatar, Mitgliedschaften und Kalender-Verbindungen.
+- **Stammdaten:** Vor- und Nachname und Geburtsdatum sind bei der Registrierung Pflicht. Das Geburtsdatum darf nicht in der Zukunft und nicht vor 1900 liegen, und man muss mindestens 16 Jahre alt sein (`moviesrus.auth.min-age`). Andere Personen sehen diese Daten nie; Suche und Mitgliederlisten liefern nur den Nutzernamen.
+- **Konto löschen** entfernt alle personenbezogenen Daten: Stammdaten, Einträge, Swipes, Profil, Avatar, Mitgliedschaften und Kalender-Verbindungen.
 
 ### Onboarding-Swipe und Geschmacksprofil
 

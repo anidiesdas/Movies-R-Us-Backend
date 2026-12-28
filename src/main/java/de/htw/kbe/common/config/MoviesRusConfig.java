@@ -150,6 +150,14 @@ public interface MoviesRusConfig {
          */
         @WithDefault("30")
         int refreshReuseGraceSeconds();
+
+        /**
+         * Mindestalter bei der Registrierung, wie bei der Einwilligung nach Art. 8 DSGVO in Deutschland.
+         *
+         * @return Jahre
+         */
+        @WithDefault("16")
+        int minAge();
     }
 
     /**
