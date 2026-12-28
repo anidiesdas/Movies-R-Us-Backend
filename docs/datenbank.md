@@ -245,3 +245,9 @@ Die Datenbank im Dev-Modus lässt sich in der Dev UI unter `http://localhost:808
 | `cosmetics` (Feinjustierung) | Basecaps `placement_height` 25, Kronen −15, Fischerhüte 0; `nose_hook` `placement_size` 81, `nose_u` `placement_height` −4 | |
 | `avatars` | Aura, Rahmen, Status und Hand-Item entfernt; entfallene Hintergründe werden `background_grid_studio`, `mouth_dimple` wird `mouth_smile` | `updated_at` wird gesetzt |
 | `avatar_looks` | Aura, Rahmen, Status und Hand-Item entfernt | |
+
+### V36 – Vorname, Nachname und Geburtsdatum
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `users` | neue Spalten `first_name`, `last_name` (je bis 50 Zeichen) und `birth_date` | bei neuen Konten Pflicht, bestehende Konten dürfen `null` haben, bis sie sie im Profil eintragen; `check`: Namen nach dem Trimmen 1 bis 50 Zeichen, Geburtsdatum ab 1900-01-01 |

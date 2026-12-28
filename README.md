@@ -242,13 +242,14 @@ src/main/resources/db/migration/
 ├── V34__status_abgebrochen_entfernt.sql   entries: abgebrochene Einträge auf die Watchlist     (umgesetzt)
 ├── V35__haustiere_farbvarianten_und_aufgeraeumte_ebenen.sql Haustiere, Kopfbedeckungen in
 │                                    Farben, Studio-Hintergründe, Ebenen aufgeräumt          (umgesetzt)
+├── V36__vorname_nachname_geburtsdatum.sql  users: Vor- und Nachname, Geburtsdatum   (umgesetzt)
 ├── V…__discovery.sql                swipes, taste_profiles, movie_comparisons, movie_ranks, tier_lists, trailer_signals, match_sessions
 ├── V…__gamification.sql             user_cosmetics, timeline_highlights, challenges, quiz_results
 ├── V…__statistiken.sql              recaps
 └── V…__events_und_kalender.sql      events, event_rsvps, availabilities, calendar_connections, calendar_feed_tokens
 ```
 
-`V1` bis `V35` gibt es bereits; die übrigen folgen mit den jeweiligen Modulen und bekommen dann die nächste freie Nummer. Tabellen, Spalten, Schlüssel und Regeln beschreibt [`docs/datenbank.md`](docs/datenbank.md) mit einem ER-Diagramm.
+`V1` bis `V36` gibt es bereits; die übrigen folgen mit den jeweiligen Modulen und bekommen dann die nächste freie Nummer. Tabellen, Spalten, Schlüssel und Regeln beschreibt [`docs/datenbank.md`](docs/datenbank.md) mit einem ER-Diagramm.
 
 Regeln:
 
