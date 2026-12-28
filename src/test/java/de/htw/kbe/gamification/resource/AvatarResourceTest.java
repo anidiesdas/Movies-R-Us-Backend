@@ -325,7 +325,9 @@ class AvatarResourceTest {
         given().auth().oauth2(token).when().get(COSMETICS)
                 .then().statusCode(200)
                 .body("findAll { it.category == 'HAND_ITEM' && it.unlockType == 'STARTER' }.key", equalTo(List.of(
-                        "hand_phone", "hand_boombox", "hand_bubble_tea", "hand_skateboard", "hand_spray_can")));
+                        "hand_phone", "hand_coffee", "hand_skateboard", "hand_spray_can")))
+                .body("find { it.key == 'hand_boombox' }", nullValue())
+                .body("find { it.key == 'hand_bubble_tea' }", nullValue());
     }
 
     @Test
@@ -456,11 +458,11 @@ class AvatarResourceTest {
     @Test
     void cosmetics_newAccount_showsStarterSetUnlockedAndRewardsLocked() {
         List<Map<String, Object>> list = as(token).when().get(COSMETICS)
-                .then().statusCode(200).body("$", hasSize(129))
+                .then().statusCode(200).body("$", hasSize(128))
                 .extract().path("$");
 
         long unlocked = list.stream().filter(cosmetic -> Boolean.TRUE.equals(cosmetic.get("unlocked"))).count();
-        assertEquals(106, unlocked);
+        assertEquals(105, unlocked);
     }
 
     @Test
