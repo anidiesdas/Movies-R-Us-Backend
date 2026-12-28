@@ -3,9 +3,11 @@ package de.htw.kbe.user.resource;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.hasItem;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import de.htw.kbe.support.TestAccounts;
+import de.htw.kbe.support.TestAvatars;
 import de.htw.kbe.support.TmdbWireMock;
 import io.quarkus.test.common.TestResourceScope;
 import io.quarkus.test.common.WithTestResource;
@@ -39,6 +41,11 @@ class UserResourceTest {
     private static final String EMAIL = "email";
     private static final String REFRESH_TOKEN = "refreshToken";
     private static final String USER_ID = "user.id";
+    private static final String FIELD = "fields.field";
+    private static final String TOO_LONG_PASSWORD = "p".repeat(129);
+    private static final String NAME = "name";
+    private static final String FIRST_NAME = "firstName";
+    private static final String BIRTH_DATE = "birthDate";
 
     @Inject
     EntityManager entityManager;
@@ -74,7 +81,7 @@ class UserResourceTest {
     @Test
     void update_withServices_storesSortedUniqueServices() {
         given().header(AUTHORIZATION, BEARER + token).contentType(ContentType.JSON)
-                .body(Map.of(USERNAME, "Neuer.Name_1", COUNTRY, "AT", SERVICES, List.of(337, 8, 8)))
+                .body(TestAccounts.profile("Neuer.Name_1", "AT", List.of(337, 8, 8)))
 
                 .when().put(ME)
 
@@ -85,11 +92,40 @@ class UserResourceTest {
     }
 
     @Test
+    void update_changesNamesAndBirthDate() {
+        String own = given().header(AUTHORIZATION, BEARER + token).when().get(ME).then().extract().path(USERNAME);
+        Map<String, Object> body = TestAccounts.profile(own, GERMANY, List.of());
+        body.put(FIRST_NAME, " Nora ");
+        body.put("lastName", "Films");
+        body.put(BIRTH_DATE, "1999-01-31");
+
+        given().header(AUTHORIZATION, BEARER + token).contentType(ContentType.JSON).body(body)
+                .when().put(ME)
+                .then().statusCode(200)
+                .body(FIRST_NAME, equalTo("Nora"))
+                .body("lastName", equalTo("Films"))
+                .body(BIRTH_DATE, equalTo("1999-01-31"));
+        given().header(AUTHORIZATION, BEARER + token).when().get(ME)
+                .then().statusCode(200).body(FIRST_NAME, equalTo("Nora"));
+    }
+
+    @Test
+    void update_withoutBirthDate_returnsFieldError() {
+        String own = given().header(AUTHORIZATION, BEARER + token).when().get(ME).then().extract().path(USERNAME);
+        Map<String, Object> body = TestAccounts.profile(own, GERMANY, List.of());
+        body.remove(BIRTH_DATE);
+
+        given().header(AUTHORIZATION, BEARER + token).contentType(ContentType.JSON).body(body)
+                .when().put(ME)
+                .then().statusCode(400).body("fields.field", hasItem(BIRTH_DATE));
+    }
+
+    @Test
     void update_withUsernameOfSomeoneElse_returnsConflict() {
         String taken = TestAccounts.register().path("user.username");
 
         given().header(AUTHORIZATION, BEARER + token).contentType(ContentType.JSON)
-                .body(Map.of(USERNAME, taken, COUNTRY, GERMANY, SERVICES, List.of()))
+                .body(TestAccounts.profile(taken, GERMANY, List.of()))
                 .when().put(ME)
                 .then().statusCode(409);
     }
@@ -99,7 +135,7 @@ class UserResourceTest {
         String own = given().header(AUTHORIZATION, BEARER + token).when().get(ME).then().extract().path(USERNAME);
 
         given().header(AUTHORIZATION, BEARER + token).contentType(ContentType.JSON)
-                .body(Map.of(USERNAME, own, COUNTRY, GERMANY, SERVICES, List.of()))
+                .body(TestAccounts.profile(own, GERMANY, List.of()))
                 .when().put(ME)
                 .then().statusCode(200).body(USERNAME, equalTo(own));
     }
@@ -107,7 +143,7 @@ class UserResourceTest {
     @Test
     void update_withTooShortName_returnsBadRequest() {
         given().header(AUTHORIZATION, BEARER + token).contentType(ContentType.JSON)
-                .body(Map.of(USERNAME, "A", COUNTRY, GERMANY, SERVICES, List.of()))
+                .body(TestAccounts.profile("A", GERMANY, List.of()))
                 .when().put(ME)
                 .then().statusCode(400);
     }
@@ -136,16 +172,59 @@ class UserResourceTest {
     }
 
     @Test
+    void changePassword_withTooLongCurrentPassword_returnsBadRequest() {
+        given().header(AUTHORIZATION, BEARER + token).contentType(ContentType.JSON)
+                .body(Map.of(CURRENT, TOO_LONG_PASSWORD, NEW, NEW_PASSWORD))
+                .when().put(PASSWORD_PATH)
+                .then().statusCode(400)
+                .body(FIELD, hasItem(CURRENT));
+    }
+
+    @Test
+    void delete_withTooLongPassword_returnsBadRequestAndKeepsAccount() {
+        given().header(AUTHORIZATION, BEARER + token).contentType(ContentType.JSON)
+                .body(Map.of(PASSWORD, TOO_LONG_PASSWORD))
+                .when().delete(ME)
+                .then().statusCode(400)
+                .body(FIELD, hasItem(PASSWORD));
+
+        given().header(AUTHORIZATION, BEARER + token).when().get(ME).then().statusCode(200);
+    }
+
+    @Test
+    void writeProfile_afterAccountDeleted_returnsUnauthorized() {
+        TestAccounts.deleteAccount(token);
+
+        given().header(AUTHORIZATION, BEARER + token).contentType(ContentType.JSON)
+                .body(Map.of(USERNAME, TestAccounts.uniqueUsername(), COUNTRY, GERMANY, SERVICES, List.of()))
+                .when().put(ME)
+                .then().statusCode(401);
+        given().header(AUTHORIZATION, BEARER + token).contentType(ContentType.JSON)
+                .body(Map.of(NAME, "Filmclub"))
+                .when().post("/api/groups")
+                .then().statusCode(401);
+    }
+
+    @Test
+    void publicCatalog_afterAccountDeleted_stillAnswersWithOldToken() {
+        TestAccounts.deleteAccount(token);
+
+        given().header(AUTHORIZATION, BEARER + token)
+                .when().get("/api/movies/{id}", TmdbWireMock.MOVIE_ID)
+                .then().statusCode(200);
+    }
+
+    @Test
     void delete_withPassword_removesAllPersonalData() {
         long userId = ((Number) account.path(USER_ID)).longValue();
         given().header(AUTHORIZATION, BEARER + token).contentType(ContentType.JSON)
-                .body(Map.of("name", "Filmclub"))
+                .body(Map.of(NAME, "Filmclub"))
                 .when().post("/api/groups").then().statusCode(201);
-        given().header(AUTHORIZATION, BEARER + token).contentType(ContentType.JSON)
-                .body(Map.of("name", "Kinoabend", "parts", Map.of("OUTFIT", "outfit_dress_red"),
-                        "hairColor", "CHESTNUT"))
-                .when().post("/api/me/avatar/looks").then().statusCode(201);
-        assertEquals(1L, count("select count(*) from avatar_looks where user_id = :id", userId));
+        for (int i = 0; i < 2; i++) {
+            given().header(AUTHORIZATION, BEARER + token).contentType(ContentType.JSON).body(TestAvatars.starter())
+                    .when().post("/api/me/avatars").then().statusCode(201);
+        }
+        assertEquals(2L, count("select count(*) from avatars where user_id = :id", userId));
 
         given().header(AUTHORIZATION, BEARER + token).contentType(ContentType.JSON)
                 .body(Map.of(PASSWORD, TestAccounts.PASSWORD))
@@ -155,11 +234,11 @@ class UserResourceTest {
         assertEquals(0L, count("select count(*) from users where id = :id", userId));
         assertEquals(0L, count("select count(*) from refresh_tokens where user_id = :id", userId));
         assertEquals(0L, count("select count(*) from group_members where user_id = :id", userId));
-        assertEquals(0L, count("select count(*) from avatar_looks where user_id = :id", userId));
+        assertEquals(0L, count("select count(*) from avatars where user_id = :id", userId));
         given().contentType(ContentType.JSON).body(Map.of(REFRESH_TOKEN, account.path(REFRESH_TOKEN)))
                 .when().post("/api/auth/refresh")
                 .then().statusCode(401);
-        given().header(AUTHORIZATION, BEARER + token).when().get(ME).then().statusCode(404);
+        given().header(AUTHORIZATION, BEARER + token).when().get(ME).then().statusCode(401);
     }
 
     @Test

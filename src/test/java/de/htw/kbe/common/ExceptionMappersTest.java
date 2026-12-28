@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.fasterxml.jackson.databind.JsonMappingException;
+import com.fasterxml.jackson.databind.exc.MismatchedInputException;
 import jakarta.persistence.OptimisticLockException;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
@@ -13,6 +15,7 @@ import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriInfo;
 import java.sql.SQLException;
+import java.util.List;
 import java.util.Set;
 import org.hibernate.exception.DataException;
 import org.hibernate.exception.LockAcquisitionException;
@@ -92,6 +95,46 @@ class ExceptionMappersTest {
             assertEquals(404, response.getStatus());
             assertEquals("NOT_FOUND", body.error());
             assertEquals(NOT_FOUND, body.message());
+        }
+    }
+
+    @Test
+    void mapWebApplication_parameterNotConvertible_returns400() {
+        NotFoundException exception = new NotFoundException(new NumberFormatException("abc"));
+
+        try (Response response = mappers.mapWebApplication(exception, uriInfo)) {
+
+            ErrorResponse body = (ErrorResponse) response.getEntity();
+            assertEquals(400, response.getStatus());
+            assertEquals("BAD_REQUEST", body.error());
+        }
+    }
+
+    @Test
+    void mapMismatchedInput_wrongFieldType_namesLastField() {
+        MismatchedInputException exception = MismatchedInputException.from(null, Integer.class, "kein int");
+        exception.prependPath(new JsonMappingException.Reference(null, "height"));
+        exception.prependPath(new JsonMappingException.Reference(null, "placement"));
+
+        try (Response response = mappers.mapMismatchedInput(exception, uriInfo)) {
+
+            ErrorResponse body = (ErrorResponse) response.getEntity();
+            assertEquals(400, response.getStatus());
+            assertEquals("Die Eingabe ist ungültig.", body.message());
+            assertEquals("height", body.fields().get(0).field());
+        }
+    }
+
+    @Test
+    void mapMismatchedInput_wholeBodyWrong_hasNoField() {
+        MismatchedInputException exception = MismatchedInputException.from(null, Object.class, "Array");
+
+        try (Response response = mappers.mapMismatchedInput(exception, uriInfo)) {
+
+            ErrorResponse body = (ErrorResponse) response.getEntity();
+            assertEquals(400, response.getStatus());
+            assertEquals(List.of(), body.fields());
+            assertEquals(PATH, body.path());
         }
     }
 

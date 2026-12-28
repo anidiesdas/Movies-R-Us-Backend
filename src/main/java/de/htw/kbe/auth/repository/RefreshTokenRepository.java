@@ -23,6 +23,28 @@ public class RefreshTokenRepository implements PanacheRepository<RefreshToken> {
     }
 
     /**
+     * Widerruft ein Token nur, wenn es noch nicht widerrufen ist. Die Datenbank sperrt dabei die Zeile; von
+     * mehreren gleichzeitigen Aufrufen für dasselbe Token ändert deshalb genau einer die Zeile.
+     *
+     * @param token gespeichertes Token
+     * @param now   Zeitpunkt des Widerrufs
+     * @return {@code 1}, wenn dieser Aufruf das Token widerrufen hat, sonst {@code 0}
+     */
+    public int revokeIfActive(RefreshToken token, Instant now) {
+        return update("revokedAt = ?1 where id = ?2 and revokedAt is null", now, token.getId());
+    }
+
+    /**
+     * Merkt sich, welches Token ein erneuertes Token ersetzt hat.
+     *
+     * @param id           ID des alten Tokens
+     * @param replacedById ID des neuen Tokens
+     */
+    public void markReplaced(long id, long replacedById) {
+        update("replacedById = ?1 where id = ?2", replacedById, id);
+    }
+
+    /**
      * Widerruft alle noch gültigen Tokens einer Person.
      *
      * @param userId Nutzer-ID

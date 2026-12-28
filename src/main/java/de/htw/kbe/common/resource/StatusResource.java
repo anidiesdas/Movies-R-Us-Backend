@@ -1,6 +1,7 @@
 package de.htw.kbe.common.resource;
 
 import de.htw.kbe.common.dto.StatusResponse;
+import jakarta.annotation.security.PermitAll;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
@@ -17,6 +18,7 @@ import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 @Path("/api/status")
 @Produces(MediaType.APPLICATION_JSON)
 @Tag(name = "System")
+@PermitAll
 public class StatusResource {
 
     private static final String NAME = "Movies \"R\" Us";
