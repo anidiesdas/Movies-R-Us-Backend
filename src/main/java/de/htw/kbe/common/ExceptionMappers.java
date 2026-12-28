@@ -1,17 +1,21 @@
 package de.htw.kbe.common;
 
+import com.fasterxml.jackson.databind.JsonMappingException;
+import com.fasterxml.jackson.databind.exc.MismatchedInputException;
 import io.quarkus.security.AuthenticationFailedException;
 import io.quarkus.security.ForbiddenException;
 import io.quarkus.security.UnauthorizedException;
 import jakarta.persistence.OptimisticLockException;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
+import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriInfo;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import org.hibernate.PessimisticLockException;
 import org.hibernate.StaleStateException;
 import org.hibernate.exception.DataException;
@@ -28,6 +32,9 @@ public class ExceptionMappers {
 
     /** So viele Ursachen einer Ausnahme werden höchstens durchsucht. */
     private static final int MAX_CAUSES = 10;
+
+    private static final String INVALID_INPUT = "Die Eingabe ist ungültig.";
+    private static final String WRONG_FORMAT = "Dieser Wert hat nicht das erwartete Format.";
 
     /**
      * Fachliche Fehler aus den Services.
@@ -84,19 +91,47 @@ public class ExceptionMappers {
                 .sorted(Comparator.comparing(ErrorResponse.FieldError::field))
                 .toList();
         ErrorResponse body = new ErrorResponse(Response.Status.BAD_REQUEST.getStatusCode(),
-                Response.Status.BAD_REQUEST.name(), "Die Eingabe ist ungültig.", uriInfo.getPath(), fields);
+                Response.Status.BAD_REQUEST.name(), INVALID_INPUT, uriInfo.getPath(), fields);
         return build(Response.Status.BAD_REQUEST.getStatusCode(), body);
     }
 
     /**
-     * Standardfehler von JAX-RS, z. B. {@code 404} für unbekannte Pfade oder {@code 401}.
+     * JSON, das nicht zum erwarteten Typ passt: Array statt Objekt, Text statt Zahl, unbekannter
+     * Aufzählungswert, Datum im falschen Format. Ersetzt den eingebauten Mapper von Quarkus, der weder das
+     * Fehlerformat noch eine Meldung liefert.
+     *
+     * @param exception der Fehler von Jackson
+     * @param uriInfo   Informationen zur Anfrage
+     * @return Antwort {@code 400}, mit dem betroffenen Feld, wenn es eines gibt
+     */
+    @ServerExceptionMapper
+    public Response mapMismatchedInput(MismatchedInputException exception, UriInfo uriInfo) {
+        List<ErrorResponse.FieldError> fields = exception.getPath().stream()
+                .map(JsonMappingException.Reference::getFieldName)
+                .filter(Objects::nonNull)
+                .reduce((first, second) -> second)
+                .map(field -> List.of(new ErrorResponse.FieldError(field, WRONG_FORMAT)))
+                .orElse(List.of());
+        int code = Response.Status.BAD_REQUEST.getStatusCode();
+        return build(code, new ErrorResponse(code, Response.Status.BAD_REQUEST.name(), INVALID_INPUT,
+                uriInfo.getPath(), fields));
+    }
+
+    /**
+     * Standardfehler von JAX-RS, z. B. {@code 404} für unbekannte Pfade oder {@code 401}. Lässt sich ein Pfad-
+     * oder Query-Parameter nicht umwandeln, meldet JAX-RS {@code 404} mit der Ursache; das ist eine ungültige
+     * Anfrage ({@code 400}), kein fehlender Endpunkt.
      *
      * @param exception der Fehler
      * @param uriInfo   Informationen zur Anfrage
-     * @return Antwort mit dem ursprünglichen Status
+     * @return Antwort mit dem ursprünglichen Status oder {@code 400}
      */
     @ServerExceptionMapper
     public Response mapWebApplication(WebApplicationException exception, UriInfo uriInfo) {
+        if (exception instanceof NotFoundException && exception.getCause() != null) {
+            // JAX-RS meldet nicht umwandelbare Pfad- und Query-Parameter (page=abc, status=FOO) als 404
+            return mapStatus(Response.Status.BAD_REQUEST, uriInfo);
+        }
         int code = exception.getResponse().getStatus();
         Response.Status status = Response.Status.fromStatusCode(code);
         String error = status != null ? status.name() : String.valueOf(code);

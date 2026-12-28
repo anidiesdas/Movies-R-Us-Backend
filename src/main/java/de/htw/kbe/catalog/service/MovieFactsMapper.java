@@ -1,6 +1,7 @@
 package de.htw.kbe.catalog.service;
 
 import de.htw.kbe.catalog.dto.MovieFacts;
+import de.htw.kbe.catalog.dto.MovieFeatures;
 import de.htw.kbe.catalog.dto.TmdbMovieDetails;
 import de.htw.kbe.catalog.entity.Genre;
 import de.htw.kbe.catalog.entity.Movie;
@@ -65,6 +66,38 @@ public class MovieFactsMapper {
                 cast,
                 details.voteAverage(),
                 details.voteCount());
+    }
+
+    /**
+     * Merkmale eines Films für das Geschmacksprofil: Genres, Jahr, Stichwörter, Regie und Hauptrollen.
+     *
+     * @param movie       gespeicherter Film
+     * @param details     seine Antwort von TMDB
+     * @param maxKeywords höchstens so viele Stichwörter, die ersten zuerst
+     * @param maxCast     höchstens so viele Hauptrollen, die wichtigste zuerst
+     * @return Merkmale mit TMDB-ID und Namen
+     */
+    MovieFeatures toFeatures(Movie movie, TmdbMovieDetails details, int maxKeywords, int maxCast) {
+        List<MovieFeatures.Feature> genres = orEmpty(details.genres()).stream()
+                .map(genre -> new MovieFeatures.Feature(genre.id(), genre.name()))
+                .toList();
+        List<MovieFeatures.Feature> keywords = details.keywords() == null ? List.of()
+                : orEmpty(details.keywords().keywords()).stream()
+                        .limit(maxKeywords)
+                        .map(keyword -> new MovieFeatures.Feature(keyword.id(), keyword.name()))
+                        .toList();
+        TmdbMovieDetails.Credits credits = details.credits();
+        List<MovieFeatures.Feature> directors = credits == null ? List.of() : orEmpty(credits.crew()).stream()
+                .filter(member -> DIRECTOR.equals(member.job()))
+                .map(member -> new MovieFeatures.Feature(member.id(), member.name()))
+                .distinct()
+                .toList();
+        List<MovieFeatures.Feature> cast = credits == null ? List.of() : orEmpty(credits.cast()).stream()
+                .limit(maxCast)
+                .map(member -> new MovieFeatures.Feature(member.id(), member.name()))
+                .toList();
+        Integer year = movie.getReleaseDate() == null ? null : movie.getReleaseDate().getYear();
+        return new MovieFeatures(movie.getTmdbId(), year, genres, keywords, directors, cast);
     }
 
     private Set<LocalDate> cinemaDates(LocalDate releaseDate, TmdbMovieDetails.ReleaseDates releases) {
