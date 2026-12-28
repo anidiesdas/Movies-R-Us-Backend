@@ -320,12 +320,12 @@ public interface MoviesRusConfig {
     interface Avatar {
 
         /**
-         * Höchstzahl gespeicherter Outfits je Person.
+         * Höchstzahl gespeicherter Avatare je Person.
          *
          * @return Anzahl
          */
         @WithDefault("20")
-        int maxLooks();
+        int maxAvatars();
     }
 
     /** Zugangsdaten für Google Calendar und Microsoft Graph. */

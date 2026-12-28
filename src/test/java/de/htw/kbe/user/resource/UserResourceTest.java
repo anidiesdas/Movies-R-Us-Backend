@@ -6,6 +6,7 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import de.htw.kbe.support.TestAccounts;
+import de.htw.kbe.support.TestAvatars;
 import de.htw.kbe.support.TmdbWireMock;
 import io.quarkus.test.common.TestResourceScope;
 import io.quarkus.test.common.WithTestResource;
@@ -141,11 +142,11 @@ class UserResourceTest {
         given().header(AUTHORIZATION, BEARER + token).contentType(ContentType.JSON)
                 .body(Map.of("name", "Filmclub"))
                 .when().post("/api/groups").then().statusCode(201);
-        given().header(AUTHORIZATION, BEARER + token).contentType(ContentType.JSON)
-                .body(Map.of("name", "Kinoabend", "parts", Map.of("OUTFIT", "outfit_dress_red"),
-                        "hairColor", "CHESTNUT"))
-                .when().post("/api/me/avatar/looks").then().statusCode(201);
-        assertEquals(1L, count("select count(*) from avatar_looks where user_id = :id", userId));
+        for (int i = 0; i < 2; i++) {
+            given().header(AUTHORIZATION, BEARER + token).contentType(ContentType.JSON).body(TestAvatars.starter())
+                    .when().post("/api/me/avatars").then().statusCode(201);
+        }
+        assertEquals(2L, count("select count(*) from avatars where user_id = :id", userId));
 
         given().header(AUTHORIZATION, BEARER + token).contentType(ContentType.JSON)
                 .body(Map.of(PASSWORD, TestAccounts.PASSWORD))
@@ -155,7 +156,7 @@ class UserResourceTest {
         assertEquals(0L, count("select count(*) from users where id = :id", userId));
         assertEquals(0L, count("select count(*) from refresh_tokens where user_id = :id", userId));
         assertEquals(0L, count("select count(*) from group_members where user_id = :id", userId));
-        assertEquals(0L, count("select count(*) from avatar_looks where user_id = :id", userId));
+        assertEquals(0L, count("select count(*) from avatars where user_id = :id", userId));
         given().contentType(ContentType.JSON).body(Map.of(REFRESH_TOKEN, account.path(REFRESH_TOKEN)))
                 .when().post("/api/auth/refresh")
                 .then().statusCode(401);

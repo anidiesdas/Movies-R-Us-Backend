@@ -54,7 +54,7 @@ Die Datenbank im Dev-Modus lässt sich in der Dev UI unter `http://localhost:808
 |---|---|---|
 | `xp_events` | Jede Gutschrift von Erfahrungspunkten mit Quelle (`ENTRY_WATCHED`, `ENTRY_RATED`, `ENTRY_REWATCHED`) und Referenz (ID des Eintrags, beim erneuten Sehen `ID:Nummer`) | eindeutig je `user_id` + `source` + `source_ref`, so zählt jede Quelle nur einmal; `points` ≥ 0; wird ein Eintrag gelöscht, verschwinden seine Gutschriften. Summe und Level unter `/api/me/progress`. `AVATAR_CREATED` (Referenz `avatar`) gibt es einmal für den ersten Avatar |
 | `cosmetics` | Teile für den Avatar mit Kategorie, Seltenheit und Art der Freischaltung (`STARTER`, `LEVEL`, `BADGE`, `CHALLENGE`) | Seed in `V7`: Starter-Set mit 22 Teilen und erste Level-Belohnungen; `key` eindeutig; wird nur gelesen |
-| `avatars` | Auswahl der Teile je Kategorie als JSON (`parts`), Hautfarbe (`skin_tone`), Haarfarbe (`hair_color`) und Augenfarbe (`eye_color`) | eindeutig je `user_id`; nur freigeschaltete Teile; wird mit dem Konto gelöscht |
+| `avatars` | Auswahl der Teile je Kategorie als JSON (`parts`), Hautfarbe (`skin_tone`), Haarfarbe (`hair_color`) und Augenfarbe (`eye_color`) | seit `V37` mehrere je `user_id`, höchstens einer `active` (Profilbild); nur freigeschaltete Teile; wird mit dem Konto gelöscht |
 
 ### V9 – Abzeichen
 
@@ -226,3 +226,10 @@ Die Datenbank im Dev-Modus lässt sich in der Dev UI unter `http://localhost:808
 | `cosmetics` (Feinjustierung) | Basecaps `placement_height` 25, Kronen −15, Fischerhüte 0; `nose_hook` `placement_size` 81, `nose_u` `placement_height` −4 | |
 | `avatars` | Aura, Rahmen, Status und Hand-Item entfernt; entfallene Hintergründe werden `background_grid_studio`, `mouth_dimple` wird `mouth_smile` | `updated_at` wird gesetzt |
 | `avatar_looks` | Aura, Rahmen, Status und Hand-Item entfernt | |
+
+### V37 – Mehrere Avatare
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `avatars` | `avatars_user_unique` entfällt, neue Spalte `active` (bestehende Avatare `true`, neue standardmäßig `false`); Index `avatars_user_idx` auf `user_id` | höchstens ein aktiver je Person (eindeutiger Teilindex `avatars_one_active_per_user`); höchstens 20 je Person (`moviesrus.avatar.max-avatars`, geprüft im Service unter einer Sperre je Person) |
+| `avatar_looks` (gelöscht) | gespeicherte Outfits entfallen; wer eine Zusammenstellung behalten will, speichert einen weiteren Avatar | |
