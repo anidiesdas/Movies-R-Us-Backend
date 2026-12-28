@@ -1,5 +1,6 @@
 package de.htw.kbe.gamification.dto;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -15,11 +16,14 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
  * @param nameEn       englischer Name
  * @param enabled      ob das Teil angeboten wird
  * @param blocksHairBack ob die Frisur keine Haare hinten zulässt; zählt nur bei {@code HAIR_FRONT}
+ * @param hair         Merkmale zum Filtern; zählt nur bei {@code HAIR_FRONT}, {@code null} entfernt sie
+ * @param placement    Feinjustierung für Stufe 2 der Regler (nur Gesicht, Haare, Brille, Kopfbedeckung);
+ *                     {@code null} lässt sie, wie sie ist
  */
 @Schema(description = "Geändertes Cosmetic", example = """
         {"rarity": "COMMON", "unlockType": "MILESTONE", "milestoneKey": "LEVEL_5", "nameDe": "Popcorn-Dutt",
          "nameEn": "Popcorn bun", "enabled": false,
-         "blocksHairBack": false}""")
+         "blocksHairBack": false, "hair": null, "placement": null}""")
 public record CosmeticUpdateRequest(
         @NotNull(message = "Bitte eine Seltenheit wählen.")
         Rarity rarity,
@@ -33,5 +37,9 @@ public record CosmeticUpdateRequest(
         @Size(max = ManagementRules.NAME_MAX, message = ManagementRules.NAME_MESSAGE)
         String nameEn,
         boolean enabled,
-        boolean blocksHairBack) {
+        boolean blocksHairBack,
+        @Valid
+        HairTraits hair,
+        @Valid
+        CosmeticPlacement placement) {
 }

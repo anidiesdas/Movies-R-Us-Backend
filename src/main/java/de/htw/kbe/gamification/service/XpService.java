@@ -14,6 +14,7 @@ import jakarta.enterprise.event.Observes;
 import jakarta.transaction.Transactional;
 import java.time.Clock;
 import java.util.List;
+import java.util.Map;
 import org.jboss.logging.Logger;
 
 /**
@@ -70,6 +71,17 @@ public class XpService {
     }
 
     /**
+     * Punkte, die eine Person für ihre Meilensteine bekommen hat.
+     *
+     * @param userId Person
+     * @return Schlüssel des Meilensteins → Punkte
+     */
+    @Transactional
+    public Map<String, Integer> milestonePoints(long userId) {
+        return events.pointsByRef(userId, XpSource.MILESTONE_REACHED);
+    }
+
+    /**
      * Schreibt Punkte gut, wenn es für diese Quelle und Referenz noch keine Gutschrift gibt.
      *
      * @param userId Person
@@ -109,7 +121,7 @@ public class XpService {
     }
 
     /**
-     * Zieht die Punkte eines gelöschten Eintrags wieder ab. Abzeichen bleiben erhalten.
+     * Zieht die Punkte eines gelöschten Eintrags wieder ab. Abzeichen und ihre Punkte bleiben erhalten.
      *
      * @param event gelöschter Eintrag
      */
