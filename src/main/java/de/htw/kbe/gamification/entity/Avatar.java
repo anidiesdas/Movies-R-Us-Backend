@@ -59,6 +59,15 @@ public class Avatar {
     @Column(name = "eye_size", nullable = false)
     private int eyeSize;
 
+    @Column(name = "brow_height", nullable = false)
+    private int browHeight;
+
+    @Column(name = "brow_spacing", nullable = false)
+    private int browSpacing;
+
+    @Column(name = "brow_size", nullable = false)
+    private int browSize;
+
     @Column(name = "nose_height", nullable = false)
     private int noseHeight;
 
@@ -70,6 +79,12 @@ public class Avatar {
 
     @Column(name = "mouth_size", nullable = false)
     private int mouthSize;
+
+    @Column(name = "glasses_height", nullable = false)
+    private int glassesHeight;
+
+    @Column(name = "glasses_size", nullable = false)
+    private int glassesSize;
 
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
@@ -155,7 +170,7 @@ public class Avatar {
     }
 
     /**
-     * Stellt Augen, Nase und Mund ein.
+     * Stellt Augen, Augenbrauen, Nase, Mund und Brille ein.
      *
      * @param face vollständige Einstellungen, je Stufe 1 bis 3
      */
@@ -163,19 +178,25 @@ public class Avatar {
         this.eyeHeight = face.eyeHeight();
         this.eyeSpacing = face.eyeSpacing();
         this.eyeSize = face.eyeSize();
+        this.browHeight = face.browHeight();
+        this.browSpacing = face.browSpacing();
+        this.browSize = face.browSize();
         this.noseHeight = face.noseHeight();
         this.noseSize = face.noseSize();
         this.mouthHeight = face.mouthHeight();
         this.mouthSize = face.mouthSize();
+        this.glassesHeight = face.glassesHeight();
+        this.glassesSize = face.glassesSize();
     }
 
     /**
-     * Einstellungen von Augen, Nase und Mund.
+     * Einstellungen von Augen, Augenbrauen, Nase, Mund und Brille.
      *
      * @return je Stufe 1 bis 3
      */
     public AvatarFace getFace() {
-        return new AvatarFace(eyeHeight, eyeSpacing, eyeSize, noseHeight, noseSize, mouthHeight, mouthSize);
+        return new AvatarFace(eyeHeight, eyeSpacing, eyeSize, browHeight, browSpacing, browSize, noseHeight, noseSize,
+                mouthHeight, mouthSize, glassesHeight, glassesSize);
     }
 
     /**

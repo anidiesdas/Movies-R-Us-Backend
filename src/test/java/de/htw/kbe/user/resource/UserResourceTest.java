@@ -141,6 +141,11 @@ class UserResourceTest {
         given().header(AUTHORIZATION, BEARER + token).contentType(ContentType.JSON)
                 .body(Map.of("name", "Filmclub"))
                 .when().post("/api/groups").then().statusCode(201);
+        given().header(AUTHORIZATION, BEARER + token).contentType(ContentType.JSON)
+                .body(Map.of("name", "Kinoabend", "parts", Map.of("OUTFIT", "outfit_dress_red"),
+                        "hairColor", "CHESTNUT"))
+                .when().post("/api/me/avatar/looks").then().statusCode(201);
+        assertEquals(1L, count("select count(*) from avatar_looks where user_id = :id", userId));
 
         given().header(AUTHORIZATION, BEARER + token).contentType(ContentType.JSON)
                 .body(Map.of(PASSWORD, TestAccounts.PASSWORD))
@@ -150,6 +155,7 @@ class UserResourceTest {
         assertEquals(0L, count("select count(*) from users where id = :id", userId));
         assertEquals(0L, count("select count(*) from refresh_tokens where user_id = :id", userId));
         assertEquals(0L, count("select count(*) from group_members where user_id = :id", userId));
+        assertEquals(0L, count("select count(*) from avatar_looks where user_id = :id", userId));
         given().contentType(ContentType.JSON).body(Map.of(REFRESH_TOKEN, account.path(REFRESH_TOKEN)))
                 .when().post("/api/auth/refresh")
                 .then().statusCode(401);

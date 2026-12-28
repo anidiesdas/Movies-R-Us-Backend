@@ -1,6 +1,5 @@
 package de.htw.kbe.gamification.entity;
 
-import de.htw.kbe.gamification.dto.BadgeCategory;
 import de.htw.kbe.gamification.dto.MilestoneType;
 import de.htw.kbe.gamification.dto.SheetMilestone;
 import jakarta.persistence.Column;
@@ -38,9 +37,9 @@ public class Milestone {
     @Column(nullable = false)
     private boolean badge;
 
-    @Enumerated(EnumType.STRING)
+    /** Schlüssel der {@link BadgeCategory}. */
     @Column(name = "badge_category")
-    private BadgeCategory badgeCategory;
+    private String badgeCategory;
 
     @Column(name = "name_de")
     private String nameDe;
@@ -98,13 +97,13 @@ public class Milestone {
      *
      * @param type          Regel
      * @param target        Zielwert ab 1
-     * @param badgeCategory Gruppe, wenn der Meilenstein ein Abzeichen ist, sonst {@code null}
+     * @param badgeCategory Schlüssel der Kategorie, wenn der Meilenstein ein Abzeichen ist, sonst {@code null}
      * @param nameDe        deutscher Name oder {@code null}
      * @param nameEn        englischer Name oder {@code null}
      * @param enabled       ob er gilt
      * @param now           Zeitpunkt
      */
-    public void update(MilestoneType type, int target, BadgeCategory badgeCategory, String nameDe, String nameEn,
+    public void update(MilestoneType type, int target, String badgeCategory, String nameDe, String nameEn,
             boolean enabled, Instant now) {
         this.type = type;
         this.target = target;
@@ -120,16 +119,27 @@ public class Milestone {
      * Übernimmt einen Meilenstein aus dem Google Sheet. War er noch nicht aus dem Sheet, wird er eingeschaltet;
      * sonst bleibt er so, wie ihn die Verwaltung geschaltet hat.
      *
-     * @param sheet Zeile aus dem Sheet mit ihrer Regel
-     * @param now   Zeitpunkt
+     * @param sheet    Zeile aus dem Sheet mit ihrer Regel
+     * @param category Schlüssel der Kategorie
+     * @param now      Zeitpunkt
      */
-    public void applySheet(SheetMilestone sheet, Instant now) {
-        update(sheet.type(), sheet.target(), sheet.category(), sheet.titleDe(), sheet.titleEn(),
+    public void applySheet(SheetMilestone sheet, String category, Instant now) {
+        update(sheet.type(), sheet.target(), category, sheet.titleDe(), sheet.titleEn(),
                 enabled || !fromSheet, now);
         this.fromSheet = true;
         this.hidden = sheet.hidden();
-        this.descriptionDe = sheet.requirementDe();
-        this.descriptionEn = sheet.requirementEn();
+        describe(sheet.requirementDe(), sheet.requirementEn());
+    }
+
+    /**
+     * Setzt den Text, was man tun muss.
+     *
+     * @param descriptionDe deutsche Voraussetzung oder {@code null}, dann baut das Frontend sie aus der Regel
+     * @param descriptionEn englische Voraussetzung oder {@code null}
+     */
+    public void describe(String descriptionDe, String descriptionEn) {
+        this.descriptionDe = descriptionDe;
+        this.descriptionEn = descriptionEn;
     }
 
     /**
@@ -174,7 +184,7 @@ public class Milestone {
         return badge;
     }
 
-    public BadgeCategory getBadgeCategory() {
+    public String getBadgeCategory() {
         return badgeCategory;
     }
 
