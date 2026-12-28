@@ -216,6 +216,13 @@ Die Datenbank im Dev-Modus lässt sich in der Dev UI unter `http://localhost:808
 | `badge_categories` | Kategorien, nach denen das Frontend Abzeichen sammelt: `key`, `name_de`, `name_en`, `sheet_name` (Name im Google Sheet), `sort_order`; Startbestand sind acht | `key` eindeutig und nie `HIDDEN`; `name_de` eindeutig ohne Groß- und Kleinschreibung; `sheet_name` bleibt beim Umbenennen |
 | `milestones` | `badge_category` verweist auf `badge_categories.key` | eine Kategorie mit Meilensteinen lässt sich nicht löschen |
 
+### V32 – Kaffee statt Boombox und Bubble Tea
+
+| Tabelle | Inhalt | Wichtige Regeln |
+|---|---|---|
+| `cosmetics` (Hand-Items) | `hand_boombox` und `hand_bubble_tea` werden gelöscht, `hand_coffee` kommt ins Starter-Set | hochgeladene Bilder in `cosmetic_images` fallen per `on delete cascade` mit weg |
+| `avatars`, `avatar_looks` | wer Boombox oder Bubble Tea trägt, verliert das Hand-Item (`parts - 'HAND_ITEM'`) | das Hand-Item ist freiwillig |
+
 ### V38 – Geschmacksprofil
 
 | Tabelle | Inhalt | Wichtige Regeln |
