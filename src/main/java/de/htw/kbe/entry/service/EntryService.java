@@ -87,16 +87,17 @@ public class EntryService {
     }
 
     /**
-     * Alle Filme aus der Liste einer Person, z. B. für Meilensteine.
+     * Alle Filme aus der Liste einer Person, z. B. für Meilensteine und das Geschmacksprofil.
      *
      * @param userId Person
-     * @return Filme mit Status, Bewertung und Tag des letzten Sehens
+     * @return Filme mit Status, Bewertung, Tag des letzten Sehens und Zeitpunkt des Speicherns
      */
     @Transactional
     public List<ListedMovie> listedMovies(long userId) {
         return entries.findByUser(userId, null).list().stream()
                 .map(entry -> new ListedMovie(entry.getTmdbId(), entry.getStatus(), entry.getWatchedOn(),
-                        entry.getRating(), entry.getRewatchCount(), List.copyOf(entry.getTags())))
+                        entry.getRating(), entry.getRewatchCount(), List.copyOf(entry.getTags()),
+                        entry.getCreatedAt()))
                 .toList();
     }
 
