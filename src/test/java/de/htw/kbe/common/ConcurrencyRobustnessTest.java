@@ -22,7 +22,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Doppelklicks und zwei Geräte: Genau eine Anfrage gewinnt, alle anderen bekommen {@code 409} oder {@code 404},
- * und Erfahrungspunkte zählen genau einmal.
+ * und Erfahrungspunkte zählen genau einmal. Punkte für erreichte Meilensteine (erster Film usw.) kommen dazu und
+ * bleiben beim Löschen; gezählt werden deshalb nur die Punkte aus Filmliste und Avatar.
  */
 @QuarkusTest
 @WithTestResource(value = TmdbWireMock.class, scope = TestResourceScope.GLOBAL)
@@ -31,6 +32,7 @@ class ConcurrencyRobustnessTest {
     private static final int REQUESTS = 10;
     private static final String ENTRIES = "/api/me/entries";
     private static final String PROGRESS = "/api/me/progress";
+    private static final String BADGES = "/api/me/badges";
     private static final String XP = "xp";
     private static final String TMDB_ID = "tmdbId";
     private static final String ID = "id";
@@ -62,7 +64,7 @@ class ConcurrencyRobustnessTest {
         assertEquals(1, Collections.frequency(status, 200));
         assertEquals(REQUESTS - 1, Collections.frequency(status, 409));
         assertEquals(1, as(token).when().get(ENTRIES + "/{id}", id).then().extract().<Integer>path("rewatchCount"));
-        assertEquals(10 + 3, xp(token));
+        assertEquals(10 + 3, xpWithoutMilestones(token));
     }
 
     @Test
@@ -75,7 +77,7 @@ class ConcurrencyRobustnessTest {
 
         assertEquals(1, Collections.frequency(status, 204));
         assertEquals(REQUESTS - 1, status.stream().filter(code -> code == 404 || code == 409).count());
-        assertEquals(0, xp(token));
+        assertEquals(0, xpWithoutMilestones(token));
     }
 
     @Test
@@ -83,13 +85,13 @@ class ConcurrencyRobustnessTest {
         String token = TestAccounts.accessToken();
         Map<String, Object> avatar = Map.of("parts", Map.of("BACKGROUND", "background_cinema", "BODY", "body_base",
                         "FACE", "eyes_wide", "MOUTH", "mouth_smile", "OUTFIT", "outfit_sweater_blue_jeans",
-                        "HAIR_FRONT", "hair_parted"),
+                        "HAIR_FRONT", "hair_shaggy"),
                 "skinTone", "SKIN_3", "hairColor", "CHESTNUT", "eyeColor", "LIGHT_BLUE");
 
         List<Integer> status = parallel(i -> as(token).body(avatar).when().put("/api/me/avatar").statusCode());
 
         assertEquals(REQUESTS, status.stream().filter(code -> code == 200 || code == 409).count());
-        assertEquals(25, xp(token));
+        assertEquals(25, xpWithoutMilestones(token));
     }
 
     @Test
@@ -126,8 +128,12 @@ class ConcurrencyRobustnessTest {
         assertEquals(REQUESTS - 1, Collections.frequency(status, 409));
     }
 
-    private static int xp(String token) {
-        return as(token).when().get(PROGRESS).then().statusCode(200).extract().path(XP);
+    private static int xpWithoutMilestones(String token) {
+        // erst die Abzeichen: ihr Abruf verleiht neue Meilensteine, deren Punkte dann schon im Fortschritt stehen
+        List<Integer> milestones = as(token).when().get(BADGES).then().statusCode(200).extract()
+                .path("findAll { it.earned }.xp");
+        int total = as(token).when().get(PROGRESS).then().statusCode(200).extract().path(XP);
+        return total - milestones.stream().mapToInt(Integer::intValue).sum();
     }
 
     private static RequestSpecification as(String token) {
