@@ -16,7 +16,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
  */
 @Schema(description = "Outfit speichern", example = """
         {"name": "Kinoabend", "parts": {"HAIR_FRONT": "hair_medium",
-         "OUTFIT": "outfit_dress_red", "SHOES": "shoes_high_top_red"}, "hairColor": "CHESTNUT"}""")
+         "OUTFIT": "outfit_dress_red", "SHOES": "shoes_canvas_black"}, "hairColor": "CHESTNUT"}""")
 public record AvatarLookRequest(
         @NotBlank(message = "Bitte gib dem Outfit einen Namen.")
         @Size(max = 30, message = "Der Name darf höchstens 30 Zeichen lang sein.") String name,

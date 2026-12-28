@@ -78,7 +78,7 @@ class AvatarLookResourceTest {
                 .header("Location", containsString(LOOKS + "/"))
                 .body(NAME, equalTo(CINEMA_NIGHT))
                 .body(PARTS + "." + OUTFIT, equalTo(DRESS))
-                .body(PARTS + "." + SHOES, equalTo("shoes_high_top_red"))
+                .body(PARTS + "." + SHOES, equalTo("shoes_canvas_black"))
                 .body(HAIR_COLOR, equalTo(CHESTNUT));
         Map<String, String> second = look();
         second.put(OUTFIT, "outfit_suit_navy");
@@ -165,7 +165,7 @@ class AvatarLookResourceTest {
         Map<String, String> parts = new HashMap<>();
         parts.put(HAIR_FRONT, MEDIUM);
         parts.put(OUTFIT, DRESS);
-        parts.put(SHOES, "shoes_high_top_red");
+        parts.put(SHOES, "shoes_canvas_black");
         return parts;
     }
 

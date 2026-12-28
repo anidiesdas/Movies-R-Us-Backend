@@ -1,6 +1,5 @@
 package de.htw.kbe.gamification.service;
 
-import de.htw.kbe.gamification.dto.BadgeCategory;
 import de.htw.kbe.gamification.dto.ManagementRules;
 import de.htw.kbe.gamification.dto.MilestoneType;
 import de.htw.kbe.gamification.dto.SheetMilestone;
@@ -21,8 +20,8 @@ import org.apache.commons.csv.CSVRecord;
 /**
  * Liest das Google Sheet der Meilensteine und verbindet jede Zeile mit ihrer Regel.
  *
- * <p>Das Sheet hat die Spalten Titel, Voraussetzung und Hidden; seine Zeilen bestimmen die Reihenfolge. Die
- * Regel findet sich über die Voraussetzung: Titel, Hidden und Reihenfolge lassen sich frei ändern, eine neue
+ * <p>Das Sheet hat die Spalten Titel, Voraussetzung, Hidden und Kategorie; seine Zeilen bestimmen die Reihenfolge. Die
+ * Regel findet sich über die Voraussetzung: Titel, Hidden, Kategorie und Reihenfolge lassen sich frei ändern, eine neue
  * oder geänderte Voraussetzung braucht dagegen erst eine passende Regel. Zeilen ohne Angabe bei Hidden zählen
  * nicht: Ihr Meilenstein ist ausgeschaltet, bis dort Ja oder Nein steht.
  */
@@ -31,6 +30,7 @@ final class MilestoneSheet {
     private static final String REQUIREMENT = "Voraussetzung";
     private static final String KEY = "Schlüssel";
     private static final String HIDDEN = "Hidden";
+    private static final String CATEGORY = "Kategorie";
     private static final CSVFormat FORMAT = CSVFormat.DEFAULT.builder()
             .setHeader().setSkipHeaderRecord(true).setTrim(true).setIgnoreEmptyLines(true).get();
 
@@ -89,7 +89,16 @@ final class MilestoneSheet {
         return new SheetMilestone(rule.get(KEY), title, rule.get("Titel (Englisch)"), requirement,
                 rule.get("Voraussetzung (Englisch)"), isHidden(row.get(HIDDEN), title),
                 MilestoneType.valueOf(rule.get("Regel")), Integer.parseInt(rule.get("Ziel")),
-                BadgeCategory.valueOf(rule.get("Gruppe")));
+                category(row, title));
+    }
+
+    /** Ältere Stände des Sheets haben die Spalte noch nicht. */
+    private static String category(CSVRecord row, String title) {
+        String name = row.isMapped(CATEGORY) ? row.get(CATEGORY) : "";
+        if (name.length() > ManagementRules.NAME_MAX) {
+            throw new IllegalStateException("Category must have at most 60 characters: " + title);
+        }
+        return name;
     }
 
     private static boolean isHidden(String value, String title) {

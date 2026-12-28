@@ -15,7 +15,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
  */
 @Schema(description = "Gespeichertes Outfit", example = """
         {"id": 7, "name": "Kinoabend", "parts": {"HAIR_FRONT": "hair_medium",
-         "OUTFIT": "outfit_dress_red", "SHOES": "shoes_high_top_red"}, "hairColor": "CHESTNUT",
+         "OUTFIT": "outfit_dress_red", "SHOES": "shoes_canvas_black"}, "hairColor": "CHESTNUT",
          "createdAt": "2026-12-26T18:00:00Z"}""")
 public record AvatarLookResponse(long id, String name, Map<CosmeticCategory, String> parts, HairColor hairColor,
         Instant createdAt) {
