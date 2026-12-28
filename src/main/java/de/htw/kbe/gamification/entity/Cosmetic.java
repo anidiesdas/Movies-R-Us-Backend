@@ -1,6 +1,11 @@
 package de.htw.kbe.gamification.entity;
 
 import de.htw.kbe.gamification.dto.CosmeticCategory;
+import de.htw.kbe.gamification.dto.CosmeticPlacement;
+import de.htw.kbe.gamification.dto.HairLength;
+import de.htw.kbe.gamification.dto.HairShape;
+import de.htw.kbe.gamification.dto.HairTexture;
+import de.htw.kbe.gamification.dto.HairTraits;
 import de.htw.kbe.gamification.dto.Rarity;
 import de.htw.kbe.gamification.dto.UnlockType;
 import jakarta.persistence.Column;
@@ -58,6 +63,27 @@ public class Cosmetic {
 
     @Column(name = "blocks_hair_back", nullable = false)
     private boolean blocksHairBack;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "hair_length")
+    private HairLength hairLength;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "hair_texture")
+    private HairTexture hairTexture;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "hair_shape")
+    private HairShape hairShape;
+
+    @Column(name = "placement_height", nullable = false)
+    private int placementHeight;
+
+    @Column(name = "placement_size", nullable = false)
+    private int placementSize = CosmeticPlacement.AS_DRAWN.size();
+
+    @Column(name = "placement_spacing", nullable = false)
+    private int placementSpacing;
 
     @Column(name = "sort_order", nullable = false)
     private int sortOrder;
@@ -181,6 +207,50 @@ public class Cosmetic {
      */
     public void blockHairBack(boolean blocksHairBack) {
         this.blocksHairBack = blocksHairBack && category == CosmeticCategory.HAIR_FRONT;
+    }
+
+    /**
+     * Merkmale der Frisur zum Filtern.
+     *
+     * @return Länge, Struktur und Form; {@code null} bei anderen Ebenen oder wenn noch keine gesetzt sind
+     */
+    public HairTraits getHairTraits() {
+        return hairLength == null || hairShape == null ? null : new HairTraits(hairLength, hairTexture, hairShape);
+    }
+
+    /**
+     * Setzt die Merkmale der Frisur. Gilt nur für {@link CosmeticCategory#HAIR_FRONT}.
+     *
+     * @param traits Länge, Struktur und Form; {@code null} entfernt sie
+     */
+    public void describeHair(HairTraits traits) {
+        boolean hair = traits != null && category == CosmeticCategory.HAIR_FRONT;
+        this.hairLength = hair ? traits.length() : null;
+        this.hairTexture = hair ? traits.texture() : null;
+        this.hairShape = hair ? traits.shape() : null;
+    }
+
+    /**
+     * Feinjustierung für Stufe 2 der Regler.
+     *
+     * @return Höhe, Größe und Abstand; bei Ebenen ohne Regler wie gezeichnet
+     */
+    public CosmeticPlacement getPlacement() {
+        return new CosmeticPlacement(placementHeight, placementSize, placementSpacing);
+    }
+
+    /**
+     * Setzt die Feinjustierung. Gilt nur für Ebenen mit Reglern, der Abstand nur für Augen und Augenbrauen.
+     *
+     * @param placement Höhe, Größe und Abstand; {@code null} lässt alles, wie es ist
+     */
+    public void place(CosmeticPlacement placement) {
+        if (placement == null || !CosmeticPlacement.ADJUSTABLE.contains(category)) {
+            return;
+        }
+        this.placementHeight = placement.height();
+        this.placementSize = placement.size();
+        this.placementSpacing = CosmeticPlacement.WITH_SPACING.contains(category) ? placement.spacing() : 0;
     }
 
     public int getSortOrder() {

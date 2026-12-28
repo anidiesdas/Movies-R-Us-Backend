@@ -58,6 +58,16 @@ final class MilestoneRules {
      */
     record Stats(int watched, int rated, int decades, int genres, int bestDay, int completedCollections,
             Optional<Progress> bestCollection, int level) {
+
+        /**
+         * Dieselben Kennzahlen mit neuem Level, z. B. nachdem ein Meilenstein XP gebracht hat.
+         *
+         * @param newLevel aktuelles Level
+         * @return Kopie mit neuem Level
+         */
+        Stats withLevel(int newLevel) {
+            return new Stats(watched, rated, decades, genres, bestDay, completedCollections, bestCollection, newLevel);
+        }
     }
 
     /**

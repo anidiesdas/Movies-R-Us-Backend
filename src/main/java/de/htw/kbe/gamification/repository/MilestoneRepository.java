@@ -33,6 +33,16 @@ public class MilestoneRepository implements PanacheRepository<Milestone> {
     }
 
     /**
+     * Anzahl der Meilensteine in einer Kategorie, auch ausgeschalteter.
+     *
+     * @param category Schlüssel der Kategorie
+     * @return Anzahl
+     */
+    public long countByCategory(String category) {
+        return count("badgeCategory", category);
+    }
+
+    /**
      * Höchste Stelle in der Anzeige, damit Neues hinten landet.
      *
      * @return höchste Stelle oder 0

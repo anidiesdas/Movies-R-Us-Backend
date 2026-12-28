@@ -5,6 +5,8 @@ import de.htw.kbe.gamification.entity.XpEvent;
 import io.quarkus.hibernate.orm.panache.PanacheRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.util.Collection;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * Zugriff auf die Gutschriften von Erfahrungspunkten.
@@ -49,6 +51,18 @@ public class XpEventRepository implements PanacheRepository<XpEvent> {
                 .setParameter("userId", userId)
                 .getSingleResult();
         return total == null ? 0 : total;
+    }
+
+    /**
+     * Gutgeschriebene Punkte einer Quelle je Referenz, z. B. je Meilenstein.
+     *
+     * @param userId Person
+     * @param source Quelle
+     * @return Referenz → Punkte
+     */
+    public Map<String, Integer> pointsByRef(long userId, XpSource source) {
+        return list("userId = ?1 and source = ?2", userId, source).stream()
+                .collect(Collectors.toMap(XpEvent::getSourceRef, XpEvent::getPoints));
     }
 
     /**
